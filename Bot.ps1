@@ -67,6 +67,10 @@ function Handle-Message($Message) {
         [string]$Message.from.id -ne $owner) { return }
     if ($Message.voice) { Start-VoiceReply $Message; return }
     if (-not $Message.text) { return }
+    if ($Message.text.Trim() -match '^/(start|help|status)(?:@\w+)?(?:\s+.*)?$') {
+        Show-BotGuide $owner $Matches[1]
+        return
+    }
     if ($Message.text.Trim() -match '^/(?:language|lang)(?:@\w+)?(?:\s+(ru|en|es))?$') {
         if ($Matches[1]) {
             Set-BotLanguage $Matches[1]
@@ -88,12 +92,16 @@ function Handle-Message($Message) {
         else { Send-Text $owner (Get-Label 'powerOff') }
         return
     }
-    Send-Text $owner (Get-StatusText)
+    Show-BotGuide $owner 'status'
 }
 function Handle-Callback($Callback) {
     $owner = [string]$script:config.codexChatId
     if (-not $owner -or $Callback.message.chat.type -ne 'private' -or
         [string]$Callback.message.chat.id -ne $owner -or [string]$Callback.from.id -ne $owner) { return }
+    if ($Callback.data -match '^guide:(active|language|help|status)$') {
+        Invoke-GuideAction $owner $Callback.id $Matches[1]
+        return
+    }
     if ($Callback.data -match '^qa:([0-9a-f]{32}):(\d{1,2})$') {
         Submit-QuestionAnswer $owner $Callback.message.message_id @{qid=$Matches[1];choice=[int]$Matches[2]} $Callback.id
         return
@@ -151,24 +159,11 @@ try {
                 }
             }
             if (-not $menuSet) {
-                Invoke-Api 'setMyCommands' @{ commands = @(
-                    @{ command = 'language'; description = (Get-Label 'language') }
-                    @{ command = 'voice'; description = (Get-Label 'voiceMenu') }
-                    @{ command = 'status'; description = (Get-Label 'menuStatus') },
-                    @{ command = 'screenshot'; description = (Get-Label 'menuScreen') }
-                    @{ command = 'shutdown'; description = (Get-Label 'menuShutdown') }
-                    @{ command = 'reboot'; description = (Get-Label 'menuReboot') }
-                    @{ command = 'cancel'; description = (Get-Label 'menuCancel') }
-                    @{ command = 'codex'; description = (Get-Label 'menuRecent') }
-                    @{ command = 'active'; description = (Get-Label 'menuActive') }
-                    @{ command = 'preview'; description = (Get-Label 'menuPreview') }
-                    @{ command = 'preview_off'; description = (Get-Label 'menuManual') }
-                    @{ command = 'preview_on'; description = (Get-Label 'menuAuto') }
-                ) } | Out-Null
+                Invoke-Api 'setMyCommands' @{commands=@(Get-BotCommands)} | Out-Null
                 $menuSet = $true
             }
             if (-not $online) {
-                Send-Text $script:config.codexChatId (Get-StatusText)
+                Show-BotGuide $script:config.codexChatId 'status'
                 $online = $true
             }
             $updates = @(Invoke-Api 'getUpdates' @{ offset = $script:state.offset; timeout = 5; limit = 20; allowed_updates = @('message', 'callback_query') })

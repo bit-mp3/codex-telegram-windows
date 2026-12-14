@@ -34,7 +34,11 @@
     "en": "\nResets at {0} PC time.",
     "es": "\nSe restablece el {0} según la hora del PC."
   },
-  "weekly": {"ru":"неделя","en":"weekly","es":"semanal"},
+  "weekly": {
+    "ru": "неделя",
+    "en": "weekly",
+    "es": "semanal"
+  },
   "otherAnswer": {
     "ru": "Другой вариант? Ответь текстом на это сообщение.",
     "en": "Have another answer? Reply to this message with text.",
@@ -71,9 +75,9 @@
     "es": "activo"
   },
   "status": {
-    "ru": "Бот работает. Рабочий стол {0}.\n/active - прогресс\n/codex - недавние чаты\n/preview - настройки превью",
-    "en": "Bot online. Desktop {0}.\n/active - progress\n/codex - recent chats\n/preview - preview settings",
-    "es": "Bot en línea. Escritorio {0}.\n/active - progreso\n/codex - chats recientes\n/preview - ajustes de vista previa"
+    "ru": "Бот работает. Рабочий стол {0}.",
+    "en": "Bot online. Desktop {0}.",
+    "es": "Bot en línea. Escritorio {0}."
   },
   "powerOff": {
     "ru": "Команды питания отключены в Setup.ps1.",
@@ -91,9 +95,9 @@
     "es": "Bot en ejecución. Pulsa Ctrl+C para detenerlo."
   },
   "menuStatus": {
-    "ru": "Состояние бота и рабочего стола",
-    "en": "Bot and desktop status",
-    "es": "Estado del bot y del escritorio"
+    "ru": "Состояние ПК и список команд",
+    "en": "PC status and command list",
+    "es": "Estado del PC y lista de comandos"
   },
   "menuScreen": {
     "ru": "Запросить снимок с подтверждением на ПК",
@@ -101,14 +105,14 @@
     "es": "Solicitar una captura con aprobación en el PC"
   },
   "menuShutdown": {
-    "ru": "Запросить выключение ПК",
-    "en": "Request shutdown",
-    "es": "Solicitar apagado"
+    "ru": "Выключить ПК сразу или через заданное число минут",
+    "en": "Shut down now or after a delay in minutes",
+    "es": "Apagar ahora o tras los minutos indicados"
   },
   "menuReboot": {
-    "ru": "Запросить перезагрузку ПК",
-    "en": "Request restart",
-    "es": "Solicitar reinicio"
+    "ru": "Перезагрузить ПК сразу или по таймеру",
+    "en": "Restart now or on a timer",
+    "es": "Reiniciar ahora o con temporizador"
   },
   "menuCancel": {
     "ru": "Отменить таймер питания",
@@ -116,9 +120,9 @@
     "es": "Cancelar el temporizador"
   },
   "menuRecent": {
-    "ru": "Недавние локальные чаты Codex",
-    "en": "Recent local Codex chats",
-    "es": "Chats locales recientes de Codex"
+    "ru": "Недавние чаты и их ID. Отправка через /codex ID текст",
+    "en": "Recent chats and IDs. Send with /codex ID text",
+    "es": "Chats recientes e ID. Envía con /codex ID texto"
   },
   "menuActive": {
     "ru": "Активные чаты, ход работы и прогноз времени",
@@ -126,9 +130,9 @@
     "es": "Chats activos, progreso y tiempo estimado"
   },
   "menuPreview": {
-    "ru": "Показать результат в ответ на уведомление",
-    "en": "Reply to a notification to see the result",
-    "es": "Responde a una notificación para ver el resultado"
+    "ru": "Настройки превью или снимки в ответ на результат",
+    "en": "Preview settings or screenshots when replying to a result",
+    "es": "Ajustes de vista previa o capturas al responder al resultado"
   },
   "menuManual": {
     "ru": "Снимки только по запросу",
@@ -654,5 +658,45 @@
     "ru": "Сейчас нет активных локальных чатов Codex.",
     "en": "No active local Codex chats.",
     "es": "No hay chats locales activos de Codex."
+  },
+  "menuStart": {
+    "ru": "Знакомство с ботом и все команды",
+    "en": "Welcome and all commands",
+    "es": "Bienvenida y todos los comandos"
+  },
+  "menuHelp": {
+    "ru": "Справка и примеры команд",
+    "en": "Command guide and examples",
+    "es": "Guía y ejemplos"
+  },
+  "guideIntro": {
+    "ru": "Я сообщаю о результатах Codex. Чтобы продолжить задачу, ответь на её уведомление.",
+    "en": "I send Codex results. Reply to a notification to continue its task.",
+    "es": "Envío resultados de Codex. Responde al aviso para continuar la tarea."
+  },
+  "guideBot": {
+    "ru": "Бот",
+    "en": "Bot",
+    "es": "Bot"
+  },
+  "guideChats": {
+    "ru": "Чаты и ответы",
+    "en": "Chats and replies",
+    "es": "Chats y respuestas"
+  },
+  "guideResults": {
+    "ru": "Превью",
+    "en": "Previews",
+    "es": "Vistas previas"
+  },
+  "guideActive": {
+    "ru": "Активные чаты",
+    "en": "Active chats",
+    "es": "Chats activos"
+  },
+  "guideTips": {
+    "ru": "Ответь словом «превью» на результат, чтобы получить снимки. Для своего варианта ответа на вопрос используй «Ответить». Для таймера укажи минуты, например <code>/shutdown 30</code>.",
+    "en": "Reply with “preview” to see screenshots. Reply to a question with your own answer. For a timer, add minutes, for example <code>/shutdown 30</code>.",
+    "es": "Responde con “preview” para ver capturas. Responde a la pregunta con tu propia opción. Para el temporizador indica minutos, por ejemplo <code>/shutdown 30</code>."
   }
 }
