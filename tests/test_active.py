@@ -44,3 +44,25 @@ b.time.time=lambda:3561
 pages=b.active_chats()["pages"]
 assert len(pages)>1 and sum(page.count("50%") for page in pages)==50
 print("Active chat tests passed")
+import string
+import voice
+for translations in b.LABELS.values():
+    assert set(translations) == {"ru", "en", "es"}
+    fields = [sorted(k for _, k, _, _ in string.Formatter().parse(t) if k is not None)
+              for t in translations.values()]
+    assert fields[0] == fields[1] == fields[2]
+for lang,note,expected in [('en','Completed 2 of 5 steps','Plan progress'),
+                           ('es','Completados 2 de 5 pasos','Progreso del plan')]:
+    b.LANGUAGE=lang
+    p=Log()
+    p.add(100,'task_started')
+    p.add(120,'item_completed',item=dict(type='AgentMessage',phase='commentary',
+          content=[dict(type='Text',text=note)]))
+    assert expected in p.report(220)[1] and '40%' in p.report(220)[1]
+for data in [b'',b'not an audio file',b'OggS'+bytes(voice.MAX_BYTES)]:
+    try:
+        voice.decode(data)
+    except ValueError:
+        continue
+    raise AssertionError('Invalid recording accepted')
+print('Translation and audio bounds tests passed')

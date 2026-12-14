@@ -17,6 +17,14 @@ from urllib.parse import unquote
 
 
 CODEX_HOME = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
+LABELS = json.loads(Path(__file__).with_name("messages.json").read_text(encoding="utf-8-sig"))
+LANGUAGE = "ru"
+
+
+def label(key, *values):
+    return LABELS[key][LANGUAGE].format(*values)
+
+
 JOBS = Path(os.environ["LOCALAPPDATA"]) / "CodexTelegramWindows" / "codex-jobs"
 SCAN_CACHE = JOBS.parent / "codex-scan.json"
 UUID = re.compile(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}", re.I)
@@ -96,10 +104,10 @@ def recent():
 def duration(seconds):
     minutes = max(1, round(seconds / 60))
     if seconds < 60:
-        return "меньше минуты"
+        return label("short")
     if minutes < 60:
-        return f"{minutes} мин"
-    return f"{minutes // 60} ч {minutes % 60} мин"
+        return f"{minutes} {label('min')}"
+    return f"{minutes // 60} {label('hour')} {minutes % 60} {label('min')}"
 
 
 def active_turn(path, now):
@@ -135,7 +143,9 @@ def active_turn(path, now):
             if kind == "item_completed" and item.get("type") == "AgentMessage" and item.get("phase") == "commentary":
                 note = " ".join(part.get("text", "") for part in item.get("content", []) if part.get("type") == "Text")
                 current["note"] = " ".join(brief_result(note).split())[:260]
-                progress = re.search(r"(?i)\b(?:готово|выполнено|завершено)\s+(\d+)\s*(?:из|/)\s*(\d+)\s+(?:этап|шаг|пункт)", note)
+                progress = re.search(
+                    r"(?i)\b(?:готово|выполнено|завершено|completed|done|completados?|hechos?)\s+"
+                    r"(\d+)\s*(?:из|of|de|/)\s*(\d+)\s+(?:этап|шаг|пункт|step|stage|paso|etapa)", note)
                 if progress:
                     done, total = map(int, progress.groups())
                     if 0 <= done <= total and total:
@@ -149,22 +159,22 @@ def active_turn(path, now):
     idle = max(0, now - current["last"])
     if idle > 86400:
         return None
-    lines = [f"Нет обновлений {duration(idle)}. Статус неизвестен." if idle > 600 else f"В работе {duration(elapsed)}"]
+    lines = [label("stale", duration(idle)) if idle > 600 else label("elapsed", duration(elapsed))]
     if current.get("note"):
         lines.append(current["note"])
     if idle > 600:
         return current["last"], "\n".join(lines)
     if current.get("steps"):
         done, total = current["steps"]
-        lines.append(f"По плану {done} из {total} ({int(100 * done / total)}%)")
+        lines.append(label("plan", done, total, int(100 * done / total)))
         if 0 < done < total and elapsed >= 30:
-            lines.append("По темпу этапов осталось примерно " + duration(elapsed * (total - done) / done))
+            lines.append(label("pace") + " " + duration(elapsed * (total - done) / done))
     else:
         longer = [value - elapsed for value in history[-30:] if elapsed < value < 14400]
         if len(longer) >= 5:
-            lines.append("По истории чата осталось примерно " + duration(statistics.median(longer)))
+            lines.append(label("history") + " " + duration(statistics.median(longer)))
         else:
-            lines.append("Пока мало данных для прогноза.")
+            lines.append(label("noEta"))
     return current["last"], "\n".join(lines)
 
 
@@ -191,7 +201,7 @@ def active_chats():
             pages.append(page)
             page = ""
         page = (page + "\n\n" + entry).strip()
-    return {"pages": pages + [page or "Сейчас нет активных локальных чатов Codex."]}
+    return {"pages": pages + [page or label("idle")]}
 
 
 def dialog_windows():
@@ -499,13 +509,13 @@ def resume(request):
     prompt = request["prompt"]
     message_id = str(request["message"])
     if not UUID.fullmatch(thread_id) or not re.fullmatch(r"[1-9][0-9]{0,19}", message_id):
-        return {"error": "Неверный идентификатор чата или сообщения."}
+        return {"error": label("invalidId")}
     if not prompt.strip() or len(prompt) > 4096:
-        return {"error": "Пришли текст следующего задания, до 4096 символов."}
+        return {"error": label("invalidPrompt")}
     path = next((path for path in session_paths() if path.stem.endswith(thread_id)), None)
     info = metadata(path) if path else None
     if not info or info["id"] != thread_id:
-        return {"error": "Этот локальный чат больше недоступен."}
+        return {"error": label("noChat")}
     # A new turn supersedes a stale start left behind by a crashed session.
     active = None
     context = {}
@@ -523,12 +533,12 @@ def resume(request):
             active = None
     cwd = Path(context.get("cwd") or info["cwd"])
     if not cwd.is_dir():
-        return {"error": "Рабочая папка чата недоступна на этом ПК."}
+        return {"error": label("noFolder")}
     codex = find_codex()
     if not codex:
-        return {"error": "В сеансе Windows не найден codex.exe."}
+        return {"error": label("noCli")}
     if active:
-        return {"error": "Дождитесь завершения задания и повторите запрос."}
+        return {"error": label("wait")}
     sandbox = "read-only"
     args = [
         codex, "exec", "-C", str(cwd), "--sandbox", sandbox,
@@ -543,7 +553,7 @@ def resume(request):
     try:
         job.mkdir()
     except FileExistsError:
-        return {"error": "Это сообщение уже было принято."}
+        return {"error": label("duplicate")}
     data = json.dumps({"args": args, "prompt": prompt, "thread": thread_id, "title": title})
     worker = subprocess.Popen(
         [sys.executable, str(Path(__file__).resolve()), "--job", str(job)],
@@ -588,6 +598,7 @@ def run_job(job):
 
 
 def main():
+    global LANGUAGE
     if sys.argv[1:2] == ["--preview-path"]:
         preview_destination(int(sys.argv[2]) if len(sys.argv) > 2 else 1)
         return
@@ -596,6 +607,8 @@ def main():
         return
     try:
         request = json.load(sys.stdin.buffer)
+        if request.get("language") in ("ru", "en", "es"):
+            LANGUAGE = request["language"]
         handlers = {
             "recent": recent,
             "active": active_chats,
@@ -606,7 +619,7 @@ def main():
         }
         result = handlers[request["op"]]()
     except (OSError, KeyError, TypeError, ValueError, subprocess.TimeoutExpired):
-        result = {"error": "Не удалось прочитать данные Codex или запустить задачу."}
+        result = {"error": label("workerError")}
     print(json.dumps(result))
 
 

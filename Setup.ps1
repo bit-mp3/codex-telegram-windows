@@ -1,5 +1,7 @@
-﻿param([string]$PythonPath)
+﻿param([string]$PythonPath, [ValidateSet('ru','en','es')][string]$Language)
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'Language.ps1')
+if ($Language) { $script:uiLanguage = $Language.ToLowerInvariant() }
 . (Join-Path $PSScriptRoot 'Telegram.ps1')
 $root = Join-Path $env:LOCALAPPDATA 'CodexTelegramWindows'
 $path = Join-Path $root 'config.json'
@@ -8,17 +10,17 @@ if (-not $PythonPath) {
 }
 $PythonPath = (Resolve-Path -LiteralPath $PythonPath).Path
 & $PythonPath -c 'import sys; sys.exit(sys.version_info < (3,10))'
-if ($LASTEXITCODE -ne 0) { throw 'Нужен Python 3.10 или новее. Используйте -PythonPath.' }
+if ($LASTEXITCODE -ne 0) { throw (Get-Label 'python') }
 & $PythonPath -c 'from PIL import Image'
-if ($LASTEXITCODE -ne 0) { throw 'Установите Pillow в выбранный Python для работы превью. См. README.' }
-if (-not (Test-Path "$env:SystemRoot\System32\curl.exe")) { throw 'Не найден curl.exe Windows.' }
-$secret = Read-Host 'Вставьте токен от @BotFather' -AsSecureString
+if ($LASTEXITCODE -ne 0) { throw (Get-Label 'pillow') }
+if (-not (Test-Path "$env:SystemRoot\System32\curl.exe")) { throw (Get-Label 'curl') }
+$secret = Read-Host (Get-Label 'token') -AsSecureString
 $script:config = @{botToken=[Net.NetworkCredential]::new('', $secret).Password}
-if ($script:config.botToken -notmatch '^[0-9]+:[a-zA-Z0-9_-]+$') { throw 'Проверьте формат токена.' }
+if ($script:config.botToken -notmatch '^[0-9]+:[a-zA-Z0-9_-]+$') { throw (Get-Label 'badToken') }
 $bot = Invoke-Api 'getMe' @{}
-if ((Invoke-Api 'getWebhookInfo' @{}).url) { throw 'Для этого бота активен webhook. Создайте отдельного бота.' }
+if ((Invoke-Api 'getWebhookInfo' @{}).url) { throw (Get-Label 'webhook') }
 $code = [guid]::NewGuid().ToString('N').Substring(0,16)
-Write-Host "Откройте https://t.me/$($bot.username) и отправьте в личный чат эту строку в течение трёх минут"
+Write-Host (Get-Label 'pairHelp' @(($bot.username)))
 Write-Host "/start $code" -ForegroundColor Cyan
 $end = [DateTime]::UtcNow.AddMinutes(3)
 $owner = $null
@@ -35,28 +37,35 @@ while (-not $owner -and [DateTime]::UtcNow -lt $end) {
         }
     }
 }
-if (-not $owner) { throw 'Время истекло. Запустите Setup.ps1 ещё раз.' }
+if (-not $owner) { throw (Get-Label 'pairTimeout') }
 if (Test-Path $path) {
     $old = Get-Content $path -Raw -Encoding UTF8 | ConvertFrom-Json
     if ($old.codexChatId -ne $owner -or $old.botId -ne $bot.id) {
-        throw 'Эта папка данных принадлежит другой паре бот/владелец. См. README.'
+        throw (Get-Label 'wrongOwner')
     }
 }
-function Read-Option([string]$Label) { return (Read-Host "$Label [да/Нет]") -match '^(да|yes|y)$' }
-Write-Host 'В Telegram будут передаваться названия локальных чатов, краткие итоги, вопросы и запрошенный прогресс.'
-if (-not (Read-Option "Привязать личный чат $owner к @$($bot.username)")) { return }
+function Read-Option([string]$Label) { return (Read-Host (Get-Label 'option' @($Label))) -match '^(да|yes|y|sí|si|s)$' }
+Write-Host (Get-Label 'privacy')
+if (-not (Read-Option (Get-Label 'pair' @($owner, ($bot.username))))) { return }
 $settings = [ordered]@{
     protectedToken = ConvertFrom-SecureString $secret
     python = $PythonPath
     codexChatId = $owner
     botId = $bot.id
     initialOffset = $offset
-    allowResume = Read-Option 'Разрешить продолжение чатов через Codex CLI (только чтение)'
-    allowFiles = Read-Option 'Автоматически отправлять готовые файлы из outputs по ссылкам в ответе'
-    allowAlerts = Read-Option 'Сообщать о диалогах Windows и UAC, включая имена приложений'
-    allowPower = Read-Option 'Разрешить запросы выключения и перезагрузки с подтверждением на ПК'
+    allowResume = Read-Option (Get-Label 'setupResume')
+    allowFiles = Read-Option (Get-Label 'setupFiles')
+    allowAlerts = Read-Option (Get-Label 'setupAlerts')
+    allowPower = Read-Option (Get-Label 'setupPower')
+    allowVoice = $false
+    language = $script:uiLanguage
+}
+if ($settings.allowResume -and (Read-Option (Get-Label 'voiceSetup'))) {
+    & $PythonPath (Join-Path $PSScriptRoot 'voice.py') --prepare
+    $settings.allowVoice = $LASTEXITCODE -eq 0
+    if (-not $settings.allowVoice) { Write-Warning (Get-Label 'voiceMissing') }
 }
 New-Item -ItemType Directory -Force -Path $root | Out-Null
 $settings | ConvertTo-Json | Set-Content -LiteralPath "$path.tmp" -Encoding UTF8
 Move-Item -LiteralPath "$path.tmp" -Destination $path -Force
-Write-Host 'Настройка завершена. Запустите Bot.ps1.'
+Write-Host (Get-Label 'done')

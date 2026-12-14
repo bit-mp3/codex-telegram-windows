@@ -1,0 +1,602 @@
+{
+  "offline": {
+    "ru": "отключён",
+    "en": "disconnected",
+    "es": "desconectado"
+  },
+  "locked": {
+    "ru": "заблокирован",
+    "en": "locked",
+    "es": "bloqueado"
+  },
+  "online": {
+    "ru": "активен",
+    "en": "active",
+    "es": "activo"
+  },
+  "status": {
+    "ru": "Бот работает. Рабочий стол {0}.\n/active - прогресс\n/codex - недавние чаты\n/preview - настройки превью",
+    "en": "Bot online. Desktop {0}.\n/active - progress\n/codex - recent chats\n/preview - preview settings",
+    "es": "Bot en línea. Escritorio {0}.\n/active - progreso\n/codex - chats recientes\n/preview - ajustes de vista previa"
+  },
+  "powerOff": {
+    "ru": "Команды питания отключены в Setup.ps1.",
+    "en": "Power controls are disabled in Setup.ps1.",
+    "es": "Los controles de energía están desactivados en Setup.ps1."
+  },
+  "running": {
+    "ru": "Бот уже запущен.",
+    "en": "The bot is already running.",
+    "es": "El bot ya está en ejecución."
+  },
+  "started": {
+    "ru": "Бот запущен. Для остановки нажмите Ctrl+C.",
+    "en": "Bot running. Press Ctrl+C to stop.",
+    "es": "Bot en ejecución. Pulsa Ctrl+C para detenerlo."
+  },
+  "menuStatus": {
+    "ru": "Состояние бота и рабочего стола",
+    "en": "Bot and desktop status",
+    "es": "Estado del bot y del escritorio"
+  },
+  "menuScreen": {
+    "ru": "Запросить снимок с подтверждением на ПК",
+    "en": "Request a screenshot with approval on the PC",
+    "es": "Solicitar una captura con aprobación en el PC"
+  },
+  "menuShutdown": {
+    "ru": "Запросить выключение ПК",
+    "en": "Request shutdown",
+    "es": "Solicitar apagado"
+  },
+  "menuReboot": {
+    "ru": "Запросить перезагрузку ПК",
+    "en": "Request restart",
+    "es": "Solicitar reinicio"
+  },
+  "menuCancel": {
+    "ru": "Отменить таймер питания",
+    "en": "Cancel the power timer",
+    "es": "Cancelar el temporizador"
+  },
+  "menuRecent": {
+    "ru": "Недавние локальные чаты Codex",
+    "en": "Recent local Codex chats",
+    "es": "Chats locales recientes de Codex"
+  },
+  "menuActive": {
+    "ru": "Активные чаты, ход работы и прогноз времени",
+    "en": "Active chats, progress and time estimates",
+    "es": "Chats activos, progreso y tiempo estimado"
+  },
+  "menuPreview": {
+    "ru": "Показать результат в ответ на уведомление",
+    "en": "Reply to a notification to see the result",
+    "es": "Responde a una notificación para ver el resultado"
+  },
+  "menuManual": {
+    "ru": "Снимки только по запросу",
+    "en": "Only send previews on request",
+    "es": "Enviar vistas previas solo al solicitarlas"
+  },
+  "menuAuto": {
+    "ru": "Присылать снимки автоматически",
+    "en": "Send previews automatically",
+    "es": "Enviar vistas previas automáticamente"
+  },
+  "back": {
+    "ru": "Назад",
+    "en": "Back",
+    "es": "Atrás"
+  },
+  "refresh": {
+    "ru": "Обновить",
+    "en": "Refresh",
+    "es": "Actualizar"
+  },
+  "next": {
+    "ru": "Вперёд",
+    "en": "Next",
+    "es": "Siguiente"
+  },
+  "page": {
+    "ru": "\n\nСтраница {0} из {1}",
+    "en": "\n\nPage {0} of {1}",
+    "es": "\n\nPágina {0} de {1}"
+  },
+  "same": {
+    "ru": "Пока без изменений",
+    "en": "No changes yet",
+    "es": "Sin cambios"
+  },
+  "refreshFailed": {
+    "ru": "Не удалось обновить сводку. Попробуй ещё раз.",
+    "en": "Could not refresh. Try again.",
+    "es": "No se pudo actualizar. Inténtalo de nuevo."
+  },
+  "statusFailed": {
+    "ru": "Не удалось прочитать статус чатов Codex. Попробуй ещё раз.",
+    "en": "Could not read Codex progress. Try again.",
+    "es": "No se pudo consultar el progreso. Inténtalo de nuevo."
+  },
+  "noImage": {
+    "ru": "Для этого сообщения снимок не сохранён. Ответь на новое уведомление о визуальной работе.",
+    "en": "No preview for this message. Reply to a visual result.",
+    "es": "No hay vista previa. Responde a un resultado visual."
+  },
+  "auto": {
+    "ru": "Снимки приходят автоматически. Для ручного режима отправь /preview_off.",
+    "en": "Previews are sent automatically. Use /preview_off for manual mode.",
+    "es": "Las vistas previas son automáticas. Usa /preview_off para el modo manual."
+  },
+  "manual": {
+    "ru": "Ответь на уведомление словом «превью» для получения снимка. Автоотправка включается командой /preview_on.",
+    "en": "Reply with /preview for images. Use /preview_on for automatic delivery.",
+    "es": "Responde con /preview para ver las imágenes. Usa /preview_on para recibirlas automáticamente."
+  },
+  "usage": {
+    "ru": "Формат: /codex ID текст задания. Команда /codex покажет недавние чаты.",
+    "en": "Use /codex ID prompt. Type /codex for recent chats.",
+    "es": "Usa /codex ID mensaje. Escribe /codex para ver los chats recientes."
+  },
+  "resumeOff": {
+    "ru": "Продолжение чатов отключено в Setup.ps1.",
+    "en": "Chat continuation is disabled in Setup.ps1.",
+    "es": "Continuar chats está desactivado en Setup.ps1."
+  },
+  "accepted": {
+    "ru": "Бот принял задание для чата «{0}».",
+    "en": "Request accepted for “{0}”.",
+    "es": "Solicitud aceptada para «{0}»."
+  },
+  "reply": {
+    "ru": "Ответь на уведомление о завершении или пришли /codex ID текст задания.",
+    "en": "Reply to a completion notification or send /codex ID prompt.",
+    "es": "Responde a una notificación de finalización o envía /codex ID mensaje."
+  },
+  "recent": {
+    "ru": "Недавние чаты:",
+    "en": "Recent chats",
+    "es": "Chats recientes"
+  },
+  "empty": {
+    "ru": "Локальных чатов пока нет.",
+    "en": "No local chats yet.",
+    "es": "Todavía no hay chats locales."
+  },
+  "unavailable": {
+    "ru": "Связь с Codex недоступна. Проверь, что вход выполнен под твоей учётной записью Windows.",
+    "en": "Codex unavailable. Check your Windows account.",
+    "es": "Codex no está disponible. Comprueba tu cuenta de Windows."
+  },
+  "noPreview": {
+    "ru": "Для этого задания нет сохранённых снимков.",
+    "en": "No saved previews for this task.",
+    "es": "No hay vistas previas para esta tarea."
+  },
+  "previewFailed": {
+    "ru": "Не удалось отправить снимки. Ответь «превью» на уведомление, чтобы повторить.",
+    "en": "Delivery failed. Reply with /preview to retry.",
+    "es": "Error de envío. Responde con /preview para reintentar."
+  },
+  "large": {
+    "ru": "Файл «{0}» превышает лимит Telegram в 50 МБ.",
+    "en": "“{0}” exceeds the 50 MB limit.",
+    "es": "«{0}» supera el límite de 50 MB."
+  },
+  "emptyFile": {
+    "ru": "Файл «{0}» пуст.",
+    "en": "“{0}” is empty.",
+    "es": "«{0}» está vacío."
+  },
+  "missingFile": {
+    "ru": "Файл «{0}» изменился или больше недоступен.",
+    "en": "“{0}” changed or is unavailable.",
+    "es": "«{0}» ha cambiado o ya no está disponible."
+  },
+  "uac": {
+    "ru": "Windows запрашивает подтверждение прав (UAC). Проверь приложение на экране компьютера.",
+    "en": "Windows requests elevation (UAC). Check the app on your PC.",
+    "es": "Windows solicita permisos (UAC). Revisa la aplicación en el PC."
+  },
+  "dialog": {
+    "ru": "Приложение «{0}» открыло диалоговое окно. Возможно, нужен твой ответ на компьютере.",
+    "en": "“{0}” opened a dialog. Check your PC.",
+    "es": "«{0}» ha abierto un diálogo. Revisa el PC."
+  },
+  "question": {
+    "ru": "В чате «{0}» появился запрос. Проверь вопрос или подтверждение в Codex на компьютере.",
+    "en": "“{0}” needs input. Check Codex on your PC.",
+    "es": "«{0}» solicita una respuesta. Revisa Codex en el PC."
+  },
+  "failed": {
+    "ru": "Codex не смог выполнить задание",
+    "en": "Codex could not complete the task",
+    "es": "Codex no pudo terminar la tarea"
+  },
+  "complete": {
+    "ru": "Codex закончил работу",
+    "en": "Codex finished the task",
+    "es": "Codex terminó la tarea"
+  },
+  "hint": {
+    "ru": "\n\nДля снимков ответь «превью».",
+    "en": "\n\nReply with /preview to see the images.",
+    "es": "\n\nResponde con /preview para ver las imágenes."
+  },
+  "shutdown": {
+    "ru": "Выключить",
+    "en": "Shut down",
+    "es": "Apagar"
+  },
+  "reboot": {
+    "ru": "Перезагрузить",
+    "en": "Restart",
+    "es": "Reiniciar"
+  },
+  "powerLocal": {
+    "ru": "{0} компьютер по запросу Telegram?",
+    "en": "{0} this PC at Telegram's request?",
+    "es": "¿{0} este PC a petición de Telegram?"
+  },
+  "noConsent": {
+    "ru": "Нет подтверждения на ПК. Действие отменено.",
+    "en": "No confirmation on PC. Action cancelled.",
+    "es": "Sin confirmación en el PC. Acción cancelada."
+  },
+  "rejected": {
+    "ru": "Windows отклонила команду.",
+    "en": "Windows rejected the command.",
+    "es": "Windows rechazó el comando."
+  },
+  "timerRange": {
+    "ru": "Укажи время в минутах от 0 до 10080. Например: /shutdown 30 или /reboot 10.",
+    "en": "Enter 0 to 10080 minutes. Try /shutdown 30 or /reboot 10.",
+    "es": "Indica de 0 a 10080 minutos. Prueba /shutdown 30 o /reboot 10."
+  },
+  "timerCancelled": {
+    "ru": "Таймер выключения или перезагрузки отменён.",
+    "en": "Power timer cancelled.",
+    "es": "Temporizador cancelado."
+  },
+  "unknownSender": {
+    "ru": "Не удалось определить отправителя команды.",
+    "en": "Could not identify the sender.",
+    "es": "No se pudo identificar al remitente."
+  },
+  "delay": {
+    "ru": "через {0} мин.",
+    "en": "in {0} min",
+    "es": "en {0} min"
+  },
+  "now": {
+    "ru": "сейчас",
+    "en": "now",
+    "es": "ahora"
+  },
+  "confirm": {
+    "ru": "Подтвердить",
+    "en": "Confirm",
+    "es": "Confirmar"
+  },
+  "cancel": {
+    "ru": "Отмена",
+    "en": "Cancel",
+    "es": "Cancelar"
+  },
+  "powerAsk": {
+    "ru": "{0} компьютер {1} {2} ?\nЭто затронет все учётные записи. Подтверждение действует 60 секунд.",
+    "en": "{0} {1} {2}?\nAll accounts will be affected. Confirm within 60 seconds.",
+    "es": "¿{0} {1} {2}?\nAfectará a todas las cuentas. Confirma en 60 segundos."
+  },
+  "expired": {
+    "ru": "Подтверждение истекло. Отправь команду заново.",
+    "en": "Confirmation expired. Send the command again.",
+    "es": "La confirmación ha caducado. Repite el comando."
+  },
+  "confirmed": {
+    "ru": "Подтверждено",
+    "en": "Confirmed",
+    "es": "Confirmado"
+  },
+  "cancelled": {
+    "ru": "Отменено",
+    "en": "Cancelled",
+    "es": "Cancelado"
+  },
+  "actionCancelled": {
+    "ru": "Действие отменено.",
+    "en": "Action cancelled.",
+    "es": "Acción cancelada."
+  },
+  "shutdownNoun": {
+    "ru": "Выключение",
+    "en": "Shutdown",
+    "es": "Apagado"
+  },
+  "rebootNoun": {
+    "ru": "Перезагрузка",
+    "en": "Restart",
+    "es": "Reinicio"
+  },
+  "timer": {
+    "ru": "{0} через {1} мин. /cancel - отменить таймер.",
+    "en": "{0} in {1} min. Use /cancel to stop the timer.",
+    "es": "{0} en {1} min. Usa /cancel para detener el temporizador."
+  },
+  "powerConfirm": {
+    "ru": "{0} компьютера. Подтвердите действие на ПК в течение 30 секунд.",
+    "en": "{0} requested. Confirm on the PC within 30 seconds.",
+    "es": "{0} solicitado. Confirma en el PC en 30 segundos."
+  },
+  "powerFailed": {
+    "ru": "Не удалось выполнить команду Windows. Проверь /status и попробуй снова.",
+    "en": "Windows command failed. Check /status and retry.",
+    "es": "Error del comando de Windows. Consulta /status y reintenta."
+  },
+  "shareHelp": {
+    "ru": "На ПК нажмите Win+Shift+S, выделите область и вставьте снимок в окно бота за 90 секунд.",
+    "en": "Press Win+Shift+S on your PC, select an area and paste it into the bot window within 90 seconds.",
+    "es": "En el PC pulsa Win+Shift+S, selecciona un área y pégala en la ventana del bot en 90 segundos."
+  },
+  "shareWindow": {
+    "ru": "Telegram | Win+Shift+S, затем Ctrl+V для просмотра",
+    "en": "Telegram / Win+Shift+S, then Ctrl+V to preview",
+    "es": "Telegram / Win+Shift+S y Ctrl+V para previsualizar"
+  },
+  "shareSend": {
+    "ru": "Отправить показанное изображение в Telegram",
+    "en": "Send this image to Telegram",
+    "es": "Enviar esta imagen a Telegram"
+  },
+  "shareCancelled": {
+    "ru": "Отправка снимка отменена.",
+    "en": "Screenshot cancelled.",
+    "es": "Captura cancelada."
+  },
+  "python": {
+    "ru": "Нужен Python 3.10 или новее. Используйте -PythonPath.",
+    "en": "Python 3.10+ required. Use -PythonPath.",
+    "es": "Se necesita Python 3.10 o posterior. Usa -PythonPath."
+  },
+  "pillow": {
+    "ru": "Установите Pillow в выбранный Python для работы превью. См. README.",
+    "en": "Install Pillow for the selected Python. See README.",
+    "es": "Instala Pillow para el Python elegido. Consulta el README."
+  },
+  "curl": {
+    "ru": "Не найден curl.exe Windows.",
+    "en": "Windows curl.exe not found.",
+    "es": "No se encontró curl.exe de Windows."
+  },
+  "token": {
+    "ru": "Вставьте токен от @BotFather",
+    "en": "Paste the token from @BotFather",
+    "es": "Pega el token de @BotFather"
+  },
+  "badToken": {
+    "ru": "Проверьте формат токена.",
+    "en": "Check the token format.",
+    "es": "Comprueba el formato del token."
+  },
+  "webhook": {
+    "ru": "Для этого бота активен webhook. Создайте отдельного бота.",
+    "en": "This bot has a webhook. Create a separate bot.",
+    "es": "Este bot tiene un webhook. Crea otro bot."
+  },
+  "pairHelp": {
+    "ru": "Откройте https://t.me/{0} и отправьте в личный чат эту строку в течение трёх минут",
+    "en": "Open https://t.me/{0} and send this line privately within three minutes",
+    "es": "Abre https://t.me/{0} y envía esta línea en privado en tres minutos"
+  },
+  "pairTimeout": {
+    "ru": "Время истекло. Запустите Setup.ps1 ещё раз.",
+    "en": "Time expired. Run Setup.ps1 again.",
+    "es": "Tiempo agotado. Vuelve a ejecutar Setup.ps1."
+  },
+  "wrongOwner": {
+    "ru": "Эта папка данных принадлежит другой паре бот/владелец. См. README.",
+    "en": "These settings belong to another bot or owner. See README.",
+    "es": "La configuración pertenece a otro bot o usuario. Consulta el README."
+  },
+  "option": {
+    "ru": "{0} [да/Нет]",
+    "en": "{0} [yes/No]",
+    "es": "{0} [sí/No]"
+  },
+  "privacy": {
+    "ru": "В Telegram будут передаваться названия локальных чатов, краткие итоги, вопросы и запрошенный прогресс.",
+    "en": "Telegram will receive local chat names, summaries, question alerts and requested progress.",
+    "es": "Telegram recibirá nombres de chats locales, resúmenes, avisos de preguntas y progreso solicitado."
+  },
+  "pair": {
+    "ru": "Привязать личный чат {0} к @{1}",
+    "en": "Link private chat {0} to @{1}",
+    "es": "Vincular el chat privado {0} con @{1}"
+  },
+  "setupResume": {
+    "ru": "Разрешить продолжение чатов через Codex CLI (только чтение)",
+    "en": "Allow chat replies via Codex CLI (read-only)",
+    "es": "Permitir respuestas con Codex CLI (solo lectura)"
+  },
+  "setupFiles": {
+    "ru": "Автоматически отправлять готовые файлы из outputs по ссылкам в ответе",
+    "en": "Automatically send linked outputs files",
+    "es": "Enviar automáticamente archivos enlazados de outputs"
+  },
+  "setupAlerts": {
+    "ru": "Сообщать о диалогах Windows и UAC, включая имена приложений",
+    "en": "Notify about Windows dialogs and UAC, including app names",
+    "es": "Avisar de diálogos de Windows y UAC con nombres de aplicaciones"
+  },
+  "setupPower": {
+    "ru": "Разрешить запросы выключения и перезагрузки с подтверждением на ПК",
+    "en": "Allow power requests with local approval",
+    "es": "Permitir solicitudes de apagado y reinicio con aprobación local"
+  },
+  "done": {
+    "ru": "Настройка завершена. Запустите Bot.ps1.",
+    "en": "Setup complete. Start Bot.ps1.",
+    "es": "Configuración terminada. Inicia Bot.ps1."
+  },
+  "language": {
+    "ru": "Язык интерфейса",
+    "en": "Interface language",
+    "es": "Idioma de la interfaz"
+  },
+  "selected": {
+    "ru": "Выбран русский язык.",
+    "en": "Language set to English.",
+    "es": "Idioma cambiado a español."
+  },
+  "voiceMenu": {
+    "ru": "Как отвечать голосом",
+    "en": "How to reply by voice",
+    "es": "Cómo responder por voz"
+  },
+  "voiceHelp": {
+    "ru": "Ответь голосовым на результат Codex. До 2 минут и 5 МБ. Проверь текст и нажми «Отправить».",
+    "en": "Reply to a Codex result with a voice note up to 2 minutes and 5 MB. Review the text and tap Send.",
+    "es": "Responde a un resultado de Codex con un mensaje de voz de hasta 2 minutos y 5 MB. Revisa el texto y pulsa Enviar."
+  },
+  "voiceOff": {
+    "ru": "Голосовые выключены. Включи продолжение чатов и голос в Setup.ps1.",
+    "en": "Voice replies are off. Enable chat continuation and voice in Setup.ps1.",
+    "es": "Activa las respuestas y la voz en Setup.ps1."
+  },
+  "voiceSetup": {
+    "ru": "Включить голосовые ответы и загрузить Whisper small (около 500 МБ)",
+    "en": "Enable voice replies and download Whisper small (about 500 MB)",
+    "es": "Activar respuestas de voz y descargar Whisper small (unos 500 MB)"
+  },
+  "voiceMissing": {
+    "ru": "Не удалось загрузить модель. Установите faster-whisper по инструкции. Голосовые отключены.",
+    "en": "Model unavailable. Install faster-whisper as documented. Voice replies are off.",
+    "es": "Modelo no disponible. Instala faster-whisper según la guía. Voz desactivada."
+  },
+  "voiceSize": {
+    "ru": "Запись слишком длинная или большая. Максимум 2 минуты и 5 МБ.",
+    "en": "Voice note too long or large. Limit 2 minutes and 5 MB.",
+    "es": "Audio demasiado largo o grande. Máximo 2 minutos y 5 MB."
+  },
+  "busy": {
+    "ru": "Заверши предыдущий голосовой ответ или дождись его истечения.",
+    "en": "Finish the previous voice reply or wait for it to expire.",
+    "es": "Termina la respuesta de voz anterior o espera a que caduque."
+  },
+  "listen": {
+    "ru": "Распознаю голосовое на компьютере…",
+    "en": "Transcribing on your PC…",
+    "es": "Transcribiendo en el PC…"
+  },
+  "voiceError": {
+    "ru": "Не удалось распознать речь. Повтори запись или ответь текстом.",
+    "en": "Could not transcribe. Try again or reply with text.",
+    "es": "No se pudo transcribir. Inténtalo otra vez o responde con texto."
+  },
+  "review": {
+    "ru": "Проверь текст для чата «{0}». На отправку есть 5 минут.",
+    "en": "Check your message for “{0}”. You have 5 minutes to send it.",
+    "es": "Revisa tu mensaje para «{0}». Tienes 5 minutos para enviarlo."
+  },
+  "send": {
+    "ru": "Отправить",
+    "en": "Send",
+    "es": "Enviar"
+  },
+  "voiceExpired": {
+    "ru": "Черновик недоступен. Ответь голосовым ещё раз.",
+    "en": "Draft unavailable. Record another reply.",
+    "es": "Borrador no disponible. Graba otra respuesta."
+  },
+  "invalidId": {
+    "ru": "Неверный идентификатор чата или сообщения.",
+    "en": "Invalid chat or message ID.",
+    "es": "ID de chat o mensaje no válido."
+  },
+  "invalidPrompt": {
+    "ru": "Пришли текст следующего задания, до 4096 символов.",
+    "en": "Send a prompt up to 4096 characters.",
+    "es": "Envía un mensaje de hasta 4096 caracteres."
+  },
+  "noChat": {
+    "ru": "Этот локальный чат больше недоступен.",
+    "en": "This local chat is unavailable.",
+    "es": "Este chat local ya no está disponible."
+  },
+  "noFolder": {
+    "ru": "Рабочая папка чата недоступна на этом ПК.",
+    "en": "The working folder is unavailable on this PC.",
+    "es": "La carpeta de trabajo no está disponible en este PC."
+  },
+  "noCli": {
+    "ru": "В сеансе Windows не найден codex.exe.",
+    "en": "Cannot find codex.exe in this Windows session.",
+    "es": "No se encontró codex.exe en esta sesión de Windows."
+  },
+  "wait": {
+    "ru": "Дождитесь завершения задания и повторите запрос.",
+    "en": "Wait for the task to finish and retry.",
+    "es": "Espera a que termine la tarea y vuelve a intentarlo."
+  },
+  "duplicate": {
+    "ru": "Это сообщение уже было принято.",
+    "en": "This message was already accepted.",
+    "es": "Ya se aceptó este mensaje."
+  },
+  "workerError": {
+    "ru": "Не удалось прочитать данные Codex или запустить задачу.",
+    "en": "Could not read Codex data or start the task.",
+    "es": "No se pudieron leer los datos de Codex o iniciar la tarea."
+  },
+  "short": {
+    "ru": "меньше минуты",
+    "en": "less than a minute",
+    "es": "menos de un minuto"
+  },
+  "min": {
+    "ru": "мин",
+    "en": "min",
+    "es": "min"
+  },
+  "hour": {
+    "ru": "ч",
+    "en": "h",
+    "es": "h"
+  },
+  "stale": {
+    "ru": "Нет обновлений {0}. Статус неизвестен.",
+    "en": "No updates for {0}. Status unknown.",
+    "es": "Sin novedades desde hace {0}. Estado desconocido."
+  },
+  "elapsed": {
+    "ru": "В работе {0}",
+    "en": "Running for {0}",
+    "es": "En curso desde hace {0}"
+  },
+  "plan": {
+    "ru": "По плану {0} из {1} ({2}%)",
+    "en": "Plan progress {0} of {1} ({2}%)",
+    "es": "Progreso del plan {0} de {1} ({2}%)"
+  },
+  "pace": {
+    "ru": "По темпу этапов осталось примерно",
+    "en": "Estimated time left based on steps",
+    "es": "Tiempo restante según los pasos"
+  },
+  "history": {
+    "ru": "По истории чата осталось примерно",
+    "en": "Estimated time left based on chat history",
+    "es": "Tiempo restante según el historial"
+  },
+  "noEta": {
+    "ru": "Пока мало данных для прогноза.",
+    "en": "Not enough data for an estimate.",
+    "es": "Faltan datos para hacer una estimación."
+  },
+  "idle": {
+    "ru": "Сейчас нет активных локальных чатов Codex.",
+    "en": "No active local Codex chats.",
+    "es": "No hay chats locales activos de Codex."
+  }
+}

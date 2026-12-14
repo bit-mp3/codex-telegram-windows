@@ -25,6 +25,7 @@
 }
 
 function Invoke-CodexBridge([hashtable]$Request) {
+    $Request.language = $script:uiLanguage
     $body = $Request | ConvertTo-Json -Depth 5 -Compress
     return (Invoke-CodexWorker $body) | ConvertFrom-Json
 }

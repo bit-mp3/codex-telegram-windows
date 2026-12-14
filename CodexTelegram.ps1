@@ -4,11 +4,11 @@
     $pages = @($report.pages)
     $Page = [Math]::Min($Page, ($pages.Count - 1))
     $buttons = @()
-    if ($Page -gt 0) { $buttons += @{text='Назад'; callback_data="active:$($Page - 1)"} }
-    $buttons += @{text='Обновить'; callback_data="active:$Page"}
-    if ($Page + 1 -lt $pages.Count) { $buttons += @{text='Вперёд'; callback_data="active:$($Page + 1)"} }
+    if ($Page -gt 0) { $buttons += @{text=(Get-Label 'back'); callback_data="active:$($Page - 1)"} }
+    $buttons += @{text=(Get-Label 'refresh'); callback_data="active:$Page"}
+    if ($Page + 1 -lt $pages.Count) { $buttons += @{text=(Get-Label 'next'); callback_data="active:$($Page + 1)"} }
     $text = $pages[$Page]
-    if ($pages.Count -gt 1) { $text += "`n`nСтраница $($Page + 1) из $($pages.Count)" }
+    if ($pages.Count -gt 1) { $text += (Get-Label 'page' @(($Page + 1), ($pages.Count))) }
     $body = @{
         chat_id=$ChatId; text=$text; disable_web_page_preview=$true
         reply_markup=@{inline_keyboard=, $buttons}
@@ -30,10 +30,20 @@ function Handle-ActiveCallback($Callback, [int]$Page) {
     try {
         Show-ActiveReport $chat.id $Page $Callback.message.message_id
     } catch {
-        $answer.text = if ($_.Exception.Message -like '*message is not modified*') { 'Пока без изменений' }
-            else { 'Не удалось обновить сводку. Попробуй ещё раз.' }
+        $answer.text = if ($_.Exception.Message -like '*message is not modified*') { (Get-Label 'same') }
+            else { (Get-Label 'refreshFailed') }
     }
     Invoke-Api 'answerCallbackQuery' $answer | Out-Null
+}
+
+function Submit-CodexPrompt([string]$Thread, [string]$Prompt, [string]$MessageId) {
+    if (-not $script:config.allowResume) { return (Get-Label 'resumeOff') }
+    try {
+        $result = Invoke-CodexBridge @{op='resume'; thread=$Thread; prompt=$Prompt; message=$MessageId}
+        if ($result.error) { return $result.error }
+        if ($result.accepted) { return (Get-Label 'accepted' @($result.title)) }
+    } catch { Write-Log 'Codex request failed.' }
+    return (Get-Label 'unavailable')
 }
 
 function Handle-CodexMessage($Message, [string]$Text) {
@@ -45,13 +55,13 @@ function Handle-CodexMessage($Message, [string]$Text) {
     if ($Text -match '^/(?:active|progress)(?:@\w+)?$') {
         try {
             Show-ActiveReport $chatId
-        } catch { Send-Text $chatId 'Не удалось прочитать статус чатов Codex. Попробуй ещё раз.' }
+        } catch { Send-Text $chatId (Get-Label 'statusFailed') }
         return $true
     }
     if ($Message.reply_to_message -and $Text -match '^(?:/preview(?:@\w+)?|/?превью|preview)$') {
         $original = $script:state.codexReplies[[string]$Message.reply_to_message.message_id]
         if (-not $original.key) {
-            Send-Text $chatId 'Для этого сообщения снимок не сохранён. Ответь на новое уведомление о визуальной работе.'
+            Send-Text $chatId (Get-Label 'noImage')
             return $true
         }
         Send-CodexGallery $original $chatId -Slideshow
@@ -63,9 +73,9 @@ function Handle-CodexMessage($Message, [string]$Text) {
             Save-State
         }
         if ($script:state.autoPreviews) {
-            Send-Text $chatId 'Снимки приходят автоматически. Для ручного режима отправь /preview_off.'
+            Send-Text $chatId (Get-Label 'auto')
         } else {
-            Send-Text $chatId 'Ответь на уведомление словом «превью» для получения снимка. Автоотправка включается командой /preview_on.'
+            Send-Text $chatId (Get-Label 'manual')
         }
         return $true
     }
@@ -75,7 +85,7 @@ function Handle-CodexMessage($Message, [string]$Text) {
         $thread = $Matches['id']
         $prompt = $Matches['prompt']
     } elseif ($Text -match '^/codex(?:@\w+)?\s') {
-        Send-Text $chatId 'Формат: /codex ID текст задания. Команда /codex покажет недавние чаты.'
+        Send-Text $chatId (Get-Label 'usage')
         return $true
     } elseif ($Message.reply_to_message -and -not $Text.StartsWith('/')) {
         $reply = $script:state.codexReplies[[string]$Message.reply_to_message.message_id]
@@ -84,28 +94,21 @@ function Handle-CodexMessage($Message, [string]$Text) {
         $prompt = $Text
     } else { return $false }
     try {
-        if ($thread -and -not $script:config.allowResume) {
-            Send-Text $chatId 'Продолжение чатов отключено в Setup.ps1.'
-            return $true
-        }
         if ($thread) {
-            $result = Invoke-CodexBridge @{ op = 'resume'; thread = $thread; prompt = $prompt; message = [string]$Message.message_id }
-            if ($result.error) { Send-Text $chatId $result.error }
-            elseif ($result.accepted) { Send-Text $chatId "Бот принял задание для чата «$($result.title)»." }
-            else { throw 'Unexpected Codex bridge response.' }
+            Send-Text $chatId (Submit-CodexPrompt $thread $prompt $Message.message_id)
         } else {
             $result = Invoke-CodexBridge @{ op = 'recent' }
             if ($result.error) { Send-Text $chatId $result.error; return $true }
-            $lines = @('Ответь на уведомление о завершении или пришли /codex ID текст задания.', '', 'Недавние чаты:')
+            $lines = @((Get-Label 'reply'), '', (Get-Label 'recent'))
             foreach ($item in @($result.threads)) {
                 $lines += ("{0}`n{1}" -f ([string]$item.title -replace '[\r\n]+', ' '), $item.id)
             }
-            if (-not @($result.threads).Count) { $lines += 'Локальных чатов пока нет.' }
+            if (-not @($result.threads).Count) { $lines += (Get-Label 'empty') }
             Send-Text $chatId ($lines -join "`n")
         }
     } catch {
         Write-Log 'Codex command could not be completed.'
-        Send-Text $chatId 'Связь с Codex недоступна. Проверь, что вход выполнен под твоей учётной записью Windows.'
+        Send-Text $chatId (Get-Label 'unavailable')
     }
     return $true
 }
@@ -123,7 +126,7 @@ function Send-CodexGallery($Original, [string]$ChatId, [switch]$Slideshow) {
             [IO.File]::WriteAllBytes($file, [Convert]::FromBase64String($image.png))
         }
         if (-not $files.Count) {
-            Send-Text $ChatId 'Для этого задания нет сохранённых снимков.'
+            Send-Text $ChatId (Get-Label 'noPreview')
             return
         }
         $caption = [string]$Original.title
@@ -159,7 +162,7 @@ function Send-CodexGallery($Original, [string]$ChatId, [switch]$Slideshow) {
         Save-State
     } catch {
         Write-Log 'Codex gallery delivery failed.'
-        Send-Text $ChatId 'Не удалось отправить снимки. Ответь «превью» на уведомление, чтобы повторить.'
+        Send-Text $ChatId (Get-Label 'previewFailed')
     } finally {
         foreach ($file in $files) {
             if ([IO.File]::Exists($file)) { [IO.File]::Delete($file) }
@@ -170,10 +173,10 @@ function Send-CodexGallery($Original, [string]$ChatId, [switch]$Slideshow) {
 function Send-CodexDocument($Document, $Original, [string]$ChatId) {
     $name = [IO.Path]::GetFileName([string]$Document.path)
     if ($Document.size -gt 50000000) {
-        return Invoke-Api 'sendMessage' @{chat_id=$ChatId; text="Файл «$name» превышает лимит Telegram в 50 МБ."}
+        return Invoke-Api 'sendMessage' @{chat_id=$ChatId; text=(Get-Label 'large' @($name))}
     }
     if ($Document.size -le 0) {
-        return Invoke-Api 'sendMessage' @{chat_id=$ChatId; text="Файл «$name» пуст."}
+        return Invoke-Api 'sendMessage' @{chat_id=$ChatId; text=(Get-Label 'emptyFile' @($name))}
     }
     # Upload only a temporary copy of the validated artifact.
     $file = Join-Path $DataRoot ('document-' + [guid]::NewGuid().ToString('N') + '.bin')
@@ -183,7 +186,7 @@ function Send-CodexDocument($Document, $Original, [string]$ChatId) {
             while ($stream.Position -lt $Document.size) {
                 $chunk = Invoke-CodexBridge @{op='document'; key=$Original.key; id=$Document.id; offset=$stream.Position}
                 if ($chunk.unavailable) {
-                    return Invoke-Api 'sendMessage' @{chat_id=$ChatId; text="Файл «$name» изменился или больше недоступен."}
+                    return Invoke-Api 'sendMessage' @{chat_id=$ChatId; text=(Get-Label 'missingFile' @($name))}
                 }
                 if (-not $chunk.data) { throw 'Document read failed.' }
                 $bytes = [Convert]::FromBase64String($chunk.data)
@@ -226,7 +229,7 @@ function Send-ConsentAlerts {
         if ($proc.SessionId -ne $script:codexSessionId) { continue }
         $session = [TelegramDesktopBot.Sessions]::Read() | Where-Object Id -eq $script:codexSessionId
         if ($session -and $session.LogonTime -eq $script:codexLogonTime) {
-            @{key=$proc.Id; text='Windows запрашивает подтверждение прав (UAC). Проверь приложение на экране компьютера.'}
+            @{key=$proc.Id; text=(Get-Label 'uac')}
         }
     }
     Send-WindowAlerts 'uac' $items
@@ -237,7 +240,7 @@ function Send-DialogAlerts($Dialogs) {
         $proc = Get-Process -Id $dialog.pid -ErrorAction SilentlyContinue
         if ($proc -and $proc.SessionId -eq $script:codexSessionId -and $proc.ProcessName -ne 'consent') {
             $name = $proc.ProcessName -replace '[^\p{L}\p{N} ._-]', ''
-            @{key="$($dialog.pid)/$($dialog.window)"; text="Приложение «$name» открыло диалоговое окно. Возможно, нужен твой ответ на компьютере."}
+            @{key="$($dialog.pid)/$($dialog.window)"; text=(Get-Label 'dialog' @($name))}
         }
     }
     Send-WindowAlerts 'dialog' $items
@@ -270,16 +273,16 @@ function Send-CodexNotifications {
         $title = [string]$event.title -replace '[\r\n]+', ' '
         if ($event.question) {
             if ($chatId -match '^[1-9][0-9]*$' -and $event.at -ge $now - 3600) {
-                Send-Text $chatId "В чате «$title» появился запрос. Проверь вопрос или подтверждение в Codex на компьютере."
+                Send-Text $chatId (Get-Label 'question' @($title))
                 $script:state.codexSent[[string]$event.key] = $event.at
                 Save-State
             }
             continue
         }
-        $status = if ($event.failed) { 'Codex не смог выполнить задание' } else { 'Codex закончил работу' }
+        $status = if ($event.failed) { (Get-Label 'failed') } else { (Get-Label 'complete') }
         $text = "$status`n$title"
         if ($event.brief) { $text += "`n`n$($event.brief)" }
-        if ($event.preview -and -not $script:state.autoPreviews) { $text += "`n`nДля снимков ответь «превью»." }
+        if ($event.preview -and -not $script:state.autoPreviews) { $text += (Get-Label 'hint') }
         $original = @{thread=$event.id; at=$now; key=$event.key; title=$title}
         if (-not $sent) {
             $response = Invoke-Api 'sendMessage' @{chat_id=$chatId; text=$text; disable_web_page_preview=$true}

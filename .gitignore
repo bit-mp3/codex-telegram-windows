@@ -4,6 +4,8 @@
 !/*.ps1
 !/Sessions.cs
 !/codex_bridge.py
+!/voice.py
+!/messages.json
 !/README.md
 !/docs/
 !/docs/*.md

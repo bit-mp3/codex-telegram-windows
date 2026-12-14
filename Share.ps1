@@ -2,9 +2,9 @@
 function Request-ScreenShare([string]$Owner) {
     Add-Type -AssemblyName System.Windows.Forms
     Add-Type -AssemblyName System.Drawing
-    Send-Text $Owner 'На ПК нажмите Win+Shift+S, выделите область и вставьте снимок в окно бота за 90 секунд.'
+    Send-Text $Owner (Get-Label 'shareHelp')
     $form = New-Object Windows.Forms.Form
-    $form.Text = 'Telegram | Win+Shift+S, затем Ctrl+V для просмотра'
+    $form.Text = (Get-Label 'shareWindow')
     $form.Width = 720
     $form.Height = 500
     $form.KeyPreview = $true
@@ -13,7 +13,7 @@ function Request-ScreenShare([string]$Owner) {
     $picture.Dock = 'Fill'
     $picture.SizeMode = 'Zoom'
     $send = New-Object Windows.Forms.Button
-    $send.Text = 'Отправить показанное изображение в Telegram'
+    $send.Text = (Get-Label 'shareSend')
     $send.Dock = 'Bottom'
     $send.Height = 44
     $send.Enabled = $false
@@ -37,7 +37,7 @@ function Request-ScreenShare([string]$Owner) {
     try {
         $timer.Start()
         if ($form.ShowDialog() -ne 'OK' -or -not $picture.Image) {
-            Send-Text $Owner 'Отправка снимка отменена.'
+            Send-Text $Owner (Get-Label 'shareCancelled')
             return
         }
         $picture.Image.Save($file, [Drawing.Imaging.ImageFormat]::Png)

@@ -4,6 +4,7 @@ $root = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGui
 $env:LOCALAPPDATA = $root
 $env:CODEX_HOME = Join-Path $root 'empty'
 Copy-Item "$Source/Setup.ps1" $root
+Copy-Item "$Source/Language.ps1","$Source/messages.json" $root
 @'
 function Invoke-Api($Method,$Body) {
     switch ($Method) {
