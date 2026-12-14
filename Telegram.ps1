@@ -35,7 +35,7 @@
             $lines += "form = `"photo=@$path;type=image/png`""
         }
     } elseif (-not $voiceDownload) {
-        $json = $Body | ConvertTo-Json -Depth 8 -Compress
+        $json = $Body | ConvertTo-Json -Depth 14 -Compress
         $json = $json.Replace('\', '\\').Replace('"', '\"')
         $lines += 'header = "Content-Type: application/json; charset=utf-8"'
         $lines += "data = `"$json`""

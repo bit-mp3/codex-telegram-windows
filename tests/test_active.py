@@ -73,3 +73,44 @@ b.track_usage(latest, {"info":{"model_context_window":10000,"last_token_usage":{
 assert latest["account/300"]["left"]==5 and latest["account/10080"]["left"]==1
 assert latest["context/one"]["left"]==4.99
 print("Usage sample tests passed")
+
+import importlib, tempfile
+from pathlib import Path
+from unittest.mock import patch, Mock
+importlib.reload(b)
+with tempfile.TemporaryDirectory() as root:
+    directory = Path(root)
+    thread = '11111111-2222-4333-8444-555555555555'
+    log = directory / ('rollout-' + thread + '.jsonl')
+    def append(kind, **payload):
+        with log.open('a', encoding='utf8') as stream:
+            print(json.dumps(dict(type=kind, payload=payload)), file=stream)
+    append('session_meta', id=thread, cwd=root, thread_source='chatgpt_handoff')
+    append('event_msg', type='task_started', turn_id='a')
+    append('response_item', role='user', content=[dict(text='Build a calendar')])
+    append('response_item', role='developer', content=[dict(text='internal')])
+    append('response_item', type='function_call_output', output='private output')
+    b.session_paths = lambda: [log]
+    b.titles = lambda: {thread:'Project'}
+    b.find_codex = lambda: 'codex.exe'
+    b.JOBS = directory / 'jobs'
+    request = dict(op='fresh', thread=thread, message=101)
+    with patch.object(b.subprocess,'Popen') as runner:
+        runner.return_value.stdin = Mock(wraps=io.BytesIO())
+        runner.return_value.stdin.__enter__ = Mock()
+        runner.return_value.stdin.__exit__ = Mock(return_value=False)
+        assert b.resume(request)['waiting']
+        data = json.loads(runner.return_value.stdin.write.call_args.args[0])
+        assert 'error' in b.resume(request) and runner.call_count == 1
+    def finish(seconds):
+        append('event_msg', type='task_complete', turn_id='a', last_agent_message='Calendar ready')
+    with patch.object(b.time,'sleep',side_effect=finish) as wait, patch.object(b.subprocess,'run') as cli:
+        cli.return_value.returncode = 0
+        assert b.deliver(data) and wait.call_count == 1 and cli.call_count == 1
+        args = cli.call_args.args[0]
+        assert args[1:4] == ['exec','-C',root] and 'resume' not in args and thread not in args
+        assert 'read-only' in args and args[-1] == '-'
+        text = cli.call_args.kwargs['input'].decode()
+        assert 'Build a calendar' in text and 'Calendar ready' in text
+        assert 'private output' not in text and 'internal' not in text
+print('Fresh chat handoff tests passed')

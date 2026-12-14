@@ -10,7 +10,7 @@
     $text = $pages[$Page]
     if ($pages.Count -gt 1) { $text += (Get-Label 'page' @(($Page + 1), ($pages.Count))) }
     $body = @{
-        chat_id=$ChatId; text=$text; disable_web_page_preview=$true
+        chat_id=$ChatId; text=$text; parse_mode='HTML'; disable_web_page_preview=$true
         reply_markup=@{inline_keyboard=, $buttons}
     }
     if ($MessageId) {
@@ -46,11 +46,78 @@ function Submit-CodexPrompt([string]$Thread, [string]$Prompt, [string]$MessageId
     return (Get-Label 'unavailable')
 }
 
+function Send-CodexQuestion($Event, $ChatId, $Now) {
+    if (-not $Event.qid -or -not $script:config.allowResume) {
+        Send-Text $ChatId (Get-Label 'question' @($Event.title))
+        return
+    }
+    $promptHtml = if ($Event.prompt_html) { $Event.prompt_html } else { [Net.WebUtility]::HtmlEncode($Event.prompt) }
+    $html = "<b>$([Net.WebUtility]::HtmlEncode($Event.title))</b>`n`n$promptHtml"
+    $rows = @()
+    $row = @()
+    $numbered = @($Event.options | Where-Object { $_.Length -gt 20 }).Count -gt 0 -or ($Event.option_html -join '')
+    for ($i=0; $i -lt $Event.options.Count; $i++) {
+        $name = [string]$Event.options[$i]
+        if ($numbered) {
+            $optionHtml = if ($Event.option_html -and $Event.option_html[$i]) { $Event.option_html[$i] } else { [Net.WebUtility]::HtmlEncode($name) }
+            $html += "`n$($i+1). $optionHtml"
+            $name = [string]($i+1)
+        }
+        $row += @{text=$name; callback_data="qa:$($Event.qid):$i"}
+        if ($row.Count -eq 2) { $rows += ,$row; $row = @() }
+    }
+    if ($row.Count) { $rows += ,$row }
+    $body = @{chat_id=$ChatId; parse_mode='HTML';disable_web_page_preview=$true
+        text=($html + "`n`n<i>$(Get-Label 'otherAnswer')</i>")}
+    if ($rows.Count) { $body.reply_markup=@{inline_keyboard=$rows} }
+    $sent = Invoke-Api 'sendMessage' $body
+    $script:state.codexReplies[[string]$sent.message_id] = @{
+        at=$Now; qid=$Event.qid; questionThread=$Event.id; title=$Event.title; prompt=$Event.prompt; promptHtml=$promptHtml; answered=$false
+    }
+}
+
+function Submit-QuestionAnswer($ChatId, $MessageId, $InputData, $CallbackId) {
+    $result = $null
+    $ref = $script:state.codexReplies[[string]$MessageId]
+    $status = Get-Label 'questionClosed'
+    if ($script:config.allowResume -and $ref.qid -and -not $ref.answered -and $ref.qid -eq $InputData.qid) {
+        $InputData.op = 'answer'
+        $InputData.thread = $ref.questionThread
+        try {
+            $result = Invoke-CodexBridge $InputData
+            if ($result.accepted) {
+                $status = Get-Label 'answerSaved'
+                $ref.answered = $true
+                $script:state.codexReplies[[string]$MessageId] = $ref
+                Save-State
+            } elseif (-not $result.closed) { $status = Get-Label 'answerFailed' }
+        } catch { $status = Get-Label 'answerFailed' }
+    }
+    if ($CallbackId) {
+        try { Invoke-Api 'answerCallbackQuery' @{callback_query_id=$CallbackId;text=$status} | Out-Null } catch {}
+    }
+    if ($result.accepted) {
+        $promptHtml = if ($ref.promptHtml) { $ref.promptHtml } else { [Net.WebUtility]::HtmlEncode($ref.prompt) }
+        $text = "<b>$([Net.WebUtility]::HtmlEncode($ref.title))</b>`n`n$promptHtml`n`n✓ $status"
+        try {
+            Invoke-Api 'editMessageText' @{chat_id=$ChatId;message_id=$MessageId;text=$text;parse_mode='HTML'
+                disable_web_page_preview=$true;reply_markup=@{inline_keyboard=@()}} | Out-Null
+        } catch { if (-not $CallbackId) { Send-Text $ChatId $status } }
+    } elseif (-not $CallbackId) { Send-Text $ChatId $status }
+}
+
 function Handle-CodexMessage($Message, [string]$Text) {
     $chatId = [string]$Message.chat.id
     if (-not $script:config.codexChatId -or $chatId -ne [string]$script:config.codexChatId -or
         $Message.chat.type -ne 'private' -or [string]$Message.from.id -ne $chatId) {
         return $false
+    }
+    if ($Message.reply_to_message) {
+        $target = $script:state.codexReplies[[string]$Message.reply_to_message.message_id]
+        if ($target.qid) {
+            Submit-QuestionAnswer $chatId $Message.reply_to_message.message_id @{qid=$target.qid;answer=$Text} $null
+            return $true
+        }
     }
     if ($Text -match '^/(?:active|progress)(?:@\w+)?$') {
         try {
@@ -218,7 +285,8 @@ function Send-ResultBundle($Event, $Original, $ChatId, $Status, $Hint) {
     $attachments = @()
     try {
         $blocks = @(@{type='heading';size=3;text=$Original.title}, @{type='paragraph';text=$Status})
-        if ($Event.brief) { $blocks += @{type='paragraph';text=[string]$Event.brief} }
+        if ($Event.result_blocks) { $blocks += @($Event.result_blocks) }
+        elseif ($Event.brief) { $blocks += @{type='paragraph';text=[string]$Event.brief} }
         if ($Hint) { $blocks += @{type='footer';text=$Hint.Trim()} }
         try {
             if ($Event.preview -and $script:state.autoPreviews) { Get-ResultImages $Original $files }
@@ -235,10 +303,14 @@ function Send-ResultBundle($Event, $Original, $ChatId, $Status, $Hint) {
                 }
             }
         } catch { return }
-        if (-not $files.Count -and -not $attachments.Count) { return }
-        $rich = @{blocks=$blocks;skip_entity_detection=$true} | ConvertTo-Json -Depth 10 -Compress
+        $rich = @{blocks=$blocks;skip_entity_detection=$true}
         try {
-            return Invoke-Api 'sendRichMessage' @{chat_id=$ChatId;rich_message=$rich} -AlbumPaths $files.ToArray() -Documents $attachments
+            if (-not $files.Count -and -not $attachments.Count) {
+                if (-not $Event.result_blocks) { return }
+                return Invoke-Api 'sendRichMessage' @{chat_id=$ChatId;rich_message=$rich}
+            }
+            $encoded = $rich | ConvertTo-Json -Depth 12 -Compress
+            return Invoke-Api 'sendRichMessage' @{chat_id=$ChatId;rich_message=$encoded} -AlbumPaths $files.ToArray() -Documents $attachments
         } catch {
             if ($_.Exception.Message -notmatch '^Telegram API: (Bad Request|Not Found|Request Entity Too Large)') { throw }
             Write-Log 'Rich media unavailable. Using standard Telegram messages.'
@@ -295,6 +367,27 @@ function Send-DialogAlerts($Dialogs) {
     Send-WindowAlerts 'dialog' $items
 }
 
+function Start-FreshChat($Callback, $Thread) {
+    $mid = [string]$Callback.message.message_id
+    $ref = $script:state.lowUsage["context/$Thread"]
+    $status = Get-Label 'freshExpired'
+    if ($script:config.allowResume -and $mid -and $ref.message -eq $mid) {
+        $status = Get-Label 'unavailable'
+        try {
+            $res = Invoke-CodexBridge @{op='fresh';thread=$Thread;message=$mid}
+            if ($res.error) { $status = $res.error }
+            if ($res.accepted) {
+                $status = if ($res.waiting) { Get-Label 'freshWaiting' } else { Get-Label 'freshStarted' }
+                $ref.message = ''
+                Save-State
+                Invoke-Api 'editMessageText' @{chat_id=$Callback.message.chat.id;message_id=$mid
+                    text="$($Callback.message.text)`n$status"} | Out-Null
+            }
+        } catch { Write-Log 'New chat request failed.' }
+    }
+    Invoke-Api 'answerCallbackQuery' @{callback_query_id=$Callback.id;text=$status} | Out-Null
+}
+
 function Send-UsageWarnings($Samples, $ChatId) {
     foreach ($sample in $Samples) {
         $key = [string]$sample.key
@@ -319,8 +412,13 @@ function Send-UsageWarnings($Samples, $ChatId) {
                 $text += Get-Label 'resetTime' @($local)
             }
         }
-        Invoke-Api 'sendMessage' @{chat_id=$ChatId;text=$text;parse_mode='HTML';disable_web_page_preview=$true} | Out-Null
-        $script:state.lowUsage[$key] = @{reset=$sample.reset;at=$sample.at}
+        $body = @{chat_id=$ChatId;text=$text;parse_mode='HTML';disable_web_page_preview=$true}
+        if ($script:config.allowResume -and $key -match '^context/([a-f0-9-]{36})$') {
+            $button = @{text=(Get-Label 'freshButton');callback_data="fresh:$($Matches[1])"}
+            $body.reply_markup = @{inline_keyboard=, @($button)}
+        }
+        $sent = Invoke-Api 'sendMessage' $body
+        $script:state.lowUsage[$key] = @{reset=$sample.reset;at=$sample.at;message=[string]$sent.message_id}
         Save-State
     }
 }
@@ -355,7 +453,7 @@ function Send-CodexNotifications {
         $title = [string]$event.title -replace '[\r\n]+', ' '
         if ($event.question) {
             if ($chatId -match '^[1-9][0-9]*$' -and $event.at -ge $now - 3600) {
-                Send-Text $chatId (Get-Label 'question' @($title))
+                Send-CodexQuestion $event $chatId $now
                 $script:state.codexSent[[string]$event.key] = $event.at
                 Save-State
             }
@@ -364,7 +462,8 @@ function Send-CodexNotifications {
         $status = if ($event.failed) { (Get-Label 'failed') } else { (Get-Label 'complete') }
         $hint = if ($event.preview -and -not $script:state.autoPreviews) { Get-Label 'hint' }
         $text = "<b>$([Net.WebUtility]::HtmlEncode($title))</b>`n$status"
-        if ($event.brief) { $text += "`n`n$([Net.WebUtility]::HtmlEncode($event.brief))" }
+        if ($event.brief_html) { $text += "`n`n$($event.brief_html)" }
+        elseif ($event.brief) { $text += "`n`n$([Net.WebUtility]::HtmlEncode($event.brief))" }
         $text += $hint
         $original = @{thread=$event.id; at=$now; key=$event.key; title=$title}
         if (-not $sent) {

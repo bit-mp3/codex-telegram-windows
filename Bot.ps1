@@ -94,6 +94,14 @@ function Handle-Callback($Callback) {
     $owner = [string]$script:config.codexChatId
     if (-not $owner -or $Callback.message.chat.type -ne 'private' -or
         [string]$Callback.message.chat.id -ne $owner -or [string]$Callback.from.id -ne $owner) { return }
+    if ($Callback.data -match '^qa:([0-9a-f]{32}):(\d{1,2})$') {
+        Submit-QuestionAnswer $owner $Callback.message.message_id @{qid=$Matches[1];choice=[int]$Matches[2]} $Callback.id
+        return
+    }
+    if ($Callback.data -match '^fresh:([a-f0-9-]{36})$') {
+        Start-FreshChat $Callback $Matches[1]
+        return
+    }
     if ($Callback.data -match '^lang:(ru|en|es)$') {
         Set-BotLanguage $Matches[1]
         Invoke-Api 'answerCallbackQuery' @{callback_query_id=$Callback.id; text=(Get-Label 'selected')} | Out-Null

@@ -1,4 +1,24 @@
 {
+  "freshButton": {
+    "ru": "Создать новый чат",
+    "en": "Create new chat",
+    "es": "Crear nuevo chat"
+  },
+  "freshExpired": {
+    "ru": "Предупреждение больше не активно.",
+    "en": "This warning is no longer active.",
+    "es": "Este aviso ya no está activo."
+  },
+  "freshWaiting": {
+    "ru": "Создам новый чат после завершения текущего шага. Жду до часа.",
+    "en": "Waiting up to an hour for this turn to finish before starting a new chat.",
+    "es": "Esperaré hasta una hora a que termine el turno antes de iniciar otro chat."
+  },
+  "freshStarted": {
+    "ru": "Запускаю новый чат в той же папке.",
+    "en": "Starting a new chat in the same folder.",
+    "es": "Iniciando otro chat en la misma carpeta."
+  },
   "contextLow": {
     "ru": "<b>{0}</b>\nОсталось около {1}% контекста чата.",
     "en": "<b>{0}</b>\nAbout {1}% of the chat context remains.",
@@ -15,6 +35,26 @@
     "es": "\nSe restablece el {0} según la hora del PC."
   },
   "weekly": {"ru":"неделя","en":"weekly","es":"semanal"},
+  "otherAnswer": {
+    "ru": "Другой вариант? Ответь текстом на это сообщение.",
+    "en": "Have another answer? Reply to this message with text.",
+    "es": "¿Otra opción? Responde a este mensaje con texto."
+  },
+  "answerSaved": {
+    "ru": "Ответ сохранён для Codex.",
+    "en": "Answer saved for Codex.",
+    "es": "Respuesta guardada para Codex."
+  },
+  "questionClosed": {
+    "ru": "Вопрос закрыт или ответ уже принят.",
+    "en": "Question closed or already answered.",
+    "es": "La pregunta se cerró o ya tiene respuesta."
+  },
+  "answerFailed": {
+    "ru": "Не удалось передать ответ. Повтори попытку или ответь на ПК.",
+    "en": "Could not pass the answer. Try again or reply on your PC.",
+    "es": "No se pudo enviar la respuesta. Inténtalo otra vez o responde en el PC."
+  },
   "offline": {
     "ru": "отключён",
     "en": "disconnected",
