@@ -22,7 +22,13 @@ function Open-ListedApp($Id) {
 function Show-AppList($Owner,$View,[int]$Page,[string]$Search,$MessageId,$Toggle) {
     $action=if ($View -eq 'running') {'running'} else {'list'}
     $r=Request-AppData $action
-    if ($r.error) {Send-Text $Owner (Get-Label $r.error);return}
+    if ($r.error) {
+        if ($MessageId) {
+            Invoke-Api 'editMessageText' @{chat_id=$Owner;message_id=$MessageId;text=(Get-Label $r.error)
+                reply_markup=@{inline_keyboard=, @(Get-HomeKey)}} | Out-Null
+        } else { Send-Text $Owner (Get-Label $r.error) }
+        return
+    }
     $list=@($r.apps | Where-Object { $_.id -cmatch '^[0-9a-f]{24}$' -and $_.name })
     if ($Toggle) {
         if ($Toggle -notin $list.id) {Send-Text $Owner (Get-Label 'appsDenied');return}
@@ -64,14 +70,15 @@ function Show-AppList($Owner,$View,[int]$Page,[string]$Search,$MessageId,$Toggle
             continue
         }
         $star=if ($entry.id -in $script:state.appFavorites) {'★'} else {'☆'}
-        $rows+=,@(@{text=$entry.name;callback_data="app:open:$($entry.id)"},
+        $rows+=,@(@{text=$entry.name;style='primary';callback_data="app:open:$($entry.id)"},
             @{text=$star;callback_data="app:star:$scope`:$Page`:$($entry.id)"})
     }
     $nav=@()
     if ($Page -gt 0) { $nav+=@{text=(Get-Label 'back');callback_data="app:page:$scope`:$($Page-1)"} }
-    $nav+=@{text=(Get-Label 'refresh');callback_data="app:page:$scope`:$Page"}
+    $nav+=@{text=(Get-Label 'refresh');style='success';callback_data="app:page:$scope`:$Page"}
     if ($Page+1 -lt $pages) { $nav+=@{text=(Get-Label 'next');callback_data="app:page:$scope`:$($Page+1)"} }
     $rows+=,$nav
+    if ($MessageId) { $rows+=,@(Get-HomeKey) }
     $body=@{chat_id=$Owner;text=$text;parse_mode='HTML';reply_markup=@{inline_keyboard=$rows}}
     if ($MessageId) {
         $body.message_id=$MessageId

@@ -33,7 +33,7 @@ function Show-Languages($Owner) {
 
 function Get-BotCommands {
     $keys = [ordered]@{
-        start='menuStart'; help='menuHelp'; status='menuStatus'; language='language'; updates='menuUpdates'
+        menu='homeMenu'; start='menuStart'; help='menuHelp'; status='menuStatus'; language='language'; updates='menuUpdates'
         active='menuActive'; codex='menuRecent'; voice='voiceMenu'
         preview='menuPreview'; preview_on='menuAuto'; preview_off='menuManual'
         apps='menuApps'; open='menuOpen'; favorites='menuFavorites'; running='menuRunning'
@@ -48,7 +48,7 @@ function Show-BotGuide($Owner, $Mode) {
     $lines = @('<b>Codex · Telegram</b>')
     if ($Mode -eq 'status') { $lines += [Net.WebUtility]::HtmlEncode((Get-StatusText)) }
     else { $lines += Get-Label 'guideIntro' }
-    $groups = @{start='guideBot';active='guideChats';preview='guideResults';apps='appsTitle';screenshot='Windows'}
+    $groups = @{menu='guideBot';active='guideChats';preview='guideResults';apps='appsTitle';screenshot='Windows'}
     foreach ($item in Get-BotCommands) {
         if ($groups.ContainsKey($item.command)) {
             $heading = if ($item.command -eq 'screenshot') { 'Windows' } else { Get-Label $groups[$item.command] }
@@ -57,8 +57,8 @@ function Show-BotGuide($Owner, $Mode) {
         $lines += "/$($item.command) · $([Net.WebUtility]::HtmlEncode($item.description))"
     }
     $lines += "`n$(Get-Label 'guideTips')"
-    $buttons = @(@{text=(Get-Label 'guideActive');callback_data='guide:active'},
-                 @{text=(Get-Label 'language');callback_data='guide:language'})
+    $buttons = @((New-MenuKey (Get-Label 'homeMenu') 'home'),
+                 (New-MenuKey (Get-Label 'guideActive') 'active' 'success'))
     Invoke-Api 'sendMessage' @{chat_id=$Owner;text=($lines -join "`n");parse_mode='HTML'
         disable_web_page_preview=$true;reply_markup=@{inline_keyboard=, $buttons}} | Out-Null
 }

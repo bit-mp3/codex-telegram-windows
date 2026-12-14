@@ -11,6 +11,7 @@ $script:config = Get-Content -LiteralPath (Join-Path $DataRoot 'config.json') -R
 . (Join-Path $PSScriptRoot 'Telegram.ps1')
 . (Join-Path $PSScriptRoot 'Language.ps1')
 . (Join-Path $PSScriptRoot 'Apps.ps1')
+. (Join-Path $PSScriptRoot 'Menu.ps1')
 . (Join-Path $PSScriptRoot 'Releases.ps1')
 . (Join-Path $PSScriptRoot 'Voice.ps1')
 . (Join-Path $PSScriptRoot 'Power.ps1')
@@ -73,6 +74,7 @@ function Handle-Message($Message) {
     $owner = [string]$script:config.codexChatId
     if (-not $owner -or $Message.chat.type -ne 'private' -or [string]$Message.chat.id -ne $owner -or
         [string]$Message.from.id -ne $owner) { return }
+    if ($Message.text -and $Message.text.Trim() -match '^(?:/menu(?:@\w+)?|меню)$') { Show-ControlMenu $owner; return }
     if (Handle-AppMessage $Message) { return }
     if ($Message.document -or $Message.photo -or $Message.video -or $Message.audio) { Receive-CodexFile $Message; return }
     if ($Message.voice) { Start-VoiceReply $Message; return }
@@ -112,6 +114,7 @@ function Handle-Callback($Callback) {
     $owner = [string]$script:config.codexChatId
     if (-not $owner -or $Callback.message.chat.type -ne 'private' -or
         [string]$Callback.message.chat.id -ne $owner -or [string]$Callback.from.id -ne $owner) { return }
+    if ($Callback.data -like 'menu:*') { Invoke-MenuCallback $Callback; return }
     if (Handle-AppCallback $Callback) { return }
     if ($Callback.data -match '^guide:(active|language|help|status)$') {
         Invoke-GuideAction $owner $Callback.id $Matches[1]

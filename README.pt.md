@@ -45,6 +45,7 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\ConfigureApps.ps
 
 | Telegram | Comandos |
 | --- | --- |
+| `/menu` | Abrir o menu de conversas, aplicativos, computador e configurações. |
 | `/start` | Boas-vindas e lista de comandos |
 | `/help` | Guia de comandos e exemplos |
 | `/status` | Estado do PC e lista de comandos |

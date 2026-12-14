@@ -1519,5 +1519,158 @@
     "fr": "Aucune application compatible trouvée. Le contrôle des applications est désactivé.",
     "pt": "Nenhum aplicativo compatível encontrado. O controle de aplicativos está desativado.",
     "uk": "Підтримуваних програм не знайдено. Керування програмами вимкнено."
+  },
+  "homeMenu": {
+    "ru": "Главное меню",
+    "en": "Main menu",
+    "es": "Menú principal",
+    "de": "Hauptmenü",
+    "fr": "Menu principal",
+    "pt": "Menu principal",
+    "uk": "Головне меню"
+  },
+  "menuIntro": {
+    "ru": "Выбери раздел. Здесь можно проверить задачи, открыть приложение или изменить настройки бота.",
+    "en": "Choose a section to check tasks, open an app or change bot settings.",
+    "es": "Elige una sección para revisar tareas, abrir aplicaciones o configurar el bot.",
+    "de": "Wähle einen Bereich für Aufgaben, Apps oder Einstellungen.",
+    "fr": "Choisissez une rubrique pour suivre les tâches, ouvrir une application ou régler le bot.",
+    "pt": "Escolha uma seção para conferir tarefas, abrir aplicativos ou configurar o bot.",
+    "uk": "Вибери розділ для перевірки завдань, запуску програм або налаштування бота."
+  },
+  "navChats": {
+    "ru": "Чаты Codex",
+    "en": "Codex chats",
+    "es": "Chats de Codex",
+    "de": "Codex-Chats",
+    "fr": "Chats Codex",
+    "pt": "Chats do Codex",
+    "uk": "Чати Codex"
+  },
+  "navApps": {
+    "ru": "Приложения",
+    "en": "Apps",
+    "es": "Aplicaciones",
+    "de": "Apps",
+    "fr": "Applications",
+    "pt": "Aplicativos",
+    "uk": "Програми"
+  },
+  "navSettings": {
+    "ru": "Настройки",
+    "en": "Settings",
+    "es": "Ajustes",
+    "de": "Einstellungen",
+    "fr": "Réglages",
+    "pt": "Configurações",
+    "uk": "Налаштування"
+  },
+  "navComputer": {
+    "ru": "Компьютер",
+    "en": "Computer",
+    "es": "Equipo",
+    "de": "Computer",
+    "fr": "Ordinateur",
+    "pt": "Computador",
+    "uk": "Комп’ютер"
+  },
+  "navHelp": {
+    "ru": "Все команды",
+    "en": "All commands",
+    "es": "Comandos",
+    "de": "Alle Befehle",
+    "fr": "Commandes",
+    "pt": "Comandos",
+    "uk": "Усі команди"
+  },
+  "navRecent": {
+    "ru": "Недавние чаты",
+    "en": "Recent chats",
+    "es": "Chats recientes",
+    "de": "Letzte Chats",
+    "fr": "Chats récents",
+    "pt": "Chats recentes",
+    "uk": "Останні чати"
+  },
+  "navFiles": {
+    "ru": "Файлы",
+    "en": "Files",
+    "es": "Archivos",
+    "de": "Dateien",
+    "fr": "Fichiers",
+    "pt": "Arquivos",
+    "uk": "Файли"
+  },
+  "navVoice": {
+    "ru": "Голосовые",
+    "en": "Voice notes",
+    "es": "Notas de voz",
+    "de": "Sprachnachrichten",
+    "fr": "Messages vocaux",
+    "pt": "Áudios",
+    "uk": "Голосові"
+  },
+  "navScreen": {
+    "ru": "Скриншот",
+    "en": "Screenshot",
+    "es": "Captura",
+    "de": "Screenshot",
+    "fr": "Capture",
+    "pt": "Captura",
+    "uk": "Знімок екрана"
+  },
+  "navPower": {
+    "ru": "Питание ПК",
+    "en": "Power controls",
+    "es": "Energía",
+    "de": "Ein/Aus",
+    "fr": "Alimentation",
+    "pt": "Energia",
+    "uk": "Живлення ПК"
+  },
+  "navPowerHint": {
+    "ru": "Выключение и перезагрузка требуют отдельного подтверждения.",
+    "en": "Shutdown and restart require separate confirmation.",
+    "es": "Apagar y reiniciar requieren confirmación adicional.",
+    "de": "Herunterfahren und Neustart separat bestätigen.",
+    "fr": "L’arrêt et le redémarrage demandent une confirmation distincte.",
+    "pt": "Desligar e reiniciar exigem confirmação adicional.",
+    "uk": "Вимкнення та перезапуск потребують окремого підтвердження."
+  },
+  "navPreviews": {
+    "ru": "Автопревью",
+    "en": "Auto previews",
+    "es": "Vistas automáticas",
+    "de": "Auto-Vorschau",
+    "fr": "Aperçus auto",
+    "pt": "Prévias automáticas",
+    "uk": "Автоперегляд"
+  },
+  "navUpdates": {
+    "ru": "Уведомления о версиях",
+    "en": "Release alerts",
+    "es": "Avisos de versiones",
+    "de": "Update-Hinweise",
+    "fr": "Alertes de version",
+    "pt": "Avisos de versões",
+    "uk": "Сповіщення про версії"
+  },
+  "navOn": {
+    "ru": "Вкл",
+    "en": "On",
+    "es": "Sí",
+    "de": "Ein",
+    "fr": "Oui",
+    "pt": "Sim",
+    "uk": "Увімк."
+  },
+  "navOff": {
+    "ru": "Выкл",
+    "en": "Off",
+    "es": "No",
+    "de": "Aus",
+    "fr": "Non",
+    "pt": "Não",
+    "uk": "Вимк."
   }
 }

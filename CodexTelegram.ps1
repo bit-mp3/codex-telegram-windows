@@ -5,7 +5,7 @@
     $Page = [Math]::Min($Page, ($pages.Count - 1))
     $buttons = @()
     if ($Page -gt 0) { $buttons += @{text=(Get-Label 'back'); callback_data="active:$($Page - 1)"} }
-    $buttons += @{text=(Get-Label 'refresh'); callback_data="active:$Page"}
+    $buttons += @{text=(Get-Label 'refresh'); style='success'; callback_data="active:$Page"}
     if ($Page + 1 -lt $pages.Count) { $buttons += @{text=(Get-Label 'next'); callback_data="active:$($Page + 1)"} }
     $text = $pages[$Page]
     if ($pages.Count -gt 1) { $text += (Get-Label 'page' @(($Page + 1), ($pages.Count))) }
@@ -14,6 +14,7 @@
         reply_markup=@{inline_keyboard=, $buttons}
     }
     if ($MessageId) {
+        $body.reply_markup.inline_keyboard+=,@(Get-HomeKey)
         $body.message_id = $MessageId
         Invoke-Api 'editMessageText' $body | Out-Null
     } else {
@@ -510,7 +511,7 @@ function Send-UsageWarnings($Samples, $ChatId) {
         }
         $body = @{chat_id=$ChatId;text=$text;parse_mode='HTML';disable_web_page_preview=$true}
         if ($script:config.allowResume -and $key -match '^context/([a-f0-9-]{36})$') {
-            $button = @{text=(Get-Label 'freshButton');callback_data="fresh:$($Matches[1])"}
+            $button = @{text=(Get-Label 'freshButton');style='primary';callback_data="fresh:$($Matches[1])"}
             $body.reply_markup = @{inline_keyboard=, @($button)}
         }
         $sent = Invoke-Api 'sendMessage' $body

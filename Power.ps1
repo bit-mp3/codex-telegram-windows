@@ -51,8 +51,8 @@ function Request-PowerAction($Message, [string]$Action, [int]$Minutes) {
     $script:powerConfirmations[$nonce] = @{ chatId = $chatId; userId = $userId; action = $Action; minutes = $Minutes; expires = [DateTime]::UtcNow.AddSeconds(60) }
     try {
         $buttons = @(
-            @{ text = (Get-Label 'confirm'); callback_data = "power:yes:$nonce" },
-            @{ text = (Get-Label 'cancel'); callback_data = "power:no:$nonce" }
+            @{ text = (Get-Label 'confirm'); style = 'danger'; callback_data = "power:yes:$nonce" },
+            @{ text = (Get-Label 'cancel'); style = 'primary'; callback_data = "power:no:$nonce" }
         )
         $row = @(); $row += ,$buttons
         Invoke-Api 'sendMessage' @{

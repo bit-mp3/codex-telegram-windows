@@ -99,6 +99,7 @@ Apps open in your signed-in Windows session. A launch request does not guarantee
 
 | Command | Action |
 | --- | --- |
+| `/menu` | Open the color-coded menu for tasks, apps, PC controls and settings. |
 | `/start`, `/help`, `/status` | Open the guide or check PC status and available commands. |
 | `/updates` | Check the installed version. `/updates off` disables release checks and `/updates on` enables them. |
 | `/language`, `/lang en` | Pick a language or specify its code. The choice persists across restarts. |

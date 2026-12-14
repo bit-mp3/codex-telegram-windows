@@ -45,6 +45,7 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\ConfigureApps.ps
 
 | Telegram | Команди |
 | --- | --- |
+| `/menu` | Відкрити меню чатів, програм, керування ПК й налаштувань. |
 | `/start` | Знайомство з ботом і всі команди |
 | `/help` | Довідка та приклади команд |
 | `/status` | Стан ПК і список команд |
