@@ -1,5 +1,10 @@
 ﻿$script:labels = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'messages.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 $script:uiLanguage = 'ru'
+$script:languages = [ordered]@{
+    ru='Русский'; en='English'; es='Español'; de='Deutsch'
+    fr='Français'; pt='Português (BR)'; uk='Українська'
+}
+$script:languageCodes = $script:languages.Keys -join '|'
 
 function Get-Label([string]$Key, [object[]]$Values = @()) {
     $template = $script:labels.$Key.($script:uiLanguage)
@@ -8,7 +13,7 @@ function Get-Label([string]$Key, [object[]]$Values = @()) {
 }
 
 function Set-BotLanguage([string]$Code) {
-    if ($Code -notin 'ru','en','es') { return }
+    if ($Code -notin $script:languages.Keys) { return }
     $script:uiLanguage = $Code.ToLowerInvariant()
     $script:state.language = $script:uiLanguage
     $script:menuSet = $false
@@ -16,12 +21,14 @@ function Set-BotLanguage([string]$Code) {
 }
 
 function Show-Languages($Owner) {
-    $row = @(
-        @{text='Русский';callback_data='lang:ru'}
-        @{text='English';callback_data='lang:en'}
-        @{text='Español';callback_data='lang:es'}
-    )
-    Invoke-Api 'sendMessage' @{chat_id=$Owner; text=(Get-Label 'language');reply_markup=@{inline_keyboard=, $row}} | Out-Null
+    $rows = @()
+    $row = @()
+    foreach ($lang in $script:languages.GetEnumerator()) {
+        $row += @{text=$lang.Value;callback_data="lang:$($lang.Key)"}
+        if ($row.Count -eq 2) { $rows += ,$row; $row = @() }
+    }
+    if ($row.Count) { $rows += ,$row }
+    Invoke-Api 'sendMessage' @{chat_id=$Owner; text=(Get-Label 'language');reply_markup=@{inline_keyboard=$rows}} | Out-Null
 }
 
 function Get-BotCommands {

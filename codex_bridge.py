@@ -147,8 +147,8 @@ def active_turn(path, now):
                 content = result_content(note)
                 current["note"] = content.get("brief_html") or html.escape(" ".join(content["brief"].split())[:260])
                 progress = re.search(
-                    r"(?i)\b(?:готово|выполнено|завершено|completed|done|completados?|hechos?)\s+"
-                    r"(\d+)\s*(?:из|of|de|/)\s*(\d+)\s+(?:этап|шаг|пункт|step|stage|paso|etapa)", note)
+                    r"(?i)\b(?:готово|выполнено|завершено|completed|done|completados?|hechos?|erledigt|terminé(?:es|s)?|concluídos?|виконано|завершено)\s+"
+                    r"(\d+)\s*(?:из|of|de|von|sur|із|з|/)\s*(\d+)\s+(?:этап|шаг|пункт|step|stage|paso|etapa|schritt|étape|passo|крок|етап)", note)
                 if progress:
                     done, total = map(int, progress.groups())
                     if 0 <= done <= total and total:
@@ -286,7 +286,7 @@ def scan(since, dialogs=False):
             stat = path.stat()
             # Windows can leave the modification timestamp unchanged while
             # the rollout's writer handle remains open.
-            fingerprint = [9, stat.st_size, stat.st_mtime_ns]
+            fingerprint = [10, LANGUAGE, stat.st_size, stat.st_mtime_ns]
             cached = cached_files.get(str(path))
             if cached and cached["fingerprint"] == fingerprint:
                 found = [event for event in cached["events"] if event["at"] >= since]
@@ -323,13 +323,16 @@ def scan(since, dialogs=False):
     return result
 
 
+SECRET_NAME = r"пароль|токен|password|token|api[ _-]?key|passwort|mot de passe|senha|contraseña|секрет|secret|geheimnis|segredo|secreto"
+
+
 def clean_result(message):
     text = re.sub(r"```.*?(?:```|$)", "", message, flags=re.S)
     text = re.sub(r"^::.*$", "", text, flags=re.M)
     text = re.sub(r"!?\[([^\]]*)\]\([^\n]*?\)", r"\1", text)
     text = re.sub(r"(?im)^\s*#{1,6}\s+", "", text)
-    text = re.sub(r"(?i)\b(?:sk-[\w-]{15,}|\d{6,}:[\w-]{20,}|Bearer\s+\S+)", "[скрыто]", text)
-    text = re.sub(r"(?i)(пароль|токен|password|token|api[_ -]?key)\s*[:=]\s*\S+", r"\1 [скрыто]", text)
+    text = re.sub(r"(?i)\b(?:sk-[\w-]{15,}|\d{6,}:[\w-]{20,}|Bearer\s+\S+)", label("redacted"), text)
+    text = re.sub(rf"(?i)({SECRET_NAME})\s*[:=]\s*\S+", r"\1 " + label("redacted"), text)
     text = re.sub(r"\n{3,}", "\n\n", text.replace("**", "").replace("`", "")).strip()
     return text
 
@@ -398,7 +401,7 @@ def plain_content(message):
     # Bound the JSON frame sent to the Windows bot, including repeated columns.
     budget = 320
     characters = 16000
-    secret = re.compile(r"(?i)\b(?:пароль|токен|password|token|secret|api[ _-]?key)\b")
+    secret = re.compile(rf"(?i)\b(?:{SECRET_NAME})\b")
 
     def flush():
         nonlocal remaining
@@ -490,7 +493,7 @@ def safe_web_url(url):
     except ValueError:
         return False
     decoded = unquote(url)
-    return "[скрыто]" not in brief_result(decoded) and not re.search(
+    return label("redacted") not in brief_result(decoded) and not re.search(
         r"(?i)(?:token|secret|password|signature|api[_-]?key|sig|auth)=|(?:ghp_|github_pat_)\w+", decoded)
 
 
@@ -510,7 +513,7 @@ def result_content(message):
         else:
             target = re.sub(r'\s+"[^"]*"$', '', target).strip().strip('<>')
         if not safe_web_url(target):
-            return label if match[2] is not None else "[скрыто]" + suffix
+            return label if match[2] is not None else label("redacted") + suffix
         if not label or len(links) >= 64:
             return label + suffix
         marker = chr(0xe000 + len(links))
@@ -665,10 +668,11 @@ def question_events(item, thread, at):
             continue
         text = " ".join([title, *options])
         if re.search(r"(?i)парол|секрет|токен|подтверд|разреши|права доступа|удалить|"
-                     r"password|secret|token|api.key|permission|approv|authorize|contrase[ñn]a|permiso|autoriza|UAC", text):
+                     rf"{SECRET_NAME}|permission|approv|authorize|permiso|autoriza|UAC|"
+                     r"berechtigung|bestätig|erlaub|löschen|autoris|confirm|supprimer|permissão|excluir|дозвіл|дозвол|підтверд|видалити", text):
             continue
         cleaned = [brief_result(s) for s in [title, *options]]
-        if not all(cleaned) or "[скрыто]" in " ".join(cleaned) or sum(map(len, cleaned)) > 1500:
+        if not all(cleaned) or label("redacted") in " ".join(cleaned) or sum(map(len, cleaned)) > 1500:
             continue
         entry.update(qid=hashlib.sha256(key.encode()).hexdigest()[:32], prompt=cleaned[0], options=cleaned[1:])
         entry["prompt_html"] = result_content(title).get("brief_html")
@@ -1054,7 +1058,7 @@ def main():
         return
     try:
         request = json.load(sys.stdin.buffer)
-        if request.get("language") in ("ru", "en", "es"):
+        if request.get("language") in LABELS["language"]:
             LANGUAGE = request["language"]
         handlers = {
             "answer": lambda: answer_question(request),

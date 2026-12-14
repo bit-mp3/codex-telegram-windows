@@ -1,4 +1,4 @@
-﻿param([string]$PythonPath, [ValidateSet('ru','en','es')][string]$Language)
+﻿param([string]$PythonPath, [ValidateSet('ru','en','es','de','fr','pt','uk')][string]$Language)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Language.ps1')
 if ($Language) { $script:uiLanguage = $Language.ToLowerInvariant() }
@@ -44,7 +44,7 @@ if (Test-Path $path) {
         throw (Get-Label 'wrongOwner')
     }
 }
-function Read-Option([string]$Label) { return (Read-Host (Get-Label 'option' @($Label))) -match '^(да|yes|y|sí|si|s)$' }
+function Read-Option([string]$Label) { return (Read-Host (Get-Label 'option' @($Label))) -match '^(да|yes|y|sí|si|s|ja|oui|sim|так)$' }
 Write-Host (Get-Label 'privacy')
 if (-not (Read-Option (Get-Label 'pair' @($owner, ($bot.username))))) { return }
 $settings = [ordered]@{

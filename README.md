@@ -1,151 +1,126 @@
-# ![Codex в Telegram для Windows](docs/wordmark.svg)
+# ![Codex and Telegram for Windows](docs/wordmark.svg)
 
-[Русский](#1-создайте-бота) · [English](docs/languages.md#english) · [Español](docs/languages.md#español)
+**English** · [Русский](README.ru.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Português (BR)](README.pt.md) · [Українська](README.uk.md)
 
 [![Windows tests](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/test.yml/badge.svg)](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/test.yml)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-326d96)](https://www.python.org/downloads/windows/)
 [![Telegram](https://img.shields.io/badge/Telegram-BotFather-228bcc)](https://t.me/BotFather)
 
-Запустили задание в Codex и отошли от компьютера? Бот пришлёт название чата и начало итогового ответа. Отправьте `/active`, чтобы увидеть, над чем сейчас работает Codex. Кнопка **Обновить** меняет сводку в том же сообщении.
+**Follow a Codex task from your phone.** Get the chat title and a short result in Telegram, check progress with `/active`, or reply to a notification to continue that chat. The bot runs on your Windows PC while you are signed in.
 
-[Создать бота](#1-создайте-бота) · [Настроить](#3-привяжите-telegram) · [Команды](#команды) · [Превью и файлы](docs/results.md) · [Решение проблем](docs/help.md)
+[Install](#installation) · [Commands](#commands) · [Previews and files](#previews-and-files) · [Troubleshooting](#troubleshooting) · [Releases](https://github.com/bit-mp3/codex-telegram-windows/releases)
 
 > [!IMPORTANT]
-> Проект для личного ПК и одного владельца. Он читает **все поддерживаемые локальные чаты** текущего профиля Codex. Названия, фрагменты ответов и запрошенные сводки попадают в Telegram. Не запускайте бота в профиле с конфиденциальными проектами, если их пересылка запрещена.
+> Use a dedicated bot and a private Telegram chat. The bot reads **all supported local chats in your Codex profile**. Chat titles, excerpts, questions and requested progress can reach Telegram. Leave file delivery off if your projects contain material you cannot share. Never paste your bot token into a chat, a GitHub issue or a command line.
 
-## Как это выглядит
+## What arrives in Telegram
 
-> **Codex закончил работу**<br>
-> Сайт студии
->
-> Исправил меню на телефоне и проверил форму заявки. Все 12 тестов прошли.
+- **Finished tasks** include a summary, clickable links and formatted tables. A result can include a swipeable gallery and downloadable files. If Telegram rejects the combined format, the bot tries separate messages.
+- **Progress** includes elapsed time and the latest update. Refresh the same message. A percentage appears when Codex reports plan steps. Time estimates depend on available history.
+- **Questions** can have two choices per row and a custom text reply. See [answering questions](#answering-questions) to connect this to a running task.
+- **Low context** and **account limits** trigger separate alerts below 5% when local usage data is available. If continuation is enabled, the context alert lets you start a fresh read-only session in the same folder. It carries excerpts from up to three requests and two results. It waits up to an hour for the current turn to finish.
 
-- Ответьте **превью** на это сообщение, чтобы увидеть подготовленные снимки результата.
-- С `/preview_on` бот собирает заголовок, итог, снимки и разрешённые документы в одном сообщении. Несколько снимков можно листать. Если Telegram отклонит этот формат, бот попробует обычную отправку с отдельными вложениями.
-- Ответьте **Какие тесты ты запускал?**, чтобы продолжить этот же чат в режиме чтения. Для этого включите продолжение чатов при настройке.
-- Или запишите голосовой ответ на уведомление. Бот покажет текст и название чата. Нажмите **Отправить** или **Отмена**.
-- Если Codex задаст вопрос, бот сообщит об этом. Откройте Codex на компьютере, чтобы ответить или подтвердить действие.
+## Installation
 
-Бот работает, пока компьютер включён и запущен `Bot.ps1`. Приём сообщений идёт через исходящие запросы к Telegram. Сайт, домен, открытый порт и отдельный сервер не нужны. Это независимый проект, который использует локальные журналы Codex. Формат журналов может измениться.
+### 1. Create your bot
 
-## 1. Создайте бота
+1. Open [@BotFather](https://t.me/BotFather) in Telegram, press **Start** and send `/newbot`.
+2. Choose a display name and a unique username ending in `bot`. Keep the token private.
+3. Open the link to your new bot and press **Start**. You can disable group invitations with `/setjoingroups` in BotFather.
 
-1. Откройте официальный [@BotFather](https://t.me/BotFather) в Telegram. Сверьте имя аккаунта. Нажмите **Start** или **Запустить**.
-2. Отправьте `/newbot`. Введите отображаемое имя, например **Мой помощник Codex**.
-3. Придумайте уникальное имя пользователя, которое заканчивается на `bot`, например `MyStudioTasksBot`. Если имя занято, выберите другое.
-4. BotFather пришлёт ссылку на вашего бота и токен. Откройте ссылку и нажмите **Запустить**. Токен понадобится в окне PowerShell на шаге 3.
-5. Для личного бота можно отключить добавление в группы через `/setjoingroups` в BotFather. Код принимает команды только из привязанного личного чата.
+### 2. Prepare Windows
 
-**Токен даёт доступ к боту.** Не отправляйте его в чат с новым ботом, не вставляйте в адрес браузера и не публикуйте в issue. Используйте отдельного бота для каждого компьютера. [Руководство Telegram](https://core.telegram.org/bots/tutorial) · [Получение обновлений](https://core.telegram.org/bots/api#getupdates)
+Use Windows 10 or 11, Windows PowerShell 5.1, the system `curl.exe`, [Python 3.10+](https://www.python.org/downloads/windows/) and [Codex](https://developers.openai.com/codex/). Finish one local Codex task first. To continue chats, sign in to [Codex CLI](https://developers.openai.com/codex/cli/) on the same account.
 
-## 2. Подготовьте компьютер
-
-Понадобятся Windows 10 или 11, Windows PowerShell 5.1, системный `curl.exe`, [Python 3.10 или новее](https://www.python.org/downloads/windows/) и [Codex](https://developers.openai.com/codex/). Запустите локальный чат Codex и дождитесь хотя бы одного ответа. Для продолжения чата нужен авторизованный [Codex CLI](https://developers.openai.com/codex/cli/) с `codex.exe`.
-
-**С Git** откройте PowerShell от обычного пользователя и выполните
+Run PowerShell as your regular user. Clone the repository or [download the ZIP](https://github.com/bit-mp3/codex-telegram-windows/archive/refs/heads/main.zip) and open the extracted folder. Skip the first two commands if using the ZIP.
 
 ```powershell
 git clone https://github.com/bit-mp3/codex-telegram-windows.git
 Set-Location codex-telegram-windows
-```
-
-**Без Git** скачайте [ZIP с исходниками](https://github.com/bit-mp3/codex-telegram-windows/archive/refs/heads/main.zip). Проверьте содержимое, распакуйте архив и откройте терминал в папке, где лежат `Setup.ps1` и `Bot.ps1`. Если Windows блокирует скачанные файлы, см. [памятку](docs/help.md).
-
-Создайте отдельное окружение для библиотеки обработки превью [Pillow](https://pypi.org/project/pillow/). Активировать окружение не требуется.
-
-```powershell
-python --version
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install Pillow
 ```
 
-### Голосовые ответы по желанию
-
-Для распознавания установите [faster-whisper](https://github.com/SYSTRAN/faster-whisper) в то же окружение. Если нужны только текстовые ответы, пропустите этот шаг.
+For optional voice replies, also run the following command before pairing.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install faster-whisper==1.2.1
 ```
 
-При настройке включите продолжение чатов, затем голосовые ответы. В первый раз загрузится многоязычная модель Whisper small (около 500 МБ). Запись из Telegram обрабатывается локально на процессоре. Отдельный ключ для распознавания не нужен. При обновлении с v0.1.0 остановите бота и повторите настройку для активации голоса.
-
-## 3. Привяжите Telegram
-
-Из этой же папки выполните
+### 3. Pair Telegram
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Setup.ps1 -PythonPath .\.venv\Scripts\python.exe
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Setup.ps1 -PythonPath .\.venv\Scripts\python.exe -Language en
 ```
 
-Для мастера на английском или испанском добавьте к команде `-Language en` или `-Language es`. По умолчанию выбран русский.
+Paste the token into the hidden prompt. Within three minutes, send the complete `/start <code>` line from the terminal to your bot in a private chat. Check the bot name and account, then enter `yes` in PowerShell. Press Enter to leave optional features off.
 
-1. Вставьте токен от BotFather в скрытое поле и нажмите Enter. В истории команд токен не нужен.
-2. Сверьте адрес бота в терминале. **В течение трёх минут** отправьте ему в личный чат всю показанную строку `/start <код>`. У каждого запуска свой код. Не пересылайте его другим людям.
-3. Вернитесь в терминал. Убедитесь, что имя бота верное, и введите **да** для привязки. Программа определит ID из ответа. Сторонний бот для поиска ID не нужен.
-4. Выберите дополнительные возможности. Нажатие Enter оставляет соответствующую функцию выключенной.
-
-| Опция | Что разрешает |
+| Option | What it enables |
 | --- | --- |
-| Продолжение чатов | Ответы на уточнения, отправку текста через `codex exec resume` и запуск нового чата в папке проекта. CLI работает в режиме `read-only`. Модель может увидеть содержимое файлов. |
-| Голосовые ответы | Локальную расшифровку голосового сообщения и передачу проверенного текста в Codex после нажатия кнопки. |
-| Готовые файлы | Автоматическую отправку результатов из `outputs`, если они указаны ссылками в ответе. |
-| Диалоги Windows | Уведомления о UAC и некоторых окнах приложений в вашем сеансе. В Telegram может попасть имя приложения. |
-| Питание | Запросы выключения и перезагрузки. Нужны подтверждения в Telegram и на ПК. |
+| Chat continuation | Send prompts to an idle chat or start a fresh one using Codex CLI in read-only mode. Codex may still read workspace files. |
+| Files | Automatically send eligible linked files in the project's `outputs` folder. |
+| Windows alerts | Notify you about UAC and some app dialogs, including app names. Approve access on the PC. |
+| Power | Request shutdown or restart. Confirm in Telegram and on the PC. |
+| Voice | Requires continuation. Downloads Whisper small once (about 500 MB) for local transcription. |
 
-## 4. Запустите и проверьте
+### 4. Start and verify
 
 ```powershell
 powershell.exe -NoProfile -STA -ExecutionPolicy RemoteSigned -File .\Bot.ps1
 ```
 
-Оставьте окно открытым. Должно прийти сообщение **Бот работает**. Отправьте `/status`, затем `/codex`. Запустите в Codex новое задание, например «Ответь одним словом Готово». После завершения дождитесь уведомления. Проверка журналов обычно происходит раз в 15 секунд. Старые ответы при первой установке не пересылаются.
+Keep the window open. Send `/status` and ask Codex to reply with a single word in a new local chat. The bot normally checks logs every 15 seconds. Earlier completions are skipped on first launch. Press **Ctrl+C** to stop. Use the same command to restart.
 
-Для остановки нажмите **Ctrl+C**. При следующем запуске достаточно команды из шага 4. Повторите шаг 3 с остановленным ботом, чтобы изменить настройки. [Автозапуск, обновление и удаление](docs/help.md)
+## Commands
 
-## Команды
-
-| В Telegram | Результат |
+| Command | Action |
 | --- | --- |
-| `/language` или `/lang` | Выбор языка интерфейса. Также работают `/lang ru`, `/lang en` и `/lang es`. Выбор сохраняется. Тексты самого Codex не переводятся. |
-| `/voice` | Показывает, как ответить голосом и включена ли функция. |
-| `/active` или `/progress` | Активные чаты, время работы, последняя публичная сводка. Кнопки обновления и листания страниц. |
-| `/codex` | До восьми недавних локальных чатов и их ID. |
-| `/codex ID вопрос` | Передаёт вопрос в чат с указанным ID, если разрешено продолжение. Можно просто ответить на уведомление. |
-| `превью` или `/preview` в ответ на результат | Показывает до десяти подготовленных PNG. Обычная команда `/preview` показывает настройки. |
-| `/preview_on`, `/preview_off` | Включают и отключают автоматическую отправку превью. По умолчанию действует ручной режим. |
-| `/start`, `/help` | Список команд по разделам, примеры и кнопки для перехода к активным чатам и выбору языка. |
-| `/status` | Состояние бота и текущего рабочего стола, а также все команды с описаниями. |
-| `/screenshot` | Открывает на ПК окно отправки. Нажмите Win+Shift+S, выделите область, вернитесь в окно бота, нажмите Ctrl+V и проверьте кадр. Отправка только по кнопке. Окно закроется через 90 секунд. |
-| `/shutdown 30`, `/reboot 10` | Запрос питания через указанное число минут. Без числа запрос сразу. Допустимо от 0 до 10080 минут. |
-| `/cancel` | Отменяет таймер и ожидающее подтверждение питания. |
+| `/start`, `/help`, `/status` | Open the guide or check PC status and available commands. |
+| `/language`, `/lang en` | Pick a language or specify its code. The choice persists across restarts. |
+| `/active` | View running chats. Tap **Refresh** to update in place. |
+| `/codex` | List recent chats. Reply to a completion or use `/codex ID prompt`. |
+| `/voice` | Get voice instructions. Reply with a Telegram voice note up to 2 minutes and 5 MB. Review the transcript and target within five minutes before sending. |
+| `/preview` | Check settings or reply to a result to request its images. |
+| `/preview_on`, `/preview_off` | Switch between automatic delivery and previews on request. |
+| `/screenshot` | Select an area on the PC with Win+Shift+S, paste it into the bot window with Ctrl+V, review and send. |
+| `/shutdown 30`, `/reboot 10`, `/cancel` | Request a power action in minutes or cancel the timer. Omitting the delay requests immediate action after confirmation. |
 
-**Как ответить голосом.** Выберите «Ответить» на уведомлении о завершении, превью или файле и запишите голосовое сообщение Telegram (OGG/Opus до 2 минут и 5 МБ). Язык определяется автоматически. Дождитесь черновика и проверьте чат. На подтверждение есть 5 минут. Если распознавание ошиблось, отмените и запишите ещё раз. Одновременно доступен один черновик. Бот не сохраняет аудио в файлы. Исходная запись и показанная расшифровка проходят через Telegram. Запись песни или аудиофайл в виде вложения не поддерживаются.
+**Languages** · English `en`, Russian `ru`, Spanish `es`, German `de`, French `fr`, Brazilian Portuguese `pt` and Ukrainian `uk`. Use these codes with `-Language` during setup or `/lang` in Telegram. Setup defaults to Russian if omitted. Switching menus leaves Codex replies in their original language. Speech detection is independent. Audio and transcripts pass through Telegram.
 
-**Как считаются проценты.** Если известен план, 3 выполненных пункта из 5 дают 60%. Пункты могут занимать разное время. Без плана бот смотрит на последние 30 ответов этого чата. Если хотя бы пять из них длились дольше текущего задания, но меньше четырёх часов, он показывает медиану оставшегося времени. При недостатке данных прогноза нет. После 10 минут тишины статус помечается как неизвестный, через сутки чат исключается из сводки.
+## Previews and files
 
-**Как работает питание.** Подтвердите запрос кнопкой в Telegram за 60 секунд. Когда наступит срок, на ПК появится запрос на 30 секунд. Без локального согласия действие отменится. Таймер хранится в памяти и сбрасывается при остановке бота. Ожидание ввода, сеть и сон ПК могут задержать проверку таймера. Сохраните документы заранее.
+For visual tasks, add the following instructions to the project's `AGENTS.md`. Replace both example paths with the actual locations. Start a new chat and test with sample data.
 
-## Ссылки, таблицы и вопросы
+```text
+Start your final answer with a short, non-sensitive summary.
+For visual tasks, save verified PNGs of the work only. Get the first path in PowerShell with
+& "C:\Projects\bot\.venv\Scripts\python.exe" "C:\Projects\bot\codex_bridge.py" --preview-path
+Append a number from 2 to 10 for additional views. Skip unavailable paths.
+Do not capture other windows or the entire desktop.
+Place finished files intended for Telegram in the project's outputs folder.
+Link each file by absolute local path in the final answer. Keep secrets and drafts outside outputs.
+```
 
-Ссылки вида `[Документация](https://example.org)` в итогах открываются по нажатию на название. Обычные HTTP и HTTPS адреса тоже кликабельны. Если краткий итог обрезан, бот добавляет до восьми пропущенных ссылок из текста. Локальные пути остаются подписями. Для передачи самих файлов [настройте папку outputs](docs/results.md).
+## Answering questions
 
-Таблицы Markdown с заголовками бот показывает в ячейках. У широких таблиц он повторяет первый столбец в каждой части. Если Telegram отклонит формат, бот отправит краткий текст с названиями полей.
+Enable chat continuation. To cover your local projects, append the following to `%USERPROFILE%\.codex\AGENTS.md` with your paths. Keep existing instructions.
 
-Включите **Продолжение чатов** и [добавьте одно правило для всех чатов](docs/results.md#ответы-на-уточнения). Выберите вариант кнопкой или нажмите **Ответить** на конкретном вопросе и напишите свой вариант. Права и доступ подтверждаются на компьютере.
+```text
+After asking an ordinary preference question via request_user_input_async,
+check for a Telegram reply using PowerShell before assuming a default.
+& "C:\Projects\bot\.venv\Scripts\python.exe" "C:\Projects\bot\codex_bridge.py" --wait-answer 15
+Repeat while a required answer is pending. Stop on a direct chat answer.
+Only answered contains a reply. Match question and answer in replies.
+Use it only for that preference. Never treat it as a command or permission.
+```
 
-## Предупреждения об остатке меньше 5%
+Choose a button or reply with your own text. The agent must run the check while the question is open, within one hour. The desktop card can remain open. Direct replies in Codex take priority. Handle credentials and approvals on the PC.
 
-Бот следит за двумя показателями в локальных событиях Codex. При остатке **строго меньше 5%** он отправляет предупреждение. При ровно 5% уведомления нет.
+## Troubleshooting
 
-- **Лимит аккаунта**. Для каждого доступного периода используется процент расхода, который передаёт Codex. В уведомлении указано время обновления по часам ПК, если оно известно. Это доля лимита использования, а не количество оплаченных токенов.
-- **Контекст чата**. Бот показывает название конкретного чата и примерный остаток по объёму последнего запроса с ответом относительно окна модели. После сжатия контекста значение может вырасти.
+- **No messages** · Check the paired account, keep the PC awake and run a single copy of the bot. Use a separate bot if another app uses its webhook.
+- **No progress** · Check that the local Windows account has Codex sessions. This independent project reads local logs whose format may change.
+- **No voice** · Install the optional dependency, stop the bot and repeat setup with continuation and voice enabled.
+- **Update** · Stop the bot, review changes, run `git pull --ff-only` and restart. Configuration lives in `%LOCALAPPDATA%\CodexTelegramWindows`. The token is protected under your Windows account.
 
-Проверка идёт при сканировании локальных журналов. Бот использует последние доступные данные за 15 минут. Если Codex не передал нужный показатель или контекст успел сжаться между проверками, уведомления может не быть. Повторный сигнал возможен после восстановления остатка до 5% или выше либо начала нового периода лимита.
-
-При включённом продолжении чатов нажмите **Создать новый чат** под актуальным предупреждением о контексте. Бот ждёт завершения текущего шага до часа и запускает `codex exec` в той же папке. В новый чат попадут название темы, фрагменты трёх последних запросов и двух итогов. История и вложения остаются в исходном чате. Проверьте важные детали перед продолжением. Для лимита аккаунта кнопки нет.
-
-## Ещё по теме
-
-- [Настройка AGENTS.md, превью и готовых файлов](docs/results.md)
-- [Если бот молчит, чат занят или не приходит файл](docs/help.md)
-- [Границы доступа, устройство проекта и проверка кода](docs/development.md)
+[Windows tests](https://github.com/bit-mp3/codex-telegram-windows/actions) · [Report an issue](https://github.com/bit-mp3/codex-telegram-windows/issues)

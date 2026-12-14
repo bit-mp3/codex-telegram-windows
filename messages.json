@@ -2,701 +2,1270 @@
   "freshButton": {
     "ru": "Создать новый чат",
     "en": "Create new chat",
-    "es": "Crear nuevo chat"
+    "es": "Crear nuevo chat",
+    "de": "Neuen Chat erstellen",
+    "fr": "Créer une discussion",
+    "pt": "Criar novo chat",
+    "uk": "Створити новий чат"
   },
   "freshExpired": {
     "ru": "Предупреждение больше не активно.",
     "en": "This warning is no longer active.",
-    "es": "Este aviso ya no está activo."
+    "es": "Este aviso ya no está activo.",
+    "de": "Diese Warnung ist nicht mehr aktuell.",
+    "fr": "Cette alerte n’est plus active.",
+    "pt": "Este aviso não está mais ativo.",
+    "uk": "Це попередження вже неактуальне."
   },
   "freshWaiting": {
     "ru": "Создам новый чат после завершения текущего шага. Жду до часа.",
     "en": "Waiting up to an hour for this turn to finish before starting a new chat.",
-    "es": "Esperaré hasta una hora a que termine el turno antes de iniciar otro chat."
+    "es": "Esperaré hasta una hora a que termine el turno antes de iniciar otro chat.",
+    "de": "Ich warte bis zu einer Stunde, bis der aktuelle Schritt abgeschlossen ist. Dann starte ich einen neuen Chat.",
+    "fr": "J’attends la fin de l’étape en cours avant de créer une discussion, pendant une heure au maximum.",
+    "pt": "Vou aguardar até uma hora para que a etapa atual termine antes de abrir um novo chat.",
+    "uk": "Зачекаю до години на завершення поточного кроку, перш ніж створити чат."
   },
   "freshStarted": {
     "ru": "Запускаю новый чат в той же папке.",
     "en": "Starting a new chat in the same folder.",
-    "es": "Iniciando otro chat en la misma carpeta."
+    "es": "Iniciando otro chat en la misma carpeta.",
+    "de": "Ich starte einen neuen Chat im selben Ordner.",
+    "fr": "Je lance une nouvelle discussion dans le même dossier.",
+    "pt": "Iniciando um novo chat na mesma pasta.",
+    "uk": "Запускаю новий чат у тій самій папці."
   },
   "contextLow": {
     "ru": "<b>{0}</b>\nОсталось около {1}% контекста чата.",
     "en": "<b>{0}</b>\nAbout {1}% of the chat context remains.",
-    "es": "<b>{0}</b>\nQueda cerca del {1}% del contexto del chat."
+    "es": "<b>{0}</b>\nQueda cerca del {1}% del contexto del chat.",
+    "de": "<b>{0}</b>\nIm Chat sind noch etwa {1} % des Kontextfensters frei.",
+    "fr": "<b>{0}</b>\nIl reste environ {1} % du contexte de la discussion.",
+    "pt": "<b>{0}</b>\nRestam cerca de {1}% do contexto do chat.",
+    "uk": "<b>{0}</b>\nЗалишилося близько {1}% контексту чату."
   },
   "accountLow": {
     "ru": "<b>Лимит аккаунта Codex ({0})</b>\nОсталось {1}%.",
     "en": "<b>Codex account limit ({0})</b>\n{1}% remaining.",
-    "es": "<b>Límite de la cuenta de Codex ({0})</b>\nQueda el {1}%."
+    "es": "<b>Límite de la cuenta de Codex ({0})</b>\nQueda el {1}%.",
+    "de": "<b>Codex-Kontingent ({0})</b>\nNoch {1} % verfügbar.",
+    "fr": "<b>Quota du compte Codex ({0})</b>\nIl reste {1} % du quota.",
+    "pt": "<b>Limite da conta do Codex ({0})</b>\nRestam {1}% do limite.",
+    "uk": "<b>Ліміт облікового запису Codex ({0})</b>\nЗалишилося {1}%."
   },
   "resetTime": {
     "ru": "\nОбновление лимита {0} по времени ПК.",
     "en": "\nResets at {0} PC time.",
-    "es": "\nSe restablece el {0} según la hora del PC."
+    "es": "\nSe restablece el {0} según la hora del PC.",
+    "de": "\nDas Kontingent wird um {0} zurückgesetzt. Es gilt die Uhrzeit des PCs.",
+    "fr": "\nRéinitialisation prévue le {0} (heure du PC).",
+    "pt": "\nO limite será renovado em {0}, no horário do PC.",
+    "uk": "\nОновиться о {0} за часом ПК."
   },
   "weekly": {
     "ru": "неделя",
     "en": "weekly",
-    "es": "semanal"
+    "es": "semanal",
+    "de": "wöchentlich",
+    "fr": "hebdomadaire",
+    "pt": "semanal",
+    "uk": "тижневий"
   },
   "otherAnswer": {
     "ru": "Другой вариант? Ответь текстом на это сообщение.",
     "en": "Have another answer? Reply to this message with text.",
-    "es": "¿Otra opción? Responde a este mensaje con texto."
+    "es": "¿Otra opción? Responde a este mensaje con texto.",
+    "de": "Möchtest du etwas anderes sagen? Antworte mit Text auf diese Nachricht.",
+    "fr": "Une autre réponse ? Répondez à ce message par écrit.",
+    "pt": "Prefere outra opção? Responda a esta mensagem por texto.",
+    "uk": "Маєш інший варіант? Напиши його у відповідь на це повідомлення."
   },
   "answerSaved": {
     "ru": "Ответ сохранён для Codex.",
     "en": "Answer saved for Codex.",
-    "es": "Respuesta guardada para Codex."
+    "es": "Respuesta guardada para Codex.",
+    "de": "Antwort für Codex gespeichert.",
+    "fr": "Réponse enregistrée pour Codex.",
+    "pt": "Resposta salva para o Codex.",
+    "uk": "Відповідь збережено для Codex."
   },
   "questionClosed": {
     "ru": "Вопрос закрыт или ответ уже принят.",
     "en": "Question closed or already answered.",
-    "es": "La pregunta se cerró o ya tiene respuesta."
+    "es": "La pregunta se cerró o ya tiene respuesta.",
+    "de": "Die Frage ist geschlossen oder bereits beantwortet.",
+    "fr": "La question est close ou a déjà reçu une réponse.",
+    "pt": "Esta pergunta já foi encerrada ou respondida.",
+    "uk": "Питання закрито або на нього вже відповіли."
   },
   "answerFailed": {
     "ru": "Не удалось передать ответ. Повтори попытку или ответь на ПК.",
     "en": "Could not pass the answer. Try again or reply on your PC.",
-    "es": "No se pudo enviar la respuesta. Inténtalo otra vez o responde en el PC."
+    "es": "No se pudo enviar la respuesta. Inténtalo otra vez o responde en el PC.",
+    "de": "Die Antwort konnte nicht übermittelt werden. Versuche es erneut oder antworte am PC.",
+    "fr": "Impossible de transmettre la réponse. Réessayez ou répondez sur votre PC.",
+    "pt": "Não foi possível enviar a resposta. Tente novamente ou responda no PC.",
+    "uk": "Не вдалося передати відповідь. Спробуй ще раз або відповідай на ПК."
   },
   "offline": {
     "ru": "отключён",
     "en": "disconnected",
-    "es": "desconectado"
+    "es": "desconectado",
+    "de": "getrennt",
+    "fr": "déconnecté",
+    "pt": "desconectada",
+    "uk": "відключено"
   },
   "locked": {
     "ru": "заблокирован",
     "en": "locked",
-    "es": "bloqueado"
+    "es": "bloqueado",
+    "de": "gesperrt",
+    "fr": "verrouillé",
+    "pt": "bloqueada",
+    "uk": "заблоковано"
   },
   "online": {
     "ru": "активен",
     "en": "active",
-    "es": "activo"
+    "es": "activo",
+    "de": "aktiv",
+    "fr": "actif",
+    "pt": "ativa",
+    "uk": "активовано"
   },
   "status": {
     "ru": "Бот работает. Рабочий стол {0}.",
     "en": "Bot online. Desktop {0}.",
-    "es": "Bot en línea. Escritorio {0}."
+    "es": "Bot en línea. Escritorio {0}.",
+    "de": "Bot online. Desktop {0}.",
+    "fr": "Bot en ligne. Bureau {0}.",
+    "pt": "Bot online. Área de trabalho {0}.",
+    "uk": "Бот працює. Робочий стіл {0}."
   },
   "powerOff": {
     "ru": "Команды питания отключены в Setup.ps1.",
     "en": "Power controls are disabled in Setup.ps1.",
-    "es": "Los controles de energía están desactivados en Setup.ps1."
+    "es": "Los controles de energía están desactivados en Setup.ps1.",
+    "de": "Die Steuerung der Stromversorgung ist in Setup.ps1 deaktiviert.",
+    "fr": "Les commandes d’alimentation sont désactivées dans Setup.ps1.",
+    "pt": "Os controles de energia estão desativados no Setup.ps1.",
+    "uk": "Керування живленням вимкнено в Setup.ps1."
   },
   "running": {
     "ru": "Бот уже запущен.",
     "en": "The bot is already running.",
-    "es": "El bot ya está en ejecución."
+    "es": "El bot ya está en ejecución.",
+    "de": "Der Bot läuft bereits.",
+    "fr": "Le bot est déjà en cours d’exécution.",
+    "pt": "O bot já está em execução.",
+    "uk": "Бот уже працює."
   },
   "started": {
     "ru": "Бот запущен. Для остановки нажмите Ctrl+C.",
     "en": "Bot running. Press Ctrl+C to stop.",
-    "es": "Bot en ejecución. Pulsa Ctrl+C para detenerlo."
+    "es": "Bot en ejecución. Pulsa Ctrl+C para detenerlo.",
+    "de": "Der Bot läuft. Zum Beenden Strg+C drücken.",
+    "fr": "Bot en cours d’exécution. Appuyez sur Ctrl+C pour l’arrêter.",
+    "pt": "Bot em execução. Pressione Ctrl+C para parar.",
+    "uk": "Бот працює. Для зупинки натисни Ctrl+C."
   },
   "menuStatus": {
     "ru": "Состояние ПК и список команд",
     "en": "PC status and command list",
-    "es": "Estado del PC y lista de comandos"
+    "es": "Estado del PC y lista de comandos",
+    "de": "PC-Status und Befehlsübersicht",
+    "fr": "État du PC et liste des commandes",
+    "pt": "Estado do PC e lista de comandos",
+    "uk": "Стан ПК і список команд"
   },
   "menuScreen": {
     "ru": "Запросить снимок с подтверждением на ПК",
     "en": "Request a screenshot with approval on the PC",
-    "es": "Solicitar una captura con aprobación en el PC"
+    "es": "Solicitar una captura con aprobación en el PC",
+    "de": "Screenshot mit Bestätigung am PC anfordern",
+    "fr": "Demander une capture d’écran à confirmer sur le PC",
+    "pt": "Solicitar uma captura de tela com confirmação no PC",
+    "uk": "Запросити знімок екрана з підтвердженням на ПК"
   },
   "menuShutdown": {
     "ru": "Выключить ПК сразу или через заданное число минут",
     "en": "Shut down now or after a delay in minutes",
-    "es": "Apagar ahora o tras los minutos indicados"
+    "es": "Apagar ahora o tras los minutos indicados",
+    "de": "PC sofort oder nach der angegebenen Minutenzahl herunterfahren",
+    "fr": "Éteindre le PC maintenant ou dans quelques minutes",
+    "pt": "Desligar o PC agora ou após o número de minutos indicado",
+    "uk": "Вимкнути ПК зараз або через вказану кількість хвилин"
   },
   "menuReboot": {
     "ru": "Перезагрузить ПК сразу или по таймеру",
     "en": "Restart now or on a timer",
-    "es": "Reiniciar ahora o con temporizador"
+    "es": "Reiniciar ahora o con temporizador",
+    "de": "PC sofort oder zeitgesteuert neu starten",
+    "fr": "Redémarrer le PC maintenant ou programmer le redémarrage",
+    "pt": "Reiniciar o PC agora ou agendar a reinicialização",
+    "uk": "Перезавантажити ПК зараз або за таймером"
   },
   "menuCancel": {
     "ru": "Отменить таймер питания",
     "en": "Cancel the power timer",
-    "es": "Cancelar el temporizador"
+    "es": "Cancelar el temporizador",
+    "de": "Timer für Herunterfahren oder Neustart abbrechen",
+    "fr": "Annuler l’arrêt ou le redémarrage programmé",
+    "pt": "Cancelar o agendamento de desligamento ou reinicialização",
+    "uk": "Скасувати таймер живлення"
   },
   "menuRecent": {
     "ru": "Недавние чаты и их ID. Отправка через /codex ID текст",
     "en": "Recent chats and IDs. Send with /codex ID text",
-    "es": "Chats recientes e ID. Envía con /codex ID texto"
+    "es": "Chats recientes e ID. Envía con /codex ID texto",
+    "de": "Letzte Chats und IDs. Nachricht mit /codex ID Text senden",
+    "fr": "Discussions récentes et identifiants. Envoyer avec /codex ID texte",
+    "pt": "Chats recentes e IDs. Envie mensagens com /codex ID texto",
+    "uk": "Нещодавні чати та їхні ID. Формат /codex ID текст"
   },
   "menuActive": {
     "ru": "Активные чаты, ход работы и прогноз времени",
     "en": "Active chats, progress and time estimates",
-    "es": "Chats activos, progreso y tiempo estimado"
+    "es": "Chats activos, progreso y tiempo estimado",
+    "de": "Aktive Chats, Fortschritt und geschätzte Restzeit",
+    "fr": "Discussions actives, progression et temps restant estimé",
+    "pt": "Chats ativos, progresso e previsão de término",
+    "uk": "Активні чати, перебіг роботи й орієнтовний час"
   },
   "menuPreview": {
     "ru": "Настройки превью или снимки в ответ на результат",
     "en": "Preview settings or screenshots when replying to a result",
-    "es": "Ajustes de vista previa o capturas al responder al resultado"
+    "es": "Ajustes de vista previa o capturas al responder al resultado",
+    "de": "Vorschau einstellen oder als Antwort auf ein Ergebnis Bilder abrufen",
+    "fr": "Régler les aperçus ou voir les captures en réponse à un résultat",
+    "pt": "Ver ajustes de prévia ou receber imagens ao responder a um resultado",
+    "uk": "Налаштування попереднього перегляду або знімки у відповідь на результат"
   },
   "menuManual": {
     "ru": "Снимки только по запросу",
     "en": "Only send previews on request",
-    "es": "Enviar vistas previas solo al solicitarlas"
+    "es": "Enviar vistas previas solo al solicitarlas",
+    "de": "Vorschau nur auf Anfrage senden",
+    "fr": "Envoyer les aperçus uniquement sur demande",
+    "pt": "Enviar prévias apenas quando solicitado",
+    "uk": "Надсилати знімки лише на запит"
   },
   "menuAuto": {
     "ru": "Присылать снимки автоматически",
     "en": "Send previews automatically",
-    "es": "Enviar vistas previas automáticamente"
+    "es": "Enviar vistas previas automáticamente",
+    "de": "Vorschau automatisch senden",
+    "fr": "Envoyer les aperçus automatiquement",
+    "pt": "Enviar prévias automaticamente",
+    "uk": "Надсилати знімки автоматично"
   },
   "back": {
     "ru": "Назад",
     "en": "Back",
-    "es": "Atrás"
+    "es": "Atrás",
+    "de": "Zurück",
+    "fr": "Retour",
+    "pt": "Voltar",
+    "uk": "Назад"
   },
   "refresh": {
     "ru": "Обновить",
     "en": "Refresh",
-    "es": "Actualizar"
+    "es": "Actualizar",
+    "de": "Aktualisieren",
+    "fr": "Actualiser",
+    "pt": "Atualizar",
+    "uk": "Оновити"
   },
   "next": {
     "ru": "Вперёд",
     "en": "Next",
-    "es": "Siguiente"
+    "es": "Siguiente",
+    "de": "Weiter",
+    "fr": "Suivant",
+    "pt": "Avançar",
+    "uk": "Далі"
   },
   "page": {
     "ru": "\n\nСтраница {0} из {1}",
     "en": "\n\nPage {0} of {1}",
-    "es": "\n\nPágina {0} de {1}"
+    "es": "\n\nPágina {0} de {1}",
+    "de": "\n\nSeite {0} von {1}",
+    "fr": "\n\nPage {0} sur {1}",
+    "pt": "\n\nPágina {0} de {1}",
+    "uk": "\n\nСторінка {0} з {1}"
   },
   "same": {
     "ru": "Пока без изменений",
     "en": "No changes yet",
-    "es": "Sin cambios"
+    "es": "Sin cambios",
+    "de": "Bisher keine Änderungen",
+    "fr": "Aucun changement pour le moment",
+    "pt": "Nenhuma alteração por enquanto",
+    "uk": "Поки що без змін"
   },
   "refreshFailed": {
     "ru": "Не удалось обновить сводку. Попробуй ещё раз.",
     "en": "Could not refresh. Try again.",
-    "es": "No se pudo actualizar. Inténtalo de nuevo."
+    "es": "No se pudo actualizar. Inténtalo de nuevo.",
+    "de": "Aktualisierung fehlgeschlagen. Versuche es erneut.",
+    "fr": "Impossible d’actualiser. Réessayez.",
+    "pt": "Não foi possível atualizar. Tente novamente.",
+    "uk": "Не вдалося оновити. Спробуй ще раз."
   },
   "statusFailed": {
     "ru": "Не удалось прочитать статус чатов Codex. Попробуй ещё раз.",
     "en": "Could not read Codex progress. Try again.",
-    "es": "No se pudo consultar el progreso. Inténtalo de nuevo."
+    "es": "No se pudo consultar el progreso. Inténtalo de nuevo.",
+    "de": "Der Codex-Fortschritt konnte nicht abgerufen werden. Versuche es erneut.",
+    "fr": "Impossible de lire la progression de Codex. Réessayez.",
+    "pt": "Não foi possível consultar o progresso do Codex. Tente novamente.",
+    "uk": "Не вдалося отримати дані про перебіг роботи Codex. Спробуй ще раз."
   },
   "noImage": {
     "ru": "Для этого сообщения снимок не сохранён. Ответь на новое уведомление о визуальной работе.",
     "en": "No preview for this message. Reply to a visual result.",
-    "es": "No hay vista previa. Responde a un resultado visual."
+    "es": "No hay vista previa. Responde a un resultado visual.",
+    "de": "Für diese Nachricht gibt es keine Vorschau. Antworte auf ein Ergebnis mit Bildern.",
+    "fr": "Aucun aperçu pour ce message. Répondez à un résultat qui contient des images.",
+    "pt": "Esta mensagem não tem prévia. Responda a um resultado visual.",
+    "uk": "Для цього повідомлення немає знімків. Відповідай на візуальний результат."
   },
   "auto": {
     "ru": "Снимки приходят автоматически. Для ручного режима отправь /preview_off.",
     "en": "Previews are sent automatically. Use /preview_off for manual mode.",
-    "es": "Las vistas previas son automáticas. Usa /preview_off para el modo manual."
+    "es": "Las vistas previas son automáticas. Usa /preview_off para el modo manual.",
+    "de": "Vorschauen werden automatisch gesendet. Mit /preview_off wechselst du zum manuellen Abruf.",
+    "fr": "Les aperçus sont envoyés automatiquement. Utilisez /preview_off pour passer en mode manuel.",
+    "pt": "O envio de prévias é automático. Use /preview_off para mudar para o modo manual.",
+    "uk": "Знімки надходять автоматично. Для ручного режиму введи /preview_off."
   },
   "manual": {
     "ru": "Ответь на уведомление словом «превью» для получения снимка. Автоотправка включается командой /preview_on.",
     "en": "Reply with /preview for images. Use /preview_on for automatic delivery.",
-    "es": "Responde con /preview para ver las imágenes. Usa /preview_on para recibirlas automáticamente."
+    "es": "Responde con /preview para ver las imágenes. Usa /preview_on para recibirlas automáticamente.",
+    "de": "Antworte mit /preview, um Bilder abzurufen. Mit /preview_on aktivierst du den automatischen Versand.",
+    "fr": "Répondez avec /preview pour voir les images. Utilisez /preview_on pour activer l’envoi automatique.",
+    "pt": "Responda com /preview para ver as imagens. Use /preview_on para ativar o envio automático.",
+    "uk": "Для отримання знімків надішли /preview у відповідь. Для автоматичного режиму введи /preview_on."
   },
   "usage": {
     "ru": "Формат: /codex ID текст задания. Команда /codex покажет недавние чаты.",
     "en": "Use /codex ID prompt. Type /codex for recent chats.",
-    "es": "Usa /codex ID mensaje. Escribe /codex para ver los chats recientes."
+    "es": "Usa /codex ID mensaje. Escribe /codex para ver los chats recientes.",
+    "de": "Verwende /codex ID Text. Mit /codex siehst du die letzten Chats.",
+    "fr": "Utilisez /codex ID consigne. Tapez /codex pour afficher les discussions récentes.",
+    "pt": "Use /codex ID pedido. Digite /codex para ver os chats recentes.",
+    "uk": "Введи /codex ID запит. Список останніх чатів відкривається командою /codex."
   },
   "resumeOff": {
     "ru": "Продолжение чатов отключено в Setup.ps1.",
     "en": "Chat continuation is disabled in Setup.ps1.",
-    "es": "Continuar chats está desactivado en Setup.ps1."
+    "es": "Continuar chats está desactivado en Setup.ps1.",
+    "de": "Das Fortsetzen von Chats ist in Setup.ps1 deaktiviert.",
+    "fr": "La reprise des discussions est désactivée dans Setup.ps1.",
+    "pt": "A opção de continuar chats está desativada no Setup.ps1.",
+    "uk": "Продовження чатів вимкнено в Setup.ps1."
   },
   "accepted": {
     "ru": "Бот принял задание для чата «{0}».",
     "en": "Request accepted for “{0}”.",
-    "es": "Solicitud aceptada para «{0}»."
+    "es": "Solicitud aceptada para «{0}».",
+    "de": "Anfrage für „{0}“ angenommen.",
+    "fr": "Demande acceptée pour « {0} ».",
+    "pt": "Pedido aceito para o chat “{0}”.",
+    "uk": "Запит для чату «{0}» прийнято."
   },
   "reply": {
     "ru": "Ответь на уведомление о завершении или пришли /codex ID текст задания.",
     "en": "Reply to a completion notification or send /codex ID prompt.",
-    "es": "Responde a una notificación de finalización o envía /codex ID mensaje."
+    "es": "Responde a una notificación de finalización o envía /codex ID mensaje.",
+    "de": "Antworte auf die Abschlussmeldung oder sende /codex ID Text.",
+    "fr": "Répondez à une notification de fin de tâche ou envoyez /codex ID consigne.",
+    "pt": "Responda a uma notificação de conclusão ou envie /codex ID pedido.",
+    "uk": "Відповідай на повідомлення про завершення або надішли /codex ID запит."
   },
   "recent": {
     "ru": "Недавние чаты:",
     "en": "Recent chats",
-    "es": "Chats recientes"
+    "es": "Chats recientes",
+    "de": "Letzte Chats",
+    "fr": "Discussions récentes",
+    "pt": "Chats recentes",
+    "uk": "Останні чати"
   },
   "empty": {
     "ru": "Локальных чатов пока нет.",
     "en": "No local chats yet.",
-    "es": "Todavía no hay chats locales."
+    "es": "Todavía no hay chats locales.",
+    "de": "Noch keine lokalen Chats.",
+    "fr": "Aucune discussion locale pour le moment.",
+    "pt": "Ainda não há chats locais.",
+    "uk": "Локальних чатів ще немає."
   },
   "unavailable": {
     "ru": "Связь с Codex недоступна. Проверь, что вход выполнен под твоей учётной записью Windows.",
     "en": "Codex unavailable. Check your Windows account.",
-    "es": "Codex no está disponible. Comprueba tu cuenta de Windows."
+    "es": "Codex no está disponible. Comprueba tu cuenta de Windows.",
+    "de": "Codex ist nicht verfügbar. Prüfe dein Windows-Konto.",
+    "fr": "Codex est indisponible. Vérifiez votre compte Windows.",
+    "pt": "O Codex está indisponível. Verifique sua conta do Windows.",
+    "uk": "Codex недоступний. Перевір обліковий запис Windows."
   },
   "noPreview": {
     "ru": "Для этого задания нет сохранённых снимков.",
     "en": "No saved previews for this task.",
-    "es": "No hay vistas previas para esta tarea."
+    "es": "No hay vistas previas para esta tarea.",
+    "de": "Für diese Aufgabe wurde keine Vorschau gespeichert.",
+    "fr": "Aucun aperçu enregistré pour cette tâche.",
+    "pt": "Não há prévias salvas para esta tarefa.",
+    "uk": "Немає збережених знімків для цього завдання."
   },
   "previewFailed": {
     "ru": "Не удалось отправить снимки. Ответь «превью» на уведомление, чтобы повторить.",
     "en": "Delivery failed. Reply with /preview to retry.",
-    "es": "Error de envío. Responde con /preview para reintentar."
+    "es": "Error de envío. Responde con /preview para reintentar.",
+    "de": "Versand fehlgeschlagen. Antworte mit /preview, um es erneut zu versuchen.",
+    "fr": "Échec de l’envoi. Répondez avec /preview pour réessayer.",
+    "pt": "Falha no envio. Responda com /preview para tentar novamente.",
+    "uk": "Надсилання не вдалося. Повтори запит командою /preview у відповідь."
   },
   "large": {
     "ru": "Файл «{0}» превышает лимит Telegram в 50 МБ.",
     "en": "“{0}” exceeds the 50 MB limit.",
-    "es": "«{0}» supera el límite de 50 MB."
+    "es": "«{0}» supera el límite de 50 MB.",
+    "de": "„{0}“ überschreitet das Limit von 50 MB.",
+    "fr": "Le fichier « {0} » dépasse la limite de 50 Mo.",
+    "pt": "O arquivo “{0}” ultrapassa o limite de 50 MB.",
+    "uk": "Розмір файлу «{0}» перевищує 50 МБ."
   },
   "emptyFile": {
     "ru": "Файл «{0}» пуст.",
     "en": "“{0}” is empty.",
-    "es": "«{0}» está vacío."
+    "es": "«{0}» está vacío.",
+    "de": "„{0}“ ist leer.",
+    "fr": "Le fichier « {0} » est vide.",
+    "pt": "O arquivo “{0}” está vazio.",
+    "uk": "Файл «{0}» порожній."
   },
   "missingFile": {
     "ru": "Файл «{0}» изменился или больше недоступен.",
     "en": "“{0}” changed or is unavailable.",
-    "es": "«{0}» ha cambiado o ya no está disponible."
+    "es": "«{0}» ha cambiado o ya no está disponible.",
+    "de": "„{0}“ wurde geändert oder ist nicht verfügbar.",
+    "fr": "Le fichier « {0} » a changé ou n’est plus disponible.",
+    "pt": "O arquivo “{0}” mudou ou está indisponível.",
+    "uk": "Файл «{0}» змінено або він недоступний."
   },
   "uac": {
     "ru": "Windows запрашивает подтверждение прав (UAC). Проверь приложение на экране компьютера.",
     "en": "Windows requests elevation (UAC). Check the app on your PC.",
-    "es": "Windows solicita permisos (UAC). Revisa la aplicación en el PC."
+    "es": "Windows solicita permisos (UAC). Revisa la aplicación en el PC.",
+    "de": "Windows fordert Administratorrechte an (UAC). Prüfe die App am PC.",
+    "fr": "Windows demande des droits d’administrateur (UAC). Vérifiez l’application sur votre PC.",
+    "pt": "O Windows solicita privilégios de administrador (UAC). Verifique o aplicativo no PC.",
+    "uk": "Windows запитує підвищення прав (UAC). Перевір програму на ПК."
   },
   "dialog": {
     "ru": "Приложение «{0}» открыло диалоговое окно. Возможно, нужен твой ответ на компьютере.",
     "en": "“{0}” opened a dialog. Check your PC.",
-    "es": "«{0}» ha abierto un diálogo. Revisa el PC."
+    "es": "«{0}» ha abierto un diálogo. Revisa el PC.",
+    "de": "„{0}“ hat ein Dialogfenster geöffnet. Prüfe es am PC.",
+    "fr": "« {0} » a ouvert une boîte de dialogue. Vérifiez votre PC.",
+    "pt": "“{0}” abriu uma caixa de diálogo. Verifique o PC.",
+    "uk": "Програма «{0}» відкрила діалогове вікно. Перевір ПК."
   },
   "question": {
     "ru": "В чате «{0}» появился запрос. Проверь вопрос или подтверждение в Codex на компьютере.",
     "en": "“{0}” needs input. Check Codex on your PC.",
-    "es": "«{0}» solicita una respuesta. Revisa Codex en el PC."
+    "es": "«{0}» solicita una respuesta. Revisa Codex en el PC.",
+    "de": "„{0}“ wartet auf eine Eingabe. Öffne Codex am PC.",
+    "fr": "La discussion « {0} » attend votre réponse. Ouvrez Codex sur votre PC.",
+    "pt": "O chat “{0}” aguarda uma resposta. Abra o Codex no PC.",
+    "uk": "Чат «{0}» чекає на відповідь. Перевір Codex на ПК."
   },
   "failed": {
     "ru": "Codex не смог выполнить задание",
     "en": "Codex could not complete the task",
-    "es": "Codex no pudo terminar la tarea"
+    "es": "Codex no pudo terminar la tarea",
+    "de": "Codex konnte die Aufgabe nicht abschließen",
+    "fr": "Codex n’a pas pu terminer la tâche",
+    "pt": "O Codex não conseguiu concluir a tarefa",
+    "uk": "Codex не зміг завершити завдання"
   },
   "complete": {
     "ru": "Codex закончил работу",
     "en": "Codex finished the task",
-    "es": "Codex terminó la tarea"
+    "es": "Codex terminó la tarea",
+    "de": "Codex hat die Aufgabe abgeschlossen",
+    "fr": "Codex a terminé la tâche",
+    "pt": "O Codex concluiu a tarefa",
+    "uk": "Codex завершив завдання"
   },
   "hint": {
     "ru": "\n\nДля снимков ответь «превью».",
     "en": "\n\nReply with /preview to see the images.",
-    "es": "\n\nResponde con /preview para ver las imágenes."
+    "es": "\n\nResponde con /preview para ver las imágenes.",
+    "de": "\n\nAntworte mit /preview, um die Bilder anzusehen.",
+    "fr": "\n\nRépondez avec /preview pour voir les images.",
+    "pt": "\n\nResponda com /preview para ver as imagens.",
+    "uk": "\n\nНадішли /preview у відповідь, щоб переглянути знімки."
   },
   "shutdown": {
     "ru": "Выключить",
     "en": "Shut down",
-    "es": "Apagar"
+    "es": "Apagar",
+    "de": "Herunterfahren",
+    "fr": "Éteindre",
+    "pt": "Desligar",
+    "uk": "Вимкнути"
   },
   "reboot": {
     "ru": "Перезагрузить",
     "en": "Restart",
-    "es": "Reiniciar"
+    "es": "Reiniciar",
+    "de": "Neustart",
+    "fr": "Redémarrer",
+    "pt": "Reiniciar",
+    "uk": "Перезавантажити"
   },
   "powerLocal": {
     "ru": "{0} компьютер по запросу Telegram?",
     "en": "{0} this PC at Telegram's request?",
-    "es": "¿{0} este PC a petición de Telegram?"
+    "es": "¿{0} este PC a petición de Telegram?",
+    "de": "Die Anforderung aus Telegram für diesen PC ausführen? ({0})",
+    "fr": "{0} ce PC à la demande de Telegram ?",
+    "pt": "{0} este PC a pedido do Telegram?",
+    "uk": "{0} цей ПК на запит із Telegram?"
   },
   "noConsent": {
     "ru": "Нет подтверждения на ПК. Действие отменено.",
     "en": "No confirmation on PC. Action cancelled.",
-    "es": "Sin confirmación en el PC. Acción cancelada."
+    "es": "Sin confirmación en el PC. Acción cancelada.",
+    "de": "Keine Bestätigung am PC. Aktion abgebrochen.",
+    "fr": "Aucune confirmation sur le PC. Action annulée.",
+    "pt": "Não houve confirmação no PC. Ação cancelada.",
+    "uk": "Немає підтвердження на ПК. Дію скасовано."
   },
   "rejected": {
     "ru": "Windows отклонила команду.",
     "en": "Windows rejected the command.",
-    "es": "Windows rechazó el comando."
+    "es": "Windows rechazó el comando.",
+    "de": "Windows hat den Befehl abgelehnt.",
+    "fr": "Windows a refusé la commande.",
+    "pt": "O Windows recusou o comando.",
+    "uk": "Windows відхилила команду."
   },
   "timerRange": {
     "ru": "Укажи время в минутах от 0 до 10080. Например: /shutdown 30 или /reboot 10.",
     "en": "Enter 0 to 10080 minutes. Try /shutdown 30 or /reboot 10.",
-    "es": "Indica de 0 a 10080 minutos. Prueba /shutdown 30 o /reboot 10."
+    "es": "Indica de 0 a 10080 minutos. Prueba /shutdown 30 o /reboot 10.",
+    "de": "Gib 0 bis 10080 Minuten ein. Beispiele sind /shutdown 30 und /reboot 10.",
+    "fr": "Indiquez un délai de 0 à 10080 minutes. Essayez /shutdown 30 ou /reboot 10.",
+    "pt": "Informe de 0 a 10080 minutos. Tente /shutdown 30 ou /reboot 10.",
+    "uk": "Вкажи від 0 до 10080 хвилин. Приклади /shutdown 30 або /reboot 10."
   },
   "timerCancelled": {
     "ru": "Таймер выключения или перезагрузки отменён.",
     "en": "Power timer cancelled.",
-    "es": "Temporizador cancelado."
+    "es": "Temporizador cancelado.",
+    "de": "Timer abgebrochen.",
+    "fr": "Arrêt ou redémarrage programmé annulé.",
+    "pt": "Agendamento de energia cancelado.",
+    "uk": "Таймер живлення скасовано."
   },
   "unknownSender": {
     "ru": "Не удалось определить отправителя команды.",
     "en": "Could not identify the sender.",
-    "es": "No se pudo identificar al remitente."
+    "es": "No se pudo identificar al remitente.",
+    "de": "Der Absender konnte nicht ermittelt werden.",
+    "fr": "Impossible d’identifier l’expéditeur.",
+    "pt": "Não foi possível identificar o remetente.",
+    "uk": "Не вдалося визначити відправника."
   },
   "delay": {
     "ru": "через {0} мин.",
     "en": "in {0} min",
-    "es": "en {0} min"
+    "es": "en {0} min",
+    "de": "in {0} Min.",
+    "fr": "dans {0} min",
+    "pt": "daqui a {0} min",
+    "uk": "через {0} хв"
   },
   "now": {
     "ru": "сейчас",
     "en": "now",
-    "es": "ahora"
+    "es": "ahora",
+    "de": "jetzt",
+    "fr": "maintenant",
+    "pt": "agora",
+    "uk": "зараз"
   },
   "confirm": {
     "ru": "Подтвердить",
     "en": "Confirm",
-    "es": "Confirmar"
+    "es": "Confirmar",
+    "de": "Bestätigen",
+    "fr": "Confirmer",
+    "pt": "Confirmar",
+    "uk": "Підтвердити"
   },
   "cancel": {
     "ru": "Отмена",
     "en": "Cancel",
-    "es": "Cancelar"
+    "es": "Cancelar",
+    "de": "Abbrechen",
+    "fr": "Annuler",
+    "pt": "Cancelar",
+    "uk": "Скасувати"
   },
   "powerAsk": {
     "ru": "{0} компьютер {1} {2} ?\nЭто затронет все учётные записи. Подтверждение действует 60 секунд.",
     "en": "{0} {1} {2}?\nAll accounts will be affected. Confirm within 60 seconds.",
-    "es": "¿{0} {1} {2}?\nAfectará a todas las cuentas. Confirma en 60 segundos."
+    "es": "¿{0} {1} {2}?\nAfectará a todas las cuentas. Confirma en 60 segundos.",
+    "de": "{0} auf {1} {2} ausführen?\nAlle Konten sind betroffen. Bestätige innerhalb von 60 Sekunden.",
+    "fr": "{0} le PC {1} {2} ?\nTous les comptes seront concernés. Confirmez dans les 60 secondes.",
+    "pt": "{0} o PC {1} {2}?\nTodas as contas serão afetadas. Confirme em até 60 segundos.",
+    "uk": "{0} {1} {2}?\nДія вплине на всі облікові записи. Підтвердь протягом 60 секунд."
   },
   "expired": {
     "ru": "Подтверждение истекло. Отправь команду заново.",
     "en": "Confirmation expired. Send the command again.",
-    "es": "La confirmación ha caducado. Repite el comando."
+    "es": "La confirmación ha caducado. Repite el comando.",
+    "de": "Die Bestätigungsfrist ist abgelaufen. Sende den Befehl erneut.",
+    "fr": "Le délai de confirmation a expiré. Renvoyez la commande.",
+    "pt": "O prazo de confirmação expirou. Envie o comando novamente.",
+    "uk": "Час підтвердження минув. Надішли команду ще раз."
   },
   "confirmed": {
     "ru": "Подтверждено",
     "en": "Confirmed",
-    "es": "Confirmado"
+    "es": "Confirmado",
+    "de": "Bestätigt",
+    "fr": "Confirmation reçue",
+    "pt": "Confirmado",
+    "uk": "Підтверджено"
   },
   "cancelled": {
     "ru": "Отменено",
     "en": "Cancelled",
-    "es": "Cancelado"
+    "es": "Cancelado",
+    "de": "Abgebrochen",
+    "fr": "Annulé",
+    "pt": "Cancelado",
+    "uk": "Скасовано"
   },
   "actionCancelled": {
     "ru": "Действие отменено.",
     "en": "Action cancelled.",
-    "es": "Acción cancelada."
+    "es": "Acción cancelada.",
+    "de": "Aktion abgebrochen.",
+    "fr": "Action annulée.",
+    "pt": "Ação cancelada.",
+    "uk": "Дію скасовано."
   },
   "shutdownNoun": {
     "ru": "Выключение",
     "en": "Shutdown",
-    "es": "Apagado"
+    "es": "Apagado",
+    "de": "Herunterfahren",
+    "fr": "Arrêt",
+    "pt": "Desligamento",
+    "uk": "Вимкнення"
   },
   "rebootNoun": {
     "ru": "Перезагрузка",
     "en": "Restart",
-    "es": "Reinicio"
+    "es": "Reinicio",
+    "de": "Neustart",
+    "fr": "Redémarrage",
+    "pt": "Reinicialização",
+    "uk": "Перезавантаження"
   },
   "timer": {
     "ru": "{0} через {1} мин. /cancel - отменить таймер.",
     "en": "{0} in {1} min. Use /cancel to stop the timer.",
-    "es": "{0} en {1} min. Usa /cancel para detener el temporizador."
+    "es": "{0} en {1} min. Usa /cancel para detener el temporizador.",
+    "de": "{0} in {1} Min. Mit /cancel stoppst du den Timer.",
+    "fr": "{0} dans {1} min. Utilisez /cancel pour annuler.",
+    "pt": "{0} em {1} min. Use /cancel para cancelar o agendamento.",
+    "uk": "{0} через {1} хв. Для скасування таймера введи /cancel."
   },
   "powerConfirm": {
     "ru": "{0} компьютера. Подтвердите действие на ПК в течение 30 секунд.",
     "en": "{0} requested. Confirm on the PC within 30 seconds.",
-    "es": "{0} solicitado. Confirma en el PC en 30 segundos."
+    "es": "{0} solicitado. Confirma en el PC en 30 segundos.",
+    "de": "{0} angefordert. Bestätige innerhalb von 30 Sekunden am PC.",
+    "fr": "Demande reçue ({0}). Confirmez sur le PC dans les 30 secondes.",
+    "pt": "Solicitação recebida ({0}). Confirme no PC em até 30 segundos.",
+    "uk": "Запитано дію «{0}». Підтвердь на ПК протягом 30 секунд."
   },
   "powerFailed": {
     "ru": "Не удалось выполнить команду Windows. Проверь /status и попробуй снова.",
     "en": "Windows command failed. Check /status and retry.",
-    "es": "Error del comando de Windows. Consulta /status y reintenta."
+    "es": "Error del comando de Windows. Consulta /status y reintenta.",
+    "de": "Windows konnte den Befehl nicht ausführen. Prüfe /status und versuche es erneut.",
+    "fr": "Échec de la commande Windows. Vérifiez /status et réessayez.",
+    "pt": "Falha ao executar o comando no Windows. Consulte /status e tente novamente.",
+    "uk": "Не вдалося виконати команду Windows. Перевір /status і спробуй ще раз."
   },
   "shareHelp": {
     "ru": "На ПК нажмите Win+Shift+S, выделите область и вставьте снимок в окно бота за 90 секунд.",
     "en": "Press Win+Shift+S on your PC, select an area and paste it into the bot window within 90 seconds.",
-    "es": "En el PC pulsa Win+Shift+S, selecciona un área y pégala en la ventana del bot en 90 segundos."
+    "es": "En el PC pulsa Win+Shift+S, selecciona un área y pégala en la ventana del bot en 90 segundos.",
+    "de": "Drücke am PC Win+Umschalt+S, wähle einen Bereich aus und füge ihn innerhalb von 90 Sekunden in das Bot-Fenster ein.",
+    "fr": "Sur votre PC, appuyez sur Win+Shift+S, sélectionnez une zone et collez la capture dans la fenêtre du bot dans les 90 secondes.",
+    "pt": "Pressione Win+Shift+S no PC, selecione uma área e cole a captura na janela do bot em até 90 segundos.",
+    "uk": "Натисни Win+Shift+S на ПК, виділи ділянку й встав знімок у вікно бота протягом 90 секунд."
   },
   "shareWindow": {
     "ru": "Telegram | Win+Shift+S, затем Ctrl+V для просмотра",
     "en": "Telegram / Win+Shift+S, then Ctrl+V to preview",
-    "es": "Telegram / Win+Shift+S y Ctrl+V para previsualizar"
+    "es": "Telegram / Win+Shift+S y Ctrl+V para previsualizar",
+    "de": "Telegram / Win+Umschalt+S, dann Strg+V für die Vorschau",
+    "fr": "Telegram / Win+Shift+S, puis Ctrl+V pour voir l’aperçu",
+    "pt": "Telegram / Win+Shift+S e depois Ctrl+V para visualizar",
+    "uk": "Telegram / Win+Shift+S, потім Ctrl+V для перегляду"
   },
   "shareSend": {
     "ru": "Отправить показанное изображение в Telegram",
     "en": "Send this image to Telegram",
-    "es": "Enviar esta imagen a Telegram"
+    "es": "Enviar esta imagen a Telegram",
+    "de": "Dieses Bild an Telegram senden",
+    "fr": "Envoyer cette image sur Telegram",
+    "pt": "Enviar esta imagem ao Telegram",
+    "uk": "Надіслати цей знімок у Telegram"
   },
   "shareCancelled": {
     "ru": "Отправка снимка отменена.",
     "en": "Screenshot cancelled.",
-    "es": "Captura cancelada."
+    "es": "Captura cancelada.",
+    "de": "Screenshot abgebrochen.",
+    "fr": "Envoi de la capture annulé.",
+    "pt": "Captura de tela cancelada.",
+    "uk": "Надсилання знімка скасовано."
   },
   "python": {
     "ru": "Нужен Python 3.10 или новее. Используйте -PythonPath.",
     "en": "Python 3.10+ required. Use -PythonPath.",
-    "es": "Se necesita Python 3.10 o posterior. Usa -PythonPath."
+    "es": "Se necesita Python 3.10 o posterior. Usa -PythonPath.",
+    "de": "Python 3.10 oder höher erforderlich. Verwende -PythonPath.",
+    "fr": "Python 3.10 ou version ultérieure est requis. Utilisez -PythonPath.",
+    "pt": "É necessário o Python 3.10 ou superior. Use -PythonPath.",
+    "uk": "Потрібен Python 3.10 або новіший. Вкажи -PythonPath."
   },
   "pillow": {
     "ru": "Установите Pillow в выбранный Python для работы превью. См. README.",
     "en": "Install Pillow for the selected Python. See README.",
-    "es": "Instala Pillow para el Python elegido. Consulta el README."
+    "es": "Instala Pillow para el Python elegido. Consulta el README.",
+    "de": "Installiere Pillow für die ausgewählte Python-Version. Siehe README.",
+    "fr": "Installez Pillow dans l’environnement Python choisi. Consultez le README.",
+    "pt": "Instale o Pillow na versão do Python selecionada. Consulte o README.",
+    "uk": "Встанови Pillow для вибраного Python. Дивись README."
   },
   "curl": {
     "ru": "Не найден curl.exe Windows.",
     "en": "Windows curl.exe not found.",
-    "es": "No se encontró curl.exe de Windows."
+    "es": "No se encontró curl.exe de Windows.",
+    "de": "curl.exe wurde unter Windows nicht gefunden.",
+    "fr": "L’utilitaire curl.exe de Windows est introuvable.",
+    "pt": "Não foi possível localizar o curl.exe do Windows.",
+    "uk": "Не знайдено системний curl.exe у Windows."
   },
   "token": {
     "ru": "Вставьте токен от @BotFather",
     "en": "Paste the token from @BotFather",
-    "es": "Pega el token de @BotFather"
+    "es": "Pega el token de @BotFather",
+    "de": "Füge das Token von @BotFather ein",
+    "fr": "Collez le jeton fourni par @BotFather",
+    "pt": "Cole o token fornecido pelo @BotFather",
+    "uk": "Встав токен від @BotFather"
   },
   "badToken": {
     "ru": "Проверьте формат токена.",
     "en": "Check the token format.",
-    "es": "Comprueba el formato del token."
+    "es": "Comprueba el formato del token.",
+    "de": "Prüfe das Format des Tokens.",
+    "fr": "Vérifiez le format du jeton.",
+    "pt": "Verifique o formato do token.",
+    "uk": "Перевір формат токена."
   },
   "webhook": {
     "ru": "Для этого бота активен webhook. Создайте отдельного бота.",
     "en": "This bot has a webhook. Create a separate bot.",
-    "es": "Este bot tiene un webhook. Crea otro bot."
+    "es": "Este bot tiene un webhook. Crea otro bot.",
+    "de": "Dieser Bot verwendet einen Webhook. Erstelle einen separaten Bot.",
+    "fr": "Ce bot utilise déjà un webhook. Créez un autre bot.",
+    "pt": "Este bot já tem um webhook. Crie outro bot.",
+    "uk": "Для цього бота налаштовано вебхук. Створи окремого бота."
   },
   "pairHelp": {
     "ru": "Откройте https://t.me/{0} и отправьте в личный чат эту строку в течение трёх минут",
     "en": "Open https://t.me/{0} and send this line privately within three minutes",
-    "es": "Abre https://t.me/{0} y envía esta línea en privado en tres minutos"
+    "es": "Abre https://t.me/{0} y envía esta línea en privado en tres minutos",
+    "de": "Öffne https://t.me/{0} und sende diese Zeile innerhalb von drei Minuten als private Nachricht",
+    "fr": "Ouvrez https://t.me/{0} et envoyez cette ligne en privé dans les trois minutes",
+    "pt": "Abra https://t.me/{0} e envie a linha abaixo em uma conversa privada em até três minutos",
+    "uk": "Відкрий https://t.me/{0} і протягом трьох хвилин надішли цей рядок в особистий чат"
   },
   "pairTimeout": {
     "ru": "Время истекло. Запустите Setup.ps1 ещё раз.",
     "en": "Time expired. Run Setup.ps1 again.",
-    "es": "Tiempo agotado. Vuelve a ejecutar Setup.ps1."
+    "es": "Tiempo agotado. Vuelve a ejecutar Setup.ps1.",
+    "de": "Die Zeit ist abgelaufen. Starte Setup.ps1 erneut.",
+    "fr": "Délai expiré. Relancez Setup.ps1.",
+    "pt": "O prazo expirou. Execute o Setup.ps1 novamente.",
+    "uk": "Час вийшов. Запусти Setup.ps1 ще раз."
   },
   "wrongOwner": {
     "ru": "Эта папка данных принадлежит другой паре бот/владелец. См. README.",
     "en": "These settings belong to another bot or owner. See README.",
-    "es": "La configuración pertenece a otro bot o usuario. Consulta el README."
+    "es": "La configuración pertenece a otro bot o usuario. Consulta el README.",
+    "de": "Diese Einstellungen gehören zu einem anderen Bot oder Konto. Siehe README.",
+    "fr": "Ces paramètres appartiennent à un autre bot ou à un autre utilisateur. Consultez le README.",
+    "pt": "Estas configurações pertencem a outro bot ou usuário. Consulte o README.",
+    "uk": "Ці налаштування належать іншому боту або власнику. Дивись README."
   },
   "option": {
     "ru": "{0} [да/Нет]",
     "en": "{0} [yes/No]",
-    "es": "{0} [sí/No]"
+    "es": "{0} [sí/No]",
+    "de": "{0} [ja/Nein]",
+    "fr": "{0} [oui/Non]",
+    "pt": "{0} [sim/Não]",
+    "uk": "{0} [так/Ні]"
   },
   "privacy": {
     "ru": "В Telegram будут передаваться названия локальных чатов, краткие итоги, вопросы и запрошенный прогресс.",
     "en": "Telegram will receive local chat names, summaries, question alerts and requested progress.",
-    "es": "Telegram recibirá nombres de chats locales, resúmenes, avisos de preguntas y progreso solicitado."
+    "es": "Telegram recibirá nombres de chats locales, resúmenes, avisos de preguntas y progreso solicitado.",
+    "de": "Telegram erhält die Namen lokaler Chats, Zusammenfassungen, Hinweise auf Rückfragen und angeforderte Fortschrittsberichte.",
+    "fr": "Telegram recevra les titres des discussions locales, les résumés, les alertes de questions et les rapports de progression demandés.",
+    "pt": "O Telegram receberá os nomes dos chats locais, resumos, alertas de perguntas e dados de progresso solicitados.",
+    "uk": "У Telegram надходитимуть назви локальних чатів, підсумки, сповіщення про питання й запитаний прогрес."
   },
   "pair": {
     "ru": "Привязать личный чат {0} к @{1}",
     "en": "Link private chat {0} to @{1}",
-    "es": "Vincular el chat privado {0} con @{1}"
+    "es": "Vincular el chat privado {0} con @{1}",
+    "de": "Privaten Chat {0} mit @{1} verknüpfen",
+    "fr": "Associer la discussion privée {0} à @{1}",
+    "pt": "Vincular o chat privado {0} ao bot @{1}",
+    "uk": "Прив’язати особистий чат {0} до @{1}"
   },
   "setupResume": {
     "ru": "Разрешить продолжение чатов через Codex CLI (только чтение)",
     "en": "Allow chat replies via Codex CLI (read-only)",
-    "es": "Permitir respuestas con Codex CLI (solo lectura)"
+    "es": "Permitir respuestas con Codex CLI (solo lectura)",
+    "de": "Antworten über die Codex-CLI erlauben (nur Lesezugriff)",
+    "fr": "Autoriser les réponses via Codex CLI (lecture seule)",
+    "pt": "Permitir respostas aos chats pela CLI do Codex (somente leitura)",
+    "uk": "Дозволити відповіді через Codex CLI (лише читання)"
   },
   "setupFiles": {
     "ru": "Автоматически отправлять готовые файлы из outputs по ссылкам в ответе",
     "en": "Automatically send linked outputs files",
-    "es": "Enviar automáticamente archivos enlazados de outputs"
+    "es": "Enviar automáticamente archivos enlazados de outputs",
+    "de": "Verlinkte Dateien aus dem Ordner outputs automatisch senden",
+    "fr": "Envoyer automatiquement les fichiers du dossier outputs liés dans la réponse",
+    "pt": "Enviar automaticamente os arquivos da pasta outputs com links na resposta",
+    "uk": "Автоматично надсилати файли з outputs за посиланнями в результаті"
   },
   "setupAlerts": {
     "ru": "Сообщать о диалогах Windows и UAC, включая имена приложений",
     "en": "Notify about Windows dialogs and UAC, including app names",
-    "es": "Avisar de diálogos de Windows y UAC con nombres de aplicaciones"
+    "es": "Avisar de diálogos de Windows y UAC con nombres de aplicaciones",
+    "de": "Bei Windows-Dialogen und UAC-Abfragen benachrichtigen und App-Namen mitsenden",
+    "fr": "Signaler les boîtes de dialogue Windows et les demandes UAC avec le nom des applications",
+    "pt": "Avisar sobre caixas de diálogo do Windows e solicitações do UAC, incluindo os nomes dos aplicativos",
+    "uk": "Сповіщати про діалогові вікна Windows і UAC із назвами програм"
   },
   "setupPower": {
     "ru": "Разрешить запросы выключения и перезагрузки с подтверждением на ПК",
     "en": "Allow power requests with local approval",
-    "es": "Permitir solicitudes de apagado y reinicio con aprobación local"
+    "es": "Permitir solicitudes de apagado y reinicio con aprobación local",
+    "de": "Herunterfahren und Neustart mit Bestätigung am PC erlauben",
+    "fr": "Autoriser les demandes d’arrêt et de redémarrage avec confirmation sur le PC",
+    "pt": "Permitir solicitações de desligamento e reinicialização com aprovação no PC",
+    "uk": "Дозволити запити на керування живленням із підтвердженням на ПК"
   },
   "done": {
     "ru": "Настройка завершена. Запустите Bot.ps1.",
     "en": "Setup complete. Start Bot.ps1.",
-    "es": "Configuración terminada. Inicia Bot.ps1."
+    "es": "Configuración terminada. Inicia Bot.ps1.",
+    "de": "Einrichtung abgeschlossen. Starte Bot.ps1.",
+    "fr": "Configuration terminée. Lancez Bot.ps1.",
+    "pt": "Configuração concluída. Execute o Bot.ps1.",
+    "uk": "Налаштування завершено. Запусти Bot.ps1."
   },
   "language": {
     "ru": "Язык интерфейса",
     "en": "Interface language",
-    "es": "Idioma de la interfaz"
+    "es": "Idioma de la interfaz",
+    "de": "Sprache der Benutzeroberfläche",
+    "fr": "Langue de l’interface",
+    "pt": "Idioma da interface",
+    "uk": "Мова інтерфейсу"
   },
   "selected": {
     "ru": "Выбран русский язык.",
     "en": "Language set to English.",
-    "es": "Idioma cambiado a español."
+    "es": "Idioma cambiado a español.",
+    "de": "Sprache auf Deutsch eingestellt.",
+    "fr": "L’interface est maintenant en français.",
+    "pt": "Idioma alterado para português do Brasil.",
+    "uk": "Вибрано українську мову."
   },
   "voiceMenu": {
     "ru": "Как отвечать голосом",
     "en": "How to reply by voice",
-    "es": "Cómo responder por voz"
+    "es": "Cómo responder por voz",
+    "de": "So antwortest du per Sprachnachricht",
+    "fr": "Comment répondre par message vocal",
+    "pt": "Como responder por áudio",
+    "uk": "Як відповісти голосом"
   },
   "voiceHelp": {
     "ru": "Ответь голосовым на результат Codex. До 2 минут и 5 МБ. Проверь текст и нажми «Отправить».",
     "en": "Reply to a Codex result with a voice note up to 2 minutes and 5 MB. Review the text and tap Send.",
-    "es": "Responde a un resultado de Codex con un mensaje de voz de hasta 2 minutos y 5 MB. Revisa el texto y pulsa Enviar."
+    "es": "Responde a un resultado de Codex con un mensaje de voz de hasta 2 minutos y 5 MB. Revisa el texto y pulsa Enviar.",
+    "de": "Antworte auf ein Codex-Ergebnis mit einer Sprachnachricht von maximal 2 Minuten und 5 MB. Prüfe den Text und tippe auf „Senden“.",
+    "fr": "Répondez à un résultat de Codex par un message vocal de 2 minutes et 5 Mo maximum. Vérifiez le texte et appuyez sur « Envoyer ».",
+    "pt": "Responda a um resultado do Codex com um áudio de até 2 minutos e 5 MB. Confira o texto e toque em Enviar.",
+    "uk": "Надішли голосове повідомлення у відповідь на результат Codex. Ліміт 2 хвилини та 5 МБ. Перевір текст і натисни «Надіслати»."
   },
   "voiceOff": {
     "ru": "Голосовые выключены. Включи продолжение чатов и голос в Setup.ps1.",
     "en": "Voice replies are off. Enable chat continuation and voice in Setup.ps1.",
-    "es": "Activa las respuestas y la voz en Setup.ps1."
+    "es": "Activa las respuestas y la voz en Setup.ps1.",
+    "de": "Sprachantworten sind deaktiviert. Aktiviere in Setup.ps1 das Fortsetzen von Chats und die Sprachantworten.",
+    "fr": "Les réponses vocales sont désactivées. Activez la reprise des discussions et les réponses vocales dans Setup.ps1.",
+    "pt": "As respostas por áudio estão desativadas. Ative a continuação de chats e as respostas por áudio no Setup.ps1.",
+    "uk": "Голосові відповіді вимкнено. Увімкни продовження чатів і голосові відповіді в Setup.ps1."
   },
   "voiceSetup": {
     "ru": "Включить голосовые ответы и загрузить Whisper small (около 500 МБ)",
     "en": "Enable voice replies and download Whisper small (about 500 MB)",
-    "es": "Activar respuestas de voz y descargar Whisper small (unos 500 MB)"
+    "es": "Activar respuestas de voz y descargar Whisper small (unos 500 MB)",
+    "de": "Sprachantworten aktivieren und Whisper small herunterladen (ca. 500 MB)",
+    "fr": "Activer les réponses vocales et télécharger Whisper small (environ 500 Mo)",
+    "pt": "Ativar respostas por áudio e baixar o modelo Whisper small (cerca de 500 MB)",
+    "uk": "Увімкнути голосові відповіді й завантажити Whisper small (близько 500 МБ)"
   },
   "voiceMissing": {
     "ru": "Не удалось загрузить модель. Установите faster-whisper по инструкции. Голосовые отключены.",
     "en": "Model unavailable. Install faster-whisper as documented. Voice replies are off.",
-    "es": "Modelo no disponible. Instala faster-whisper según la guía. Voz desactivada."
+    "es": "Modelo no disponible. Instala faster-whisper según la guía. Voz desactivada.",
+    "de": "Das Modell ist nicht verfügbar. Installiere faster-whisper wie in der Anleitung beschrieben. Sprachantworten sind deaktiviert.",
+    "fr": "Modèle indisponible. Installez faster-whisper en suivant la documentation. Les réponses vocales sont désactivées.",
+    "pt": "Modelo indisponível. Instale o faster-whisper conforme a documentação. As respostas por áudio estão desativadas.",
+    "uk": "Модель недоступна. Встанови faster-whisper за інструкцією. Голосові відповіді вимкнено."
   },
   "voiceSize": {
     "ru": "Запись слишком длинная или большая. Максимум 2 минуты и 5 МБ.",
     "en": "Voice note too long or large. Limit 2 minutes and 5 MB.",
-    "es": "Audio demasiado largo o grande. Máximo 2 minutos y 5 MB."
+    "es": "Audio demasiado largo o grande. Máximo 2 minutos y 5 MB.",
+    "de": "Die Sprachnachricht ist zu lang oder zu groß. Erlaubt sind bis zu 2 Minuten und 5 MB.",
+    "fr": "Message vocal trop long ou trop volumineux. Limites de 2 minutes et 5 Mo.",
+    "pt": "O áudio excede o limite de 2 minutos ou 5 MB.",
+    "uk": "Задовге або завелике повідомлення. Ліміт 2 хвилини та 5 МБ."
   },
   "busy": {
     "ru": "Заверши предыдущий голосовой ответ или дождись его истечения.",
     "en": "Finish the previous voice reply or wait for it to expire.",
-    "es": "Termina la respuesta de voz anterior o espera a que caduque."
+    "es": "Termina la respuesta de voz anterior o espera a que caduque.",
+    "de": "Schließe die vorherige Sprachantwort ab oder warte, bis sie abläuft.",
+    "fr": "Terminez la réponse vocale précédente ou attendez son expiration.",
+    "pt": "Conclua a resposta por áudio anterior ou aguarde até que ela expire.",
+    "uk": "Заверши попередню голосову відповідь або дочекайся завершення строку її дії."
   },
   "listen": {
     "ru": "Распознаю голосовое на компьютере…",
     "en": "Transcribing on your PC…",
-    "es": "Transcribiendo en el PC…"
+    "es": "Transcribiendo en el PC…",
+    "de": "Sprachnachricht wird auf deinem PC in Text umgewandelt…",
+    "fr": "Transcription en cours sur votre PC…",
+    "pt": "Transcrevendo no seu PC…",
+    "uk": "Розпізнаю мовлення на твоєму ПК…"
   },
   "voiceError": {
     "ru": "Не удалось распознать речь. Повтори запись или ответь текстом.",
     "en": "Could not transcribe. Try again or reply with text.",
-    "es": "No se pudo transcribir. Inténtalo otra vez o responde con texto."
+    "es": "No se pudo transcribir. Inténtalo otra vez o responde con texto.",
+    "de": "Die Spracherkennung ist fehlgeschlagen. Versuche es erneut oder antworte mit Text.",
+    "fr": "Impossible de transcrire le message. Réessayez ou répondez par écrit.",
+    "pt": "Não foi possível transcrever o áudio. Tente novamente ou responda por texto.",
+    "uk": "Не вдалося розпізнати мовлення. Спробуй ще раз або напиши текст."
   },
   "review": {
     "ru": "Проверь текст для чата «{0}». На отправку есть 5 минут.",
     "en": "Check your message for “{0}”. You have 5 minutes to send it.",
-    "es": "Revisa tu mensaje para «{0}». Tienes 5 minutos para enviarlo."
+    "es": "Revisa tu mensaje para «{0}». Tienes 5 minutos para enviarlo.",
+    "de": "Prüfe deine Nachricht für „{0}“. Du hast 5 Minuten Zeit, sie zu senden.",
+    "fr": "Vérifiez votre message pour « {0} ». Vous avez 5 minutes pour l’envoyer.",
+    "pt": "Confira sua mensagem para o chat “{0}”. Você tem 5 minutos para enviá-la.",
+    "uk": "Перевір повідомлення для чату «{0}». Маєш 5 хвилин для надсилання."
   },
   "send": {
     "ru": "Отправить",
     "en": "Send",
-    "es": "Enviar"
+    "es": "Enviar",
+    "de": "Senden",
+    "fr": "Envoyer",
+    "pt": "Enviar",
+    "uk": "Надіслати"
   },
   "voiceExpired": {
     "ru": "Черновик недоступен. Ответь голосовым ещё раз.",
     "en": "Draft unavailable. Record another reply.",
-    "es": "Borrador no disponible. Graba otra respuesta."
+    "es": "Borrador no disponible. Graba otra respuesta.",
+    "de": "Der Entwurf ist nicht mehr verfügbar. Nimm eine neue Antwort auf.",
+    "fr": "Brouillon indisponible. Enregistrez une nouvelle réponse.",
+    "pt": "Rascunho indisponível. Grave outra resposta.",
+    "uk": "Чернетка недоступна. Запиши нову відповідь."
   },
   "invalidId": {
     "ru": "Неверный идентификатор чата или сообщения.",
     "en": "Invalid chat or message ID.",
-    "es": "ID de chat o mensaje no válido."
+    "es": "ID de chat o mensaje no válido.",
+    "de": "Ungültige Chat- oder Nachrichten-ID.",
+    "fr": "Identifiant de discussion ou de message invalide.",
+    "pt": "ID de chat ou mensagem inválido.",
+    "uk": "Хибний ID чату чи повідомлення."
   },
   "invalidPrompt": {
     "ru": "Пришли текст следующего задания, до 4096 символов.",
     "en": "Send a prompt up to 4096 characters.",
-    "es": "Envía un mensaje de hasta 4096 caracteres."
+    "es": "Envía un mensaje de hasta 4096 caracteres.",
+    "de": "Sende eine Anfrage mit maximal 4096 Zeichen.",
+    "fr": "Envoyez une consigne de 4096 caractères maximum.",
+    "pt": "Envie um pedido com até 4096 caracteres.",
+    "uk": "Надішли запит до 4096 символів."
   },
   "noChat": {
     "ru": "Этот локальный чат больше недоступен.",
     "en": "This local chat is unavailable.",
-    "es": "Este chat local ya no está disponible."
+    "es": "Este chat local ya no está disponible.",
+    "de": "Dieser lokale Chat ist nicht verfügbar.",
+    "fr": "Cette discussion locale n’est plus disponible.",
+    "pt": "Este chat local está indisponível.",
+    "uk": "Цей локальний чат недоступний."
   },
   "noFolder": {
     "ru": "Рабочая папка чата недоступна на этом ПК.",
     "en": "The working folder is unavailable on this PC.",
-    "es": "La carpeta de trabajo no está disponible en este PC."
+    "es": "La carpeta de trabajo no está disponible en este PC.",
+    "de": "Der Arbeitsordner ist auf diesem PC nicht verfügbar.",
+    "fr": "Le dossier de travail est inaccessible sur ce PC.",
+    "pt": "A pasta de trabalho está indisponível neste PC.",
+    "uk": "Робоча папка недоступна на цьому ПК."
   },
   "noCli": {
     "ru": "В сеансе Windows не найден codex.exe.",
     "en": "Cannot find codex.exe in this Windows session.",
-    "es": "No se encontró codex.exe en esta sesión de Windows."
+    "es": "No se encontró codex.exe en esta sesión de Windows.",
+    "de": "codex.exe wurde in dieser Windows-Sitzung nicht gefunden.",
+    "fr": "Impossible de trouver codex.exe dans cette session Windows.",
+    "pt": "Não foi possível localizar o codex.exe nesta sessão do Windows.",
+    "uk": "У цьому сеансі Windows не знайдено codex.exe."
   },
   "wait": {
     "ru": "Дождитесь завершения задания и повторите запрос.",
     "en": "Wait for the task to finish and retry.",
-    "es": "Espera a que termine la tarea y vuelve a intentarlo."
+    "es": "Espera a que termine la tarea y vuelve a intentarlo.",
+    "de": "Warte, bis die Aufgabe abgeschlossen ist, und versuche es erneut.",
+    "fr": "Attendez la fin de la tâche et réessayez.",
+    "pt": "Aguarde a conclusão da tarefa e tente novamente.",
+    "uk": "Дочекайся завершення завдання та спробуй ще раз."
   },
   "duplicate": {
     "ru": "Это сообщение уже было принято.",
     "en": "This message was already accepted.",
-    "es": "Ya se aceptó este mensaje."
+    "es": "Ya se aceptó este mensaje.",
+    "de": "Diese Nachricht wurde bereits angenommen.",
+    "fr": "Ce message a déjà été accepté.",
+    "pt": "Esta mensagem já foi aceita.",
+    "uk": "Це повідомлення вже прийнято."
   },
   "workerError": {
     "ru": "Не удалось прочитать данные Codex или запустить задачу.",
     "en": "Could not read Codex data or start the task.",
-    "es": "No se pudieron leer los datos de Codex o iniciar la tarea."
+    "es": "No se pudieron leer los datos de Codex o iniciar la tarea.",
+    "de": "Codex-Daten konnten nicht gelesen oder die Aufgabe konnte nicht gestartet werden.",
+    "fr": "Impossible de lire les données de Codex ou de lancer la tâche.",
+    "pt": "Não foi possível ler os dados do Codex ou iniciar a tarefa.",
+    "uk": "Не вдалося прочитати дані Codex або запустити завдання."
   },
   "short": {
     "ru": "меньше минуты",
     "en": "less than a minute",
-    "es": "menos de un minuto"
+    "es": "menos de un minuto",
+    "de": "weniger als eine Minute",
+    "fr": "moins d’une minute",
+    "pt": "menos de um minuto",
+    "uk": "менше хвилини"
   },
   "min": {
     "ru": "мин",
     "en": "min",
-    "es": "min"
+    "es": "min",
+    "de": "Min.",
+    "fr": "min",
+    "pt": "min",
+    "uk": "хв"
   },
   "hour": {
     "ru": "ч",
     "en": "h",
-    "es": "h"
+    "es": "h",
+    "de": "Std.",
+    "fr": "h",
+    "pt": "h",
+    "uk": "год"
   },
   "stale": {
     "ru": "Нет обновлений {0}. Статус неизвестен.",
     "en": "No updates for {0}. Status unknown.",
-    "es": "Sin novedades desde hace {0}. Estado desconocido."
+    "es": "Sin novedades desde hace {0}. Estado desconocido.",
+    "de": "Seit {0} keine Aktualisierung. Status unbekannt.",
+    "fr": "Aucune mise à jour depuis {0}. État inconnu.",
+    "pt": "Sem atualizações há {0}. Estado desconhecido.",
+    "uk": "Немає оновлень протягом {0}. Стан невідомий."
   },
   "elapsed": {
     "ru": "В работе {0}",
     "en": "Running for {0}",
-    "es": "En curso desde hace {0}"
+    "es": "En curso desde hace {0}",
+    "de": "Läuft seit {0}",
+    "fr": "En cours depuis {0}",
+    "pt": "Em execução há {0}",
+    "uk": "Тривалість роботи {0}"
   },
   "plan": {
     "ru": "По плану {0} из {1} ({2}%)",
     "en": "Plan progress {0} of {1} ({2}%)",
-    "es": "Progreso del plan {0} de {1} ({2}%)"
+    "es": "Progreso del plan {0} de {1} ({2}%)",
+    "de": "Fortschritt im Plan {0} von {1} ({2} %)",
+    "fr": "Progression du plan, {0} étapes sur {1} ({2} %)",
+    "pt": "Progresso do plano {0} de {1} ({2}%)",
+    "uk": "Виконано кроків за планом {0} з {1} ({2}%)"
   },
   "pace": {
     "ru": "По темпу этапов осталось примерно",
     "en": "Estimated time left based on steps",
-    "es": "Tiempo restante según los pasos"
+    "es": "Tiempo restante según los pasos",
+    "de": "Geschätzte Restzeit nach Arbeitsschritten",
+    "fr": "Temps restant estimé d’après les étapes",
+    "pt": "Tempo restante estimado pelo ritmo das etapas",
+    "uk": "Орієнтовний час до завершення за кроками"
   },
   "history": {
     "ru": "По истории чата осталось примерно",
     "en": "Estimated time left based on chat history",
-    "es": "Tiempo restante según el historial"
+    "es": "Tiempo restante según el historial",
+    "de": "Geschätzte Restzeit laut Chatverlauf",
+    "fr": "Temps restant estimé d’après l’historique de la discussion",
+    "pt": "Tempo restante estimado pelo histórico do chat",
+    "uk": "Орієнтовний час до завершення за історією чату"
   },
   "noEta": {
     "ru": "Пока мало данных для прогноза.",
     "en": "Not enough data for an estimate.",
-    "es": "Faltan datos para hacer una estimación."
+    "es": "Faltan datos para hacer una estimación.",
+    "de": "Zu wenig Daten für eine Schätzung.",
+    "fr": "Données insuffisantes pour une estimation.",
+    "pt": "Ainda não há dados suficientes para uma estimativa.",
+    "uk": "Замало даних для прогнозу."
   },
   "idle": {
     "ru": "Сейчас нет активных локальных чатов Codex.",
     "en": "No active local Codex chats.",
-    "es": "No hay chats locales activos de Codex."
+    "es": "No hay chats locales activos de Codex.",
+    "de": "Keine aktiven lokalen Codex-Chats.",
+    "fr": "Aucune discussion Codex locale en cours.",
+    "pt": "Nenhum chat local do Codex está ativo.",
+    "uk": "Немає активних локальних чатів Codex."
   },
   "menuStart": {
     "ru": "Знакомство с ботом и все команды",
     "en": "Welcome and all commands",
-    "es": "Bienvenida y todos los comandos"
+    "es": "Bienvenida y todos los comandos",
+    "de": "Einführung und alle Befehle",
+    "fr": "Présentation et liste des commandes",
+    "pt": "Boas-vindas e lista de comandos",
+    "uk": "Знайомство з ботом і всі команди"
   },
   "menuHelp": {
     "ru": "Справка и примеры команд",
     "en": "Command guide and examples",
-    "es": "Guía y ejemplos"
+    "es": "Guía y ejemplos",
+    "de": "Befehlsübersicht mit Beispielen",
+    "fr": "Guide des commandes et exemples",
+    "pt": "Guia de comandos e exemplos",
+    "uk": "Довідка та приклади команд"
   },
   "guideIntro": {
     "ru": "Я сообщаю о результатах Codex. Чтобы продолжить задачу, ответь на её уведомление.",
     "en": "I send Codex results. Reply to a notification to continue its task.",
-    "es": "Envío resultados de Codex. Responde al aviso para continuar la tarea."
+    "es": "Envío resultados de Codex. Responde al aviso para continuar la tarea.",
+    "de": "Ich sende dir Ergebnisse aus Codex. Antworte auf eine Benachrichtigung, um die Aufgabe fortzusetzen.",
+    "fr": "Je vous envoie les résultats de Codex. Répondez à une notification pour poursuivre la tâche correspondante.",
+    "pt": "Envio os resultados do Codex. Para continuar uma tarefa, responda à notificação correspondente.",
+    "uk": "Я надсилаю результати Codex. Щоб продовжити завдання, відповідай на сповіщення."
   },
   "guideBot": {
     "ru": "Бот",
     "en": "Bot",
-    "es": "Bot"
+    "es": "Bot",
+    "de": "Bot",
+    "fr": "Bot",
+    "pt": "Bot",
+    "uk": "Бот"
   },
   "guideChats": {
     "ru": "Чаты и ответы",
     "en": "Chats and replies",
-    "es": "Chats y respuestas"
+    "es": "Chats y respuestas",
+    "de": "Chats und Antworten",
+    "fr": "Discussions et réponses",
+    "pt": "Chats e respostas",
+    "uk": "Чати й відповіді"
   },
   "guideResults": {
     "ru": "Превью",
     "en": "Previews",
-    "es": "Vistas previas"
+    "es": "Vistas previas",
+    "de": "Vorschau",
+    "fr": "Aperçus",
+    "pt": "Prévias",
+    "uk": "Попередній перегляд"
   },
   "guideActive": {
     "ru": "Активные чаты",
     "en": "Active chats",
-    "es": "Chats activos"
+    "es": "Chats activos",
+    "de": "Aktive Chats",
+    "fr": "Discussions actives",
+    "pt": "Chats ativos",
+    "uk": "Активні чати"
   },
   "guideTips": {
     "ru": "Ответь словом «превью» на результат, чтобы получить снимки. Для своего варианта ответа на вопрос используй «Ответить». Для таймера укажи минуты, например <code>/shutdown 30</code>.",
     "en": "Reply with “preview” to see screenshots. Reply to a question with your own answer. For a timer, add minutes, for example <code>/shutdown 30</code>.",
-    "es": "Responde con “preview” para ver capturas. Responde a la pregunta con tu propia opción. Para el temporizador indica minutos, por ejemplo <code>/shutdown 30</code>."
+    "es": "Responde con “preview” para ver capturas. Responde a la pregunta con tu propia opción. Para el temporizador indica minutos, por ejemplo <code>/shutdown 30</code>.",
+    "de": "Antworte mit „preview“, um Screenshots zu sehen. Bei Rückfragen kannst du eine eigene Antwort schreiben. Für einen Timer gib die Minuten an, zum Beispiel <code>/shutdown 30</code>.",
+    "fr": "Répondez « preview » pour voir les captures. Pour proposer votre propre réponse, répondez au message de la question. Pour programmer un arrêt, précisez le délai en minutes, par exemple <code>/shutdown 30</code>.",
+    "pt": "Responda com “preview” para ver as capturas de tela. Para dar outra resposta a uma pergunta, use a opção Responder. Para agendar uma ação, informe os minutos, por exemplo <code>/shutdown 30</code>.",
+    "uk": "Надішли /preview у відповідь на результат, щоб побачити знімки. Для власного варіанта відповіді на питання натисни «Відповісти». Для таймера вкажи хвилини, наприклад <code>/shutdown 30</code>."
+  },
+  "redacted": {
+    "ru": "[скрыто]",
+    "en": "[hidden]",
+    "es": "[oculto]",
+    "fr": "[masqué]",
+    "de": "[verborgen]",
+    "pt": "[oculto]",
+    "uk": "[приховано]"
   }
 }

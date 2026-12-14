@@ -47,7 +47,8 @@ print("Active chat tests passed")
 import string
 import voice
 for translations in b.LABELS.values():
-    assert set(translations) == {"ru", "en", "es"}
+    assert set(translations) == {"ru", "en", "es", "de", "fr", "pt", "uk"}
+    assert all(value.strip() for value in translations.values())
     fields = [sorted(k for _, k, _, _ in string.Formatter().parse(t) if k is not None)
               for t in translations.values()]
     assert fields[0] == fields[1] == fields[2]
@@ -65,6 +66,10 @@ for data in [b'',b'not an audio file',b'OggS'+bytes(voice.MAX_BYTES)]:
     except ValueError:
         continue
     raise AssertionError('Invalid recording accepted')
+for code, word in [('de','Passwort'),('fr','Mot de passe'),('pt','Senha'),('uk','Пароль')]:
+    b.LANGUAGE=code
+    assert b.brief_result(word + '=hidden123') == word + ' ' + b.label('redacted')
+    assert 'hidden123' not in str(b.result_content('ID|'+word+'\n---|---\n1|hidden123'))
 print('Translation and audio bounds tests passed')
 latest={}
 b.track_usage(latest, {"info":{"model_context_window":10000,"last_token_usage":{"total_tokens":9501}},

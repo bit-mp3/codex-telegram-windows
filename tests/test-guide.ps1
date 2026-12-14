@@ -1,17 +1,24 @@
-param([string]$Source)
+﻿param([string]$Source)
 $ErrorActionPreference='Stop'
 $data=(New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString('N')))).FullName
 @{codexChatId='123';chatIds=@('123');botToken='fixture'} | ConvertTo-Json | Set-Content "$data/config.json" -Encoding UTF8
 . "$Source/Bot.ps1" -DataRoot $data -LibraryOnly
 function Invoke-Api($Method,$Body){
     if ($Method -eq 'sendMessage') { $script:last=$Body }
-    elseif ($Method -ne 'answerCallbackQuery') { throw $Method }
+    elseif ($Method -notin 'answerCallbackQuery','editMessageText') { throw $Method }
 }
 function Get-StatusText { 'Demo <test>' }
 function Invoke-CodexBridge($Request) { return @{pages=@('Example')} }
 $msg=@{from=@{id=123};chat=@{id=123;type='private'}}
-foreach($language in 'ru','en','es'){
-    $script:uiLanguage=$language
+Handle-Message @{from=$msg.from;chat=$msg.chat;text='/language'}
+$codes=@($last.reply_markup.inline_keyboard | ForEach-Object { $_ | ForEach-Object { $_.callback_data } })
+if ($codes.Count -ne 7) { throw 'Language keyboard' }
+foreach($language in 'ru','en','es','de','fr','pt','uk'){
+    if ("lang:$language" -notin $codes) { throw 'Missing language' }
+    Handle-Callback @{message=$msg;id='demo';from=$msg.from;data="lang:$language"}
+    if ($script:uiLanguage -ne $language -or (Get-Content "$data/state.json" -Raw -Encoding UTF8|ConvertFrom-Json).language -ne $language) {throw 'Language persistence'}
+    Handle-Message @{from=$msg.from;chat=$msg.chat;text="/lang $language"}
+    if ($last.text -ne (Get-Label 'selected')) { throw 'Language command' }
     $commands=@(Get-BotCommands)
     foreach($command in 'start','help','status','language','active','codex','voice','preview','preview_on','preview_off','screenshot','shutdown','reboot','cancel'){
         if ($command -notin $commands.command) {throw "Missing $command"}
@@ -36,4 +43,4 @@ foreach($action in 'active','language','help','status'){
     Handle-Callback $cb
     if (!$last.reply_markup.inline_keyboard) {throw $action}
 }
-"PASS $($commands.Count) commands in three languages and four guide buttons"
+"PASS $($commands.Count) commands in seven languages and four guide buttons"

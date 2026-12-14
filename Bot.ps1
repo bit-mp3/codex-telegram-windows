@@ -23,7 +23,7 @@ if (Test-Path -LiteralPath $script:statePath) {
     $saved = Get-Content -LiteralPath $script:statePath -Raw -Encoding UTF8 | ConvertFrom-Json
     $script:state.offset = [long]$saved.offset
     foreach ($entry in $saved.lowUsage.PSObject.Properties) { $script:state.lowUsage[$entry.Name] = $entry.Value }
-    if ($saved.language -in 'ru','en','es') {
+    if ($saved.language -in $script:languages.Keys) {
         $script:uiLanguage = $saved.language
         $script:state.language = $saved.language
     }
@@ -37,7 +37,7 @@ if (Test-Path -LiteralPath $script:statePath) {
     }
 }
 $script:state.offset = [Math]::Max([long]$script:state.offset, [long]$script:config.initialOffset)
-if (-not $script:state.language -and $script:config.language -in 'ru','en','es') {
+if (-not $script:state.language -and $script:config.language -in $script:languages.Keys) {
     $script:uiLanguage = $script:config.language
 }
 $script:boot = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToUniversalTime().Ticks
@@ -71,7 +71,7 @@ function Handle-Message($Message) {
         Show-BotGuide $owner $Matches[1]
         return
     }
-    if ($Message.text.Trim() -match '^/(?:language|lang)(?:@\w+)?(?:\s+(ru|en|es))?$') {
+    if ($Message.text.Trim() -match ('^/(?:language|lang)(?:@\w+)?(?:\s+({0}))?$' -f $script:languageCodes)) {
         if ($Matches[1]) {
             Set-BotLanguage $Matches[1]
             Send-Text $owner (Get-Label 'selected')
@@ -110,7 +110,7 @@ function Handle-Callback($Callback) {
         Start-FreshChat $Callback $Matches[1]
         return
     }
-    if ($Callback.data -match '^lang:(ru|en|es)$') {
+    if ($Callback.data -match ('^lang:({0})$' -f $script:languageCodes)) {
         Set-BotLanguage $Matches[1]
         Invoke-Api 'answerCallbackQuery' @{callback_query_id=$Callback.id; text=(Get-Label 'selected')} | Out-Null
         Invoke-Api 'editMessageText' @{chat_id=$owner;message_id=$Callback.message.message_id;text=(Get-Label 'selected')} | Out-Null

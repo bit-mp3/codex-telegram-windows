@@ -22,11 +22,22 @@ function Invoke-Api($Method,$Body) {
 '@ | Set-Content "$root/Telegram.ps1"
 function Read-Host($Prompt,[switch]$AsSecureString) {
     if ($AsSecureString) { return ConvertTo-SecureString '42:fixture' -AsPlainText -Force }
+    if ($global:fixtureAffirmative) {
+        $yes=$global:fixtureAffirmative
+        $global:fixtureAffirmative=''
+        return $yes
+    }
     if ($Prompt -like 'Привязать*') { return 'да' }
     return ''
 }
-& "$root/Setup.ps1"
 $data = Join-Path $root 'CodexTelegramWindows'
+foreach ($test in @{fr='oui';de='ja';pt='sim';uk='так';es='sí';en='yes'}.GetEnumerator()) {
+    $global:fixtureAffirmative=$test.Value
+    & "$root/Setup.ps1" -Language $test.Key 6>$null
+    $config = Get-Content "$data/config.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($config.language -ne $test.Key -or $config.allowResume -or $config.allowPower) {throw 'Localized setup'}
+}
+& "$root/Setup.ps1"
 $raw = Get-Content "$data/config.json" -Raw -Encoding UTF8
 $cfg = $raw | ConvertFrom-Json
 if ($cfg.codexChatId -ne '123' -or $raw.Contains('42:fixture') -or $cfg.allowResume -or $cfg.allowAlerts -or $cfg.allowFiles -or $cfg.allowPower) { throw 'Unsafe settings' }
