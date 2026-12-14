@@ -13,7 +13,7 @@ from library_tools import handle_library
 one = '11111111-2222-4333-8444-555555555555'
 two = '22222222-2222-4333-8444-555555555555'
 with tempfile.TemporaryDirectory() as tmp:
-    root = Path(tmp)
+    root = Path(tmp).resolve(strict=True)  # Windows runners may use an 8.3 TEMP alias.
     project = root / "example"
     output = project / "outputs"
     output.mkdir(parents=True)
