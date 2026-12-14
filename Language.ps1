@@ -34,7 +34,7 @@ function Show-Languages($Owner) {
 function Get-BotCommands {
     $keys = [ordered]@{
         menu='homeMenu'; start='menuStart'; help='menuHelp'; status='menuStatus'; language='language'; updates='menuUpdates'
-        active='menuActive'; codex='menuRecent'; voice='voiceMenu'
+        forum='menuForum'; forum_off='menuForumOff'; active='menuActive'; codex='menuRecent'; voice='voiceMenu'
         preview='menuPreview'; preview_on='menuAuto'; preview_off='menuManual'
         apps='menuApps'; open='menuOpen'; favorites='menuFavorites'; running='menuRunning'
         screenshot='menuScreen'; shutdown='menuShutdown'; reboot='menuReboot'; cancel='menuCancel'

@@ -2,6 +2,8 @@
 
 [English](README.md) · [Русский](README.ru.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Português (BR)](README.pt.md) · **Українська**
 
+[Теми Telegram · Claude Code · Gemini CLI](docs/forums.md)
+
 Отримуйте результати Codex у Telegram і стежте за роботою з телефона. Бот читає всі підтримувані локальні чати вашого профілю. Використовуйте його лише для проєктів, матеріали яких можна надсилати в Telegram.
 
 ## Windows · PowerShell

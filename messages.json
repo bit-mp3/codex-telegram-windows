@@ -1672,5 +1672,77 @@
     "fr": "Non",
     "pt": "Não",
     "uk": "Вимк."
+  },
+  "menuForum": {
+    "ru": "Подключить темы группы",
+    "en": "Connect forum topics",
+    "es": "Conectar temas",
+    "de": "Forum verbinden",
+    "fr": "Connecter les sujets",
+    "pt": "Conectar tópicos",
+    "uk": "Підключити теми групи"
+  },
+  "menuForumOff": {
+    "ru": "Вернуть уведомления в личку",
+    "en": "Return to private delivery",
+    "es": "Volver al privado",
+    "de": "Privatchat nutzen",
+    "fr": "Revenir en privé",
+    "pt": "Voltar ao privado",
+    "uk": "Повернути сповіщення в приват"
+  },
+  "forumHelp": {
+    "ru": "Включи темы в супергруппе. Выдай боту право управлять темами и отправь /forum в группе от имени администратора. Подтверди здесь.",
+    "en": "Enable topics in a supergroup. Give the bot Manage Topics, send /forum as a group admin and confirm here.",
+    "es": "Activa los temas, permite al bot gestionarlos, envía /forum como administrador y confirma aquí.",
+    "de": "Themen aktivieren, Bot zum Verwalten berechtigen, als Admin /forum senden und hier bestätigen.",
+    "fr": "Active les sujets, autorise le bot à les gérer, envoie /forum comme administrateur et confirme ici.",
+    "pt": "Ative tópicos, permita ao bot gerenciá-los, envie /forum como administrador e confirme aqui.",
+    "uk": "Увімкни теми, дозволь боту керувати ними, надішли /forum як адміністратор і підтвердь тут."
+  },
+  "forumConfirm": {
+    "ru": "Подключить «{0}» ({1})? Все участники увидят новые события всех чатов, вопросы, результаты, файлы и превью. Личные дубли отключатся. Подтверждение действует 5 минут.",
+    "en": "Connect {0} ({1})? Everyone will see new activity, questions, results, files and previews from all chats instead of private delivery. Expires in 5 minutes.",
+    "es": "¿Conectar {0} ({1})? Todos verán actividad, preguntas, resultados, archivos y vistas de todos los chats en lugar de mensajes privados. 5 min.",
+    "de": "{0} ({1}) verbinden? Alle sehen Aktivitäten, Fragen, Ergebnisse, Dateien und Vorschauen aller Chats statt privater Zustellung. 5 Min.",
+    "fr": "Connecter {0} ({1}) ? Tous verront les activités, questions, résultats, fichiers et aperçus de toutes les discussions à la place du privé. 5 min.",
+    "pt": "Conectar {0} ({1})? Todos verão atividades, perguntas, resultados, arquivos e prévias de todas as conversas no lugar do privado. 5 min.",
+    "uk": "Підключити {0} ({1})? Усі побачать події, питання, результати, файли та прев’ю всіх чатів замість приватних сповіщень. 5 хв."
+  },
+  "connectForum": {
+    "ru": "Подключить группу",
+    "en": "Connect group",
+    "es": "Conectar grupo",
+    "de": "Gruppe verbinden",
+    "fr": "Connecter le groupe",
+    "pt": "Conectar grupo",
+    "uk": "Підключити групу"
+  },
+  "forumOn": {
+    "ru": "Темы включены ({0}). Вернуться в личку /forum_off",
+    "en": "Topics enabled ({0}). Return to private with /forum_off",
+    "es": "Temas activos ({0}). /forum_off",
+    "de": "Themen aktiv ({0}). /forum_off",
+    "fr": "Sujets actifs ({0}). /forum_off",
+    "pt": "Tópicos ativos ({0}). /forum_off",
+    "uk": "Теми ввімкнено ({0}). /forum_off"
+  },
+  "forumOff": {
+    "ru": "Уведомления снова в личке.",
+    "en": "Private delivery enabled.",
+    "es": "Envío privado activado.",
+    "de": "Privatchat aktiv.",
+    "fr": "Envoi privé activé.",
+    "pt": "Envio privado ativado.",
+    "uk": "Сповіщення знову приватні."
+  },
+  "forumStopped": {
+    "ru": "Остановлено",
+    "en": "Stopped",
+    "es": "Detenido",
+    "de": "Gestoppt",
+    "fr": "Arrêté",
+    "pt": "Interrompido",
+    "uk": "Зупинено"
   }
 }

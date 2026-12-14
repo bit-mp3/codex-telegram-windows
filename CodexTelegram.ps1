@@ -39,28 +39,31 @@ function Handle-ActiveCallback($Callback, [int]$Page) {
 
 function Receive-CodexFile($Message) {
     $owner = [string]$script:config.codexChatId
-    if (!$owner -or $Message.chat.type -ne 'private' -or
-        [string]$Message.chat.id -ne $owner -or [string]$Message.from.id -ne $owner) { return }
-    if (!$script:config.allowResume) { Send-Text $owner (Get-Label 'resumeOff'); return }
+    if (!$owner -or [string]$Message.from.id -ne $owner) {return}
+    if (!$topicRoute -and ($Message.chat.type -ne 'private' -or [string]$Message.chat.id -ne $owner)) {return}
+    if (!$script:config.allowResume) { Send-TopicText $owner (Get-Label 'resumeOff'); return }
     $mid = [string]$Message.message_id
     $media = $Message.document
     if (!$media) { $media = $Message.video }
     if (!$media) { $media = $Message.audio }
     if (!$media -and $Message.photo) { $media = $Message.photo[-1] }
     if (!$media.file_id -or $mid -notmatch '^[1-9][0-9]{0,19}$') { return }
+    $order = [long]$mid
+    if ($topicRoute) { $mid = Get-ForumJobId $topicRoute.group $mid }
     $name = [string]$media.file_name
     if (!$name) {
         $ext = if ($Message.photo) { 'jpg' } elseif ($Message.video) { 'mp4' } else { 'bin' }
         $name = "telegram-$mid.$ext"
     }
-    $item = @{id=$mid; file=[string]$media.file_id; name=$name; size=[long]$media.file_size
+    $item = @{id=$mid; order=$order; file=[string]$media.file_id; name=$name; size=[long]$media.file_size
         caption=[string]$Message.caption; parent=[string]$Message.reply_to_message.message_id}
     $group = [string]$Message.media_group_id
     if (!$group) { Submit-CodexFiles @($item); return }
     # Telegram may include the reply target only on the first item of an album.
+    $group = Get-RouteKey $group
     $batch = $script:state.incoming[$group]
     if (!$batch) {
-        $batch = @{owner=$owner;items=@();at=0}
+        $batch = @{route=$topicRoute;owner=$owner;items=@();at=0}
         $script:state.incoming[$group] = $batch
     }
     if ($batch.owner -ne $owner -or $mid -in @($batch.items | ForEach-Object { $_.id })) { return }
@@ -74,7 +77,11 @@ function Flush-CodexFiles {
         $batch = $script:state.incoming[$key]
         if ($now -lt $batch.at + 2) { continue }
         if ($batch.owner -eq [string]$script:config.codexChatId -and $now -lt $batch.at + 3600) {
-            Submit-CodexFiles @($batch.items)
+            $topicRoute = $batch.route
+            if (!$topicRoute -or $topicRoute.group -eq $script:state.forumChat) {
+                if ($topicRoute) {Assert-ForumRights}
+                Submit-CodexFiles @($batch.items)
+            }
         }
         $script:state.incoming.Remove($key)
         Save-State
@@ -102,31 +109,32 @@ function Copy-TelegramFileToCodex($Item, $Thread) {
 
 function Submit-CodexFiles($Items) {
     $owner = [string]$script:config.codexChatId
-    if (!$script:config.allowResume) { Send-Text $owner (Get-Label 'resumeOff'); return }
+    if (!$script:config.allowResume) { Send-TopicText $owner (Get-Label 'resumeOff'); return }
     $parents = @($Items | ForEach-Object { if ($_.parent) { $_.parent } } | Select-Object -Unique)
-    if ($parents.Count -ne 1 -or !$script:state.codexReplies[$parents[0]].thread) {
-        Send-Text $owner (Get-Label 'uploadHelp'); return
+    if ($parents.Count -ne 1 -or !$script:state.codexReplies[(Get-RouteKey $parents[0])].thread) {
+        Send-TopicText $owner (Get-Label 'uploadHelp'); return
     }
-    $ref = $script:state.codexReplies[$parents[0]]
-    $ordered = @($Items | Sort-Object { [long]$_.id })
+    $ref = $script:state.codexReplies[(Get-RouteKey $parents[0])]
+    if ($topicRoute -and $script:state.forumTopics["$($topicRoute.group)/$($ref.thread)"].topic -ne $topicRoute.topic) {return}
+    $ordered = @($Items | Sort-Object { if ($_.order) {$_.order} else {[long]$_.id} })
     $prompt = ($ordered | ForEach-Object { if ($_.caption) { $_.caption } }) -join "`n"
     if ($ordered.Count -gt 10 -or $prompt.Length -gt 4096 -or @($ordered | Where-Object size -gt 20000000).Count) {
-        Send-Text $owner (Get-Label 'uploadLimit'); return
+        Send-TopicText $owner (Get-Label 'uploadLimit'); return
     }
     try {
         foreach ($item in $ordered) { Copy-TelegramFileToCodex $item $ref.thread }
         $res = Invoke-CodexBridge @{op='resume';thread=$ref.thread;message=$ordered[0].id
             prompt=[string]$prompt;uploads=@($ordered | ForEach-Object { [string]$_.id })}
-        if ($res.error) { Send-Text $owner $res.error; return }
+        if ($res.error) { Send-TopicText $owner $res.error; return }
         if (!$res.accepted) { throw 'Resume rejected' }
     } catch {
         Write-Log 'Attachment transfer failed.'
-        Send-Text $owner (Get-Label 'uploadFailed')
+        Send-TopicText $owner (Get-Label 'uploadFailed')
         return
     }
-    $sent = Invoke-Api 'sendMessage' @{chat_id=$owner;text=(Get-Label 'uploadAccepted' @($res.title,$ordered.Count))}
+    $sent = Invoke-TopicApi 'sendMessage' @{chat_id=$owner;text=(Get-Label 'uploadAccepted' @($res.title,$ordered.Count))}
     if ($sent.message_id) {
-        $script:state.codexReplies[[string]$sent.message_id] = @{
+        $script:state.codexReplies[(Get-RouteKey $sent.message_id)] = @{
             thread=$ref.thread;title=$res.title;at=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
         }
         Save-State
@@ -145,7 +153,7 @@ function Submit-CodexPrompt([string]$Thread, [string]$Prompt, [string]$MessageId
 
 function Send-CodexQuestion($Event, $ChatId, $Now) {
     if (-not $Event.qid -or -not $script:config.allowResume) {
-        Send-Text $ChatId (Get-Label 'question' @($Event.title))
+        Send-TopicText $ChatId (Get-Label 'question' @($Event.title))
         return
     }
     $promptHtml = if ($Event.prompt_html) { $Event.prompt_html } else { [Net.WebUtility]::HtmlEncode($Event.prompt) }
@@ -167,15 +175,15 @@ function Send-CodexQuestion($Event, $ChatId, $Now) {
     $body = @{chat_id=$ChatId; parse_mode='HTML';disable_web_page_preview=$true
         text=($html + "`n`n<i>$(Get-Label 'otherAnswer')</i>")}
     if ($rows.Count) { $body.reply_markup=@{inline_keyboard=$rows} }
-    $sent = Invoke-Api 'sendMessage' $body
-    $script:state.codexReplies[[string]$sent.message_id] = @{
+    $sent = Invoke-TopicApi 'sendMessage' $body
+    $script:state.codexReplies[(Get-RouteKey $sent.message_id)] = @{
         at=$Now; qid=$Event.qid; questionThread=$Event.id; title=$Event.title; prompt=$Event.prompt; promptHtml=$promptHtml; answered=$false
     }
 }
 
 function Submit-QuestionAnswer($ChatId, $MessageId, $InputData, $CallbackId) {
     $result = $null
-    $ref = $script:state.codexReplies[[string]$MessageId]
+    $ref = $script:state.codexReplies[(Get-RouteKey $MessageId)]
     $status = Get-Label 'questionClosed'
     if ($script:config.allowResume -and $ref.qid -and -not $ref.answered -and $ref.qid -eq $InputData.qid) {
         $InputData.op = 'answer'
@@ -185,7 +193,7 @@ function Submit-QuestionAnswer($ChatId, $MessageId, $InputData, $CallbackId) {
             if ($result.accepted) {
                 $status = Get-Label 'answerSaved'
                 $ref.answered = $true
-                $script:state.codexReplies[[string]$MessageId] = $ref
+                $script:state.codexReplies[(Get-RouteKey $MessageId)] = $ref
                 Save-State
             } elseif (-not $result.closed) { $status = Get-Label 'answerFailed' }
         } catch { $status = Get-Label 'answerFailed' }
@@ -199,8 +207,8 @@ function Submit-QuestionAnswer($ChatId, $MessageId, $InputData, $CallbackId) {
         try {
             Invoke-Api 'editMessageText' @{chat_id=$ChatId;message_id=$MessageId;text=$text;parse_mode='HTML'
                 disable_web_page_preview=$true;reply_markup=@{inline_keyboard=@()}} | Out-Null
-        } catch { if (-not $CallbackId) { Send-Text $ChatId $status } }
-    } elseif (-not $CallbackId) { Send-Text $ChatId $status }
+        } catch { if (-not $CallbackId) { Send-TopicText $ChatId $status } }
+    } elseif (-not $CallbackId) { Send-TopicText $ChatId $status }
 }
 
 function Handle-CodexMessage($Message, [string]$Text) {
@@ -294,12 +302,12 @@ function Send-CodexGallery($Original, [string]$ChatId, [switch]$Slideshow) {
     try {
         Get-ResultImages $Original $files
         if (-not $files.Count) {
-            Send-Text $ChatId (Get-Label 'noPreview')
+            Send-TopicText $ChatId (Get-Label 'noPreview')
             return
         }
         $caption = '<b>' + [Net.WebUtility]::HtmlEncode([string]$Original.title) + '</b>'
         if ($files.Count -eq 1) {
-            $photos = @(Invoke-Api 'sendPhoto' @{chat_id=$ChatId; caption=$caption;parse_mode='HTML'} $files[0])
+            $photos = @(Invoke-TopicApi 'sendPhoto' @{chat_id=$ChatId; caption=$caption;parse_mode='HTML'} $files[0])
         } elseif ($Slideshow) {
             $slides = for ($i=0; $i -lt $files.Count; $i++) {
                 @{type='photo'; photo=@{type='photo'; media="attach://image$i"}}
@@ -308,7 +316,7 @@ function Send-CodexGallery($Original, [string]$ChatId, [switch]$Slideshow) {
             $rich = @{blocks=$blocks; skip_entity_detection=$true} | ConvertTo-Json -Compress -Depth 10
             $body = @{chat_id=$ChatId; rich_message=$rich}
             try {
-                $photos = @(Invoke-Api 'sendRichMessage' $body -AlbumPaths $files)
+                $photos = @(Invoke-TopicApi 'sendRichMessage' $body -AlbumPaths $files)
             } catch {
                 if ($_.Exception.Message -notlike 'Telegram API:*') { throw }
                 $Slideshow = $false
@@ -321,15 +329,15 @@ function Send-CodexGallery($Original, [string]$ChatId, [switch]$Slideshow) {
                 $part
             }
             $body = @{chat_id=$ChatId; media=($media | ConvertTo-Json -Compress -Depth 4)}
-            $photos = @(Invoke-Api 'sendMediaGroup' $body -AlbumPaths $files)
+            $photos = @(Invoke-TopicApi 'sendMediaGroup' $body -AlbumPaths $files)
         }
         foreach ($photo in $photos) {
-            $script:state.codexReplies[[string]$photo.message_id] = $Original
+            $script:state.codexReplies[(Get-RouteKey $photo.message_id)] = $Original
         }
         Save-State
     } catch {
         Write-Log 'Codex gallery delivery failed.'
-        Send-Text $ChatId (Get-Label 'previewFailed')
+        Send-TopicText $ChatId (Get-Label 'previewFailed')
     } finally {
         foreach ($file in $files) {
             if ([IO.File]::Exists($file)) { [IO.File]::Delete($file) }
@@ -341,11 +349,11 @@ function Send-CodexDocument($Document, $Original, [string]$ChatId, [switch]$Stag
     $name = [IO.Path]::GetFileName([string]$Document.path)
     if ($Document.size -gt 50000000) {
         if ($Stage) { throw 'Oversized document' }
-        return Invoke-Api 'sendMessage' @{chat_id=$ChatId; text=(Get-Label 'large' @($name))}
+        return Invoke-TopicApi 'sendMessage' @{chat_id=$ChatId; text=(Get-Label 'large' @($name))}
     }
     if ($Document.size -le 0) {
         if ($Stage) { throw 'Empty document' }
-        return Invoke-Api 'sendMessage' @{chat_id=$ChatId; text=(Get-Label 'emptyFile' @($name))}
+        return Invoke-TopicApi 'sendMessage' @{chat_id=$ChatId; text=(Get-Label 'emptyFile' @($name))}
     }
     # Upload only a temporary copy of the validated artifact.
     $file = Join-Path $DataRoot ('document-' + [guid]::NewGuid().ToString('N') + '.bin')
@@ -356,7 +364,7 @@ function Send-CodexDocument($Document, $Original, [string]$ChatId, [switch]$Stag
                 $chunk = Invoke-CodexBridge @{op='document'; key=$Original.key; id=$Document.id; offset=$stream.Position}
                 if ($chunk.unavailable) {
                     if ($Stage) { throw 'Document changed' }
-                    return Invoke-Api 'sendMessage' @{chat_id=$ChatId; text=(Get-Label 'missingFile' @($name))}
+                    return Invoke-TopicApi 'sendMessage' @{chat_id=$ChatId; text=(Get-Label 'missingFile' @($name))}
                 }
                 if (-not $chunk.data) { throw 'Document read failed.' }
                 $bytes = [Convert]::FromBase64String($chunk.data)
@@ -371,7 +379,7 @@ function Send-CodexDocument($Document, $Original, [string]$ChatId, [switch]$Stag
         }
         $body = @{chat_id=$ChatId; caption=$Original.title}
         if ($Original.parent) { $body.reply_parameters = @{message_id=$Original.parent;allow_sending_without_reply=$true} | ConvertTo-Json -Compress }
-        return Invoke-Api 'sendDocument' $body -DocumentPath $file -DocumentName $name
+        return Invoke-TopicApi 'sendDocument' $body -DocumentPath $file -DocumentName $name
     } finally {
         if ($file -and [IO.File]::Exists($file)) { [IO.File]::Delete($file) }
     }
@@ -404,10 +412,10 @@ function Send-ResultBundle($Event, $Original, $ChatId, $Status, $Hint) {
         try {
             if (-not $files.Count -and -not $attachments.Count) {
                 if (-not $Event.result_blocks) { return }
-                return Invoke-Api 'sendRichMessage' @{chat_id=$ChatId;rich_message=$rich}
+                return Invoke-TopicApi 'sendRichMessage' @{chat_id=$ChatId;rich_message=$rich}
             }
             $encoded = $rich | ConvertTo-Json -Depth 12 -Compress
-            return Invoke-Api 'sendRichMessage' @{chat_id=$ChatId;rich_message=$encoded} -AlbumPaths $files.ToArray() -Documents $attachments
+            return Invoke-TopicApi 'sendRichMessage' @{chat_id=$ChatId;rich_message=$encoded} -AlbumPaths $files.ToArray() -Documents $attachments
         } catch {
             if ($_.Exception.Message -notmatch '^Telegram API: (Bad Request|Not Found|Request Entity Too Large)') { throw }
             Write-Log 'Rich media unavailable. Using standard Telegram messages.'
@@ -468,10 +476,11 @@ function Start-FreshChat($Callback, $Thread) {
     $mid = [string]$Callback.message.message_id
     $ref = $script:state.lowUsage["context/$Thread"]
     $status = Get-Label 'freshExpired'
-    if ($script:config.allowResume -and $mid -and $ref.message -eq $mid) {
+    if ($script:config.allowResume -and $mid -and $ref.message -eq (Get-RouteKey $mid)) {
         $status = Get-Label 'unavailable'
         try {
-            $res = Invoke-CodexBridge @{op='fresh';thread=$Thread;message=$mid}
+            $job = if ($topicRoute) {Get-ForumJobId $topicRoute.group $mid} else {$mid}
+            $res = Invoke-CodexBridge @{op='fresh';thread=$Thread;message=$job}
             if ($res.error) { $status = $res.error }
             if ($res.accepted) {
                 $status = if ($res.waiting) { Get-Label 'freshWaiting' } else { Get-Label 'freshStarted' }
@@ -514,13 +523,18 @@ function Send-UsageWarnings($Samples, $ChatId) {
             $button = @{text=(Get-Label 'freshButton');style='primary';callback_data="fresh:$($Matches[1])"}
             $body.reply_markup = @{inline_keyboard=, @($button)}
         }
-        $sent = Invoke-Api 'sendMessage' $body
-        $script:state.lowUsage[$key] = @{reset=$sample.reset;at=$sample.at;message=[string]$sent.message_id}
+        $topicRoute = $null
+        if ($key -match '^context/([a-f0-9-]{36})$') {
+            $topicRoute = Resolve-ForumRoute @{id=$Matches[1];title=$sample.title;at=$sample.at}
+        }
+        $sent = Invoke-TopicApi 'sendMessage' $body
+        $script:state.lowUsage[$key] = @{reset=$sample.reset;at=$sample.at;message=(Get-RouteKey $sent.message_id)}
         Save-State
     }
 }
 
 function Send-CodexNotifications {
+    $forumCheck = @{}
     $chatId = [string]$script:config.codexChatId
     if (-not $chatId) { return }
     $now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
@@ -535,7 +549,7 @@ function Send-CodexNotifications {
         Save-State
     }
     $since = [Math]::Max([double]$script:state.codexSince, $now - 604800)
-    $result = Invoke-CodexBridge @{ op = 'scan'; since = $since; dialogs = [bool]$script:config.allowAlerts }
+    $result = Invoke-CodexBridge @{ op = 'scan'; forum = [bool]$script:state.forumChat; since = $since; dialogs = [bool]$script:config.allowAlerts }
     if ($result.error -or -not $result.PSObject.Properties['events']) { throw 'Could not read Codex events.' }
     if ($result.usage) {
         try { Send-UsageWarnings $result.usage $chatId } catch { Write-Log 'Usage warning failed. Will retry.' }
@@ -544,56 +558,67 @@ function Send-CodexNotifications {
         try { Send-DialogAlerts $result.dialogs } catch { Write-Log 'Dialog notification failed.' }
     }
     $retryDocuments = $false
+    if ($script:state.forumChat) {
+        foreach ($item in $result.activity) {
+            try { Update-ForumActivity $item } catch { Write-Log 'Topic progress failed.' }
+        }
+    }
     foreach ($event in @($result.events)) {
         $sent = $script:state.codexSent.ContainsKey([string]$event.key)
         if ($sent -and (-not $script:config.allowFiles -or -not $event.documents)) { continue }
-        $title = [string]$event.title -replace '[\r\n]+', ' '
-        if ($event.question) {
-            if ($chatId -match '^[1-9][0-9]*$' -and $event.at -ge $now - 3600) {
-                Send-CodexQuestion $event $chatId $now
-                $script:state.codexSent[[string]$event.key] = $event.at
-                Save-State
-            }
-            continue
-        }
-        $status = if ($event.failed) { (Get-Label 'failed') } else { (Get-Label 'complete') }
-        $hint = if ($event.preview -and -not $script:state.autoPreviews) { Get-Label 'hint' }
-        $text = "<b>$([Net.WebUtility]::HtmlEncode($title))</b>`n$status"
-        if ($event.brief_html) { $text += "`n`n$($event.brief_html)" }
-        elseif ($event.brief) { $text += "`n`n$([Net.WebUtility]::HtmlEncode($event.brief))" }
-        $text += $hint
-        $original = @{thread=$event.id; at=$now; key=$event.key; title=$title}
-        if (-not $sent) {
-            $response = Send-ResultBundle $event $original $chatId $status $hint
-            $bundled = [bool]$response.message_id
-            if (-not $bundled) {
-                $response = Invoke-Api 'sendMessage' @{chat_id=$chatId; text=$text; parse_mode='HTML'; disable_web_page_preview=$true}
-            }
-            $original.parent = $response.message_id
-            $script:state.codexReplies[[string]$response.message_id] = $original
-            $script:state.codexSent[[string]$event.key] = $event.at
-            if ($bundled -and $script:config.allowFiles) {
-                foreach ($doc in $event.documents) { $script:state.codexSent["$($event.key)/file/$($doc.id)"] = $event.at }
-            }
-            Save-State
-            if (-not $bundled -and $event.preview -and $script:state.autoPreviews) { Send-CodexGallery $original $chatId -Slideshow }
-        } elseif ($event.documents) {
-            $original.parent = ($script:state.codexReplies.Values | Where-Object key -eq $event.key | Select-Object -First 1).parent
-        }
-        if (-not $script:config.allowFiles) { continue }
-        foreach ($document in $event.documents) {
-            $key = "$($event.key)/file/$($document.id)"
-            if ($script:state.codexSent.ContainsKey($key)) { continue }
-            try {
-                $response = Send-CodexDocument $document $original $chatId
-            } catch {
-                $retryDocuments = $true
-                Write-Log 'Codex document delivery failed. Will retry.'
+        try {
+            $topicRoute = Resolve-ForumRoute $event
+            $title = [string]$event.title -replace '[\r\n]+', ' '
+            if ($event.question) {
+                if ($chatId -match '^[1-9][0-9]*$' -and $event.at -ge $now - 3600) {
+                    Send-CodexQuestion $event $chatId $now
+                    $script:state.codexSent[[string]$event.key] = $event.at
+                    Save-State
+                }
                 continue
             }
-            $script:state.codexReplies[[string]$response.message_id] = $original
-            $script:state.codexSent[$key] = $event.at
-            Save-State
+            $status = if ($event.failed) { (Get-Label 'failed') } else { (Get-Label 'complete') }
+            $hint = if ($event.preview -and -not $script:state.autoPreviews) { Get-Label 'hint' }
+            $text = "<b>$([Net.WebUtility]::HtmlEncode($title))</b>`n$status"
+            if ($event.brief_html) { $text += "`n`n$($event.brief_html)" }
+            elseif ($event.brief) { $text += "`n`n$([Net.WebUtility]::HtmlEncode($event.brief))" }
+            $text += $hint
+            $original = @{thread=$event.id; at=$now; key=$event.key; title=$title}
+            if (-not $sent) {
+                $response = Send-ResultBundle $event $original $chatId $status $hint
+                $bundled = [bool]$response.message_id
+                if (-not $bundled) {
+                    $response = Invoke-TopicApi 'sendMessage' @{chat_id=$chatId; text=$text; parse_mode='HTML'; disable_web_page_preview=$true}
+                }
+                $original.parent = $response.message_id
+                if (!$event.external) { $script:state.codexReplies[(Get-RouteKey $response.message_id)] = $original }
+                $script:state.codexSent[[string]$event.key] = $event.at
+                if ($bundled -and $script:config.allowFiles) {
+                    foreach ($doc in $event.documents) { $script:state.codexSent["$($event.key)/file/$($doc.id)"] = $event.at }
+                }
+                Save-State
+                if (-not $bundled -and $event.preview -and $script:state.autoPreviews) { Send-CodexGallery $original $chatId -Slideshow }
+            } elseif ($event.documents) {
+                $original.parent = ($script:state.codexReplies.Values | Where-Object key -eq $event.key | Select-Object -First 1).parent
+            }
+            if (-not $script:config.allowFiles) { continue }
+            foreach ($document in $event.documents) {
+                $key = "$($event.key)/file/$($document.id)"
+                if ($script:state.codexSent.ContainsKey($key)) { continue }
+                try {
+                    $response = Send-CodexDocument $document $original $chatId
+                } catch {
+                    $retryDocuments = $true
+                    Write-Log 'Codex document delivery failed. Will retry.'
+                    continue
+                }
+                if (!$event.external) { $script:state.codexReplies[(Get-RouteKey $response.message_id)] = $original }
+                $script:state.codexSent[$key] = $event.at
+                Save-State
+            }
+        } catch {
+            $retryDocuments = $true
+            Write-Log 'Result delivery failed. Will retry.'
         }
     }
     if ($retryDocuments) { throw 'Pending documents.' }

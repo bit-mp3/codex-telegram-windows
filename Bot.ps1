@@ -12,6 +12,7 @@ $script:config = Get-Content -LiteralPath (Join-Path $DataRoot 'config.json') -R
 . (Join-Path $PSScriptRoot 'Language.ps1')
 . (Join-Path $PSScriptRoot 'Apps.ps1')
 . (Join-Path $PSScriptRoot 'Menu.ps1')
+. (Join-Path $PSScriptRoot 'Forum.ps1')
 . (Join-Path $PSScriptRoot 'Releases.ps1')
 . (Join-Path $PSScriptRoot 'Voice.ps1')
 . (Join-Path $PSScriptRoot 'Power.ps1')
@@ -23,10 +24,14 @@ $script:codexLogonTime = ([TelegramDesktopBot.Sessions]::Read() | Where-Object I
 $script:state.autoPreviews = $false
 $script:state.lowUsage = @{}
 $script:state.incoming = @{}
+$script:state.forumTopics = @{}
 $script:state.appFavorites = @()
 if (Test-Path -LiteralPath $script:statePath) {
     $saved = Get-Content -LiteralPath $script:statePath -Raw -Encoding UTF8 | ConvertFrom-Json
     $script:state.appFavorites = @($saved.appFavorites | Where-Object { $_ -cmatch '^[a-f0-9]{24}$' })
+    $script:state.forumChat = [string]$saved.forumChat
+    $script:state.forumSince = [double]$saved.forumSince
+    foreach ($entry in $saved.forumTopics.PSObject.Properties) { $script:state.forumTopics[$entry.Name] = $entry.Value }
     $script:state.releaseMuted = [bool]$saved.releaseMuted
     $script:state.releaseNotified = [string]$saved.releaseNotified
     $script:state.offset = [long]$saved.offset
@@ -71,6 +76,10 @@ function Get-StatusText {
     return (Get-Label 'status' @($desktop))
 }
 function Handle-Message($Message) {
+    if ($Message.chat.type -ne 'private' -or $Message.text -match '^/forum(?:_off)?(?:@\w+)?\s*$') {
+        Handle-ForumMessage $Message
+        return
+    }
     $owner = [string]$script:config.codexChatId
     if (-not $owner -or $Message.chat.type -ne 'private' -or [string]$Message.chat.id -ne $owner -or
         [string]$Message.from.id -ne $owner) { return }
@@ -111,6 +120,10 @@ function Handle-Message($Message) {
     Show-BotGuide $owner 'status'
 }
 function Handle-Callback($Callback) {
+    if ($Callback.message.chat.type -ne 'private' -or $Callback.data -like 'forum:*') {
+        Handle-ForumCallback $Callback
+        return
+    }
     $owner = [string]$script:config.codexChatId
     if (-not $owner -or $Callback.message.chat.type -ne 'private' -or
         [string]$Callback.message.chat.id -ne $owner -or [string]$Callback.from.id -ne $owner) { return }

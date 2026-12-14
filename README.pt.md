@@ -2,6 +2,8 @@
 
 [English](README.md) · [Русский](README.ru.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · **Português (BR)** · [Українська](README.uk.md)
 
+[Tópicos do Telegram · Claude Code · Gemini CLI](docs/forums.md)
+
 Receba os resultados do Codex no Telegram e acompanhe o progresso pelo celular. O bot lê todas as conversas locais compatíveis do seu perfil. Use apenas em projetos que você pode compartilhar pelo Telegram.
 
 ## Windows · PowerShell

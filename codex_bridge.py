@@ -128,9 +128,48 @@ def duration(seconds):
     return f"{minutes // 60} {label('hour')} {minutes % 60} {label('min')}"
 
 
+def update_activity(state, row, plain=False):
+    event = row["payload"]
+    kind = event.get("type")
+    current = state.get("current")
+    if kind == "task_started":
+        at = timestamp(row.get("timestamp"))
+        state["current"] = {"id": event.get("turn_id"), "start": at, "last": at}
+        state["ended"] = ""
+        return
+    if not current or state["ended"] or event.get("turn_id") not in (None, current["id"]):
+        return
+    if kind == "thread_settings_applied":
+        return
+    at = timestamp(row.get("timestamp"))
+    current["last"] = max(at, current["last"])
+    if kind in ("task_complete", "turn_aborted"):
+        if kind == "task_complete" and at > current["start"]:
+            state["history"] = state.get("history", [])[-29:] + [at - current["start"]]
+        state["ended"] = "done" if kind == "task_complete" else "aborted"
+        return
+    item = event.get("item") or {}
+    if kind == "item_completed" and item.get("type") == "AgentMessage" and item.get("phase") == "commentary":
+        note = " ".join(part.get("text", "") for part in item.get("content", []) if part.get("type") == "Text")
+        if plain:
+            current["note"] = " ".join(brief_result(note).split())[:260]
+        else:
+            content = result_content(note)
+            current["note"] = content.get("brief_html") or html.escape(" ".join(content["brief"].split())[:260])
+        progress = re.search(
+            r"(?i)\b(?:готово|выполнено|завершено|completed|done|completados?|hechos?|erledigt|terminé(?:es|s)?|concluídos?|виконано|завершено)\s+"
+            r"(\d+)\s*(?:из|of|de|von|sur|із|з|/)\s*(\d+)\s+(?:этап|шаг|пункт|step|stage|paso|etapa|schritt|étape|passo|крок|етап)", note)
+        if progress:
+            done, total = map(int, progress.groups())
+            if 0 <= done <= total and total:
+                current["steps"] = done, total
+    if kind in ("plan_update", "turn_plan_updated") and event.get("plan"):
+        plan = event["plan"]
+        current["steps"] = sum(step.get("status") == "completed" for step in plan), len(plan)
+
+
 def active_turn(path, now):
-    history = []
-    current = None
+    state = {}
     with path.open("rb") as stream:
         for line in stream:
             if not line.endswith(b"\n") or b'"event_msg"' not in line[:140]:
@@ -141,37 +180,14 @@ def active_turn(path, now):
                 continue
             if row.get("type") != "event_msg":
                 continue
-            event = row["payload"]
-            kind = event.get("type")
-            at = timestamp(row.get("timestamp"))
-            if kind == "task_started":
-                current = {"id": event.get("turn_id"), "start": at, "last": at}
-                continue
-            if not current or event.get("turn_id") not in (None, current["id"]):
-                continue
-            if kind in ("task_complete", "turn_aborted"):
-                if kind == "task_complete" and at > current["start"]:
-                    history.append(at - current["start"])
-                current = None
-                continue
-            if kind == "thread_settings_applied":
-                continue
-            current["last"] = max(at, current["last"])
-            item = event.get("item") or {}
-            if kind == "item_completed" and item.get("type") == "AgentMessage" and item.get("phase") == "commentary":
-                note = " ".join(part.get("text", "") for part in item.get("content", []) if part.get("type") == "Text")
-                content = result_content(note)
-                current["note"] = content.get("brief_html") or html.escape(" ".join(content["brief"].split())[:260])
-                progress = re.search(
-                    r"(?i)\b(?:готово|выполнено|завершено|completed|done|completados?|hechos?|erledigt|terminé(?:es|s)?|concluídos?|виконано|завершено)\s+"
-                    r"(\d+)\s*(?:из|of|de|von|sur|із|з|/)\s*(\d+)\s+(?:этап|шаг|пункт|step|stage|paso|etapa|schritt|étape|passo|крок|етап)", note)
-                if progress:
-                    done, total = map(int, progress.groups())
-                    if 0 <= done <= total and total:
-                        current["steps"] = done, total
-            if kind in ("plan_update", "turn_plan_updated") and event.get("plan"):
-                plan = event["plan"]
-                current["steps"] = sum(step.get("status") == "completed" for step in plan), len(plan)
+            update_activity(state, row)
+    if not state.get("ended"):
+        return activity_detail(state, now)
+
+
+def activity_detail(state, now):
+    current = state.get("current")
+    history = state.get("history", [])
     if not current or not current["start"]:
         return None
     elapsed = max(0, now - current["start"])
@@ -286,7 +302,25 @@ def track_usage(latest, event, thread, at):
             latest[f"account/{minutes}"] = {"at": at, "minutes": minutes, "left": 100 - pct, "reset": reset}
 
 
-def scan(since, dialogs=False):
+def forum_activity(state, since, now):
+    current = state.get("current")
+    if not current or not current["id"] or not current["start"]:
+        return None
+    if state["ended"]:
+        if current["last"] < since:
+            return None
+        detail = ""
+    else:
+        status = activity_detail(state, now)
+        if not status:
+            return None
+        detail = status[1]
+    return {**state["thread"], "turn": current["id"], "started": current["start"],
+            "at": current["last"], "detail": detail, "ended": state["ended"]}
+
+
+def scan(since, dialogs=False, forum=False):
+    activity = {}
     names = titles()
     events = []
     now = time.time()
@@ -304,16 +338,24 @@ def scan(since, dialogs=False):
             # the rollout's writer handle remains open.
             fingerprint = [10, LANGUAGE, stat.st_size, stat.st_mtime_ns]
             cached = cached_files.get(str(path))
-            if cached and cached["fingerprint"] == fingerprint:
+            if cached and cached["fingerprint"] == fingerprint and (not forum or "activity" in cached):
+                state = cached.get("activity")
                 found = [event for event in cached["events"] if event["at"] >= since]
                 usage = cached.get("usage", {})
             else:
                 usage = {}
-                found = read_completions(path, names, since, usage)
+                state = {} if forum else None
+                found = read_completions(path, names, since, usage, activity=state)
         except FileNotFoundError:
             # A chat can be archived while we are scanning.
             continue
         updated_files[str(path)] = {"fingerprint": fingerprint, "events": found, "usage": usage}
+        if state is not None:
+            updated_files[str(path)]["activity"] = state
+            if forum:
+                entry = forum_activity(state, since, now)
+                if entry and entry["at"] > activity.get(entry["id"], {}).get("at", 0):
+                    activity[entry["id"]] = entry
         for key, sample in usage.items():
             if sample["at"] > latest.get(key, {}).get("at", now - 900):
                 latest[key] = sample
@@ -336,6 +378,11 @@ def scan(since, dialogs=False):
             result["dialogs"] = dialog_windows()
     except (OSError, AttributeError):
         pass
+    if forum:
+        result["activity"] = sorted(activity.values(), key=lambda entry: entry["at"])
+    if (JOBS.parent / "assistant-events").is_dir():
+        from assistant_events import collect_events
+        result["events"].extend(collect_events(JOBS.parent, since, result_content))
     return result
 
 
@@ -766,11 +813,13 @@ def wait_answer(seconds):
         db.close()
 
 
-def read_completions(path, names, since, usage=None, questions_only=False):
+def read_completions(path, names, since, usage=None, questions_only=False, activity=None):
     info = metadata(path)
     if not info:
         return []
     thread = summary(info, names)
+    if activity is not None:
+        activity["thread"] = thread
     events = []
     questions = {}
     for row in records(path):
@@ -795,6 +844,8 @@ def read_completions(path, names, since, usage=None, questions_only=False):
         if row.get("type") != "event_msg":
             continue
         event = row["payload"]
+        if activity is not None:
+            update_activity(activity, row, plain=True)
         if usage is not None and event.get("type") == "token_count":
             track_usage(usage, event, thread, timestamp(row.get("timestamp")))
             continue
@@ -1301,7 +1352,7 @@ def main():
             "active": active_chats,
             "document": lambda: document_chunk(request),
             "preview": lambda: preview(request["key"], int(request.get("number", 1))),
-            "scan": lambda: scan(float(request["since"]), request.get("dialogs", False)),
+            "scan": lambda: scan(float(request["since"]), request.get("dialogs", False), request.get("forum") is True),
             "fresh": lambda: resume(request),
             "resume": lambda: resume(request),
         }

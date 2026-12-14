@@ -15,6 +15,10 @@ jobs:
       - run: python -m pip install Pillow
       - shell: powershell
         run: |
+          python -B tests/test_forum_progress.py .
+          if ($LASTEXITCODE) { throw 'Forum activity tests failed' }
+          python -B tests/test_assistant_events.py .
+          if ($LASTEXITCODE) { throw 'Hook tests failed' }
           python -B tests/test_active.py .
           if ($LASTEXITCODE) { throw 'Python tests failed' }
           python -B tests/test_upload.py .
