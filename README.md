@@ -1,4 +1,4 @@
-# ![Codex в Telegram для Windows](docs/paper-plane.svg)
+# ![Codex в Telegram для Windows](docs/wordmark.svg)
 
 [![Windows tests](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/test.yml/badge.svg)](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/test.yml)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-326d96)](https://www.python.org/downloads/windows/)
