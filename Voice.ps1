@@ -12,17 +12,9 @@ function Read-VoiceBytes([string]$FileId) {
     if ($file.file_path -cnotmatch '^voice/[a-zA-Z0-9_-]+\.og[ag]$' -or $file.file_size -gt 5000000) {
         throw 'Invalid Telegram voice file'
     }
-    Add-Type -AssemblyName System.Net.Http
-    $handler = [Net.Http.HttpClientHandler]::new()
-    $handler.AllowAutoRedirect = $false
-    $client = [Net.Http.HttpClient]::new($handler)
-    try {
-        $client.MaxResponseContentBufferSize = 5000000
-        $client.Timeout = [TimeSpan]::FromSeconds(15)
-        $url = "https://api.telegram.org/file/bot$($script:config.botToken)/$($file.file_path)"
-        $bytes = $client.GetByteArrayAsync($url).GetAwaiter().GetResult()
-        return ,$bytes
-    } finally { $client.Dispose() }
+    $bytes = Invoke-Api 'downloadVoice' @{file_path=$file.file_path}
+    if ($bytes.Length -gt 5000000) { throw 'Voice file too large' }
+    return ,$bytes
 }
 
 function Stop-VoiceWorker {

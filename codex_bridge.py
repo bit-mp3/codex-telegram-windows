@@ -246,9 +246,32 @@ def dialog_windows():
     return result
 
 
+def track_usage(latest, event, thread, at):
+    info = event.get("info") or {}
+    window = info.get("model_context_window")
+    used = (info.get("last_token_usage") or {}).get("total_tokens")
+    if isinstance(window, int) and window > 0 and isinstance(used, int) and used >= 0:
+        latest["context/" + thread["id"]] = {
+            "at": at, "title": thread["title"], "left": max(0, window - used) * 100 / window,
+        }
+    rates = event.get("rate_limits") or {}
+    if rates.get("limit_id") not in (None, "codex"):
+        return
+    for kind in ("primary", "secondary"):
+        limit = rates.get(kind) or {}
+        minutes = limit.get("window_minutes")
+        pct = limit.get("used_percent")
+        reset = limit.get("resets_at") or 0
+        if (isinstance(minutes, int) and minutes > 0 and isinstance(pct, (int, float))
+                and 0 <= pct <= 100 and isinstance(reset, (int, float))):
+            latest[f"account/{minutes}"] = {"at": at, "minutes": minutes, "left": 100 - pct, "reset": reset}
+
+
 def scan(since, dialogs=False):
     names = titles()
     events = []
+    now = time.time()
+    latest = {}
     try:
         previous = json.loads(SCAN_CACHE.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -260,16 +283,21 @@ def scan(since, dialogs=False):
             stat = path.stat()
             # Windows can leave the modification timestamp unchanged while
             # the rollout's writer handle remains open.
-            fingerprint = [4, stat.st_size, stat.st_mtime_ns]
+            fingerprint = [5, stat.st_size, stat.st_mtime_ns]
             cached = cached_files.get(str(path))
             if cached and cached["fingerprint"] == fingerprint:
                 found = [event for event in cached["events"] if event["at"] >= since]
+                usage = cached.get("usage", {})
             else:
-                found = read_completions(path, names, since)
+                usage = {}
+                found = read_completions(path, names, since, usage)
         except FileNotFoundError:
             # A chat can be archived while we are scanning.
             continue
-        updated_files[str(path)] = {"fingerprint": fingerprint, "events": found}
+        updated_files[str(path)] = {"fingerprint": fingerprint, "events": found, "usage": usage}
+        for key, sample in usage.items():
+            if sample["at"] > latest.get(key, {}).get("at", now - 900):
+                latest[key] = sample
         events.extend(found)
     SCAN_CACHE.parent.mkdir(parents=True, exist_ok=True)
     pending = SCAN_CACHE.with_suffix(f".{os.getpid()}.tmp")
@@ -282,6 +310,8 @@ def scan(since, dialogs=False):
         if event["at"] >= since:
             events.append(event)
     result = {"events": sorted(events, key=lambda event: (event["at"], event["key"]))}
+    result["usage"] = [dict(sample, key=key) for key, sample in latest.items()
+                       if not sample.get("reset") or sample["reset"] > now]
     try:
         if dialogs:
             result["dialogs"] = dialog_windows()
@@ -368,7 +398,7 @@ def document_chunk(request):
     return {"unavailable": True}
 
 
-def read_completions(path, names, since):
+def read_completions(path, names, since, usage=None):
     info = metadata(path)
     if not info:
         return []
@@ -398,6 +428,9 @@ def read_completions(path, names, since):
         if row.get("type") != "event_msg":
             continue
         event = row["payload"]
+        if usage is not None and event.get("type") == "token_count":
+            track_usage(usage, event, thread, timestamp(row.get("timestamp")))
+            continue
         if event.get("type") in ("task_started", "task_complete", "turn_aborted"):
             questions.clear()
         if event.get("type") != "task_complete" or not event.get("last_agent_message"):

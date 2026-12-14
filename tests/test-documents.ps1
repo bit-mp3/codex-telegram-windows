@@ -7,6 +7,7 @@ $data = (New-Item -ItemType Directory -Path (Join-Path $PSScriptRoot ('doc-' + [
 $script:sent = @()
 $script:fail = $true
 function Invoke-Api($Method,$Body,$DocumentPath,$DocumentName) {
+    if ($Method -eq 'sendRichMessage') {throw 'Telegram API: Bad Request: unsupported'}
     if ($Method -eq 'sendDocument') {
         if ($DocumentName -eq 'second.pdf' -and $script:fail) {throw 'fixture offline'}
         if ([IO.File]::ReadAllText($DocumentPath) -ne 'abcabc') {throw 'bad bytes'}

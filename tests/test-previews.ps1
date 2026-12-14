@@ -10,8 +10,9 @@ function Invoke-Api($Method,$Body,$PhotoPath,$AlbumPaths) {
     if ($Method -eq 'sendMessage') { $script:lastText=$Body.text }
     if ($Method -eq 'sendRichMessage') {
         $blocks = ($Body.rich_message | ConvertFrom-Json).blocks
-        if ($blocks[0].type -ne 'slideshow' -or $blocks[1].text -ne 'UI') {throw 'Bad rich message'}
-        $slides = $blocks[0].blocks
+        if ($blocks[0].type -ne 'heading' -or $blocks[0].text -ne 'UI') {throw 'Bad rich message'}
+        $slides = ($blocks | Where-Object type -eq 'slideshow').blocks
+        $script:lastText = $blocks.text -join ' '
         if ($slides.Count -ne $AlbumPaths.Count) {throw 'Slide count'}
         for ($i=0; $i -lt $slides.Count; $i++) {
             if ($slides[$i].photo.media -ne "attach://image$i" -or $slides[$i].photo.type -ne 'photo' -or -not [IO.File]::Exists($AlbumPaths[$i])) {throw 'Bad slide'}
@@ -64,9 +65,9 @@ Handle-Message $message
 $script:key='test2'
 $script:numbers=@(1,3)
 Send-CodexNotifications
-if ($script:methodUsed -ne 'sendMediaGroup' -or $script:lastText -notmatch 'Result text') {throw 'Missing album or text'}
+if ($script:methodUsed -ne 'sendRichMessage' -or $script:lastText -notmatch 'Result text') {throw 'Missing album or text'}
 $message.text='next'
-$message.reply_to_message=@{message_id=92}
+$message.reply_to_message=@{message_id=95}
 Handle-Message $message
 if ($script:routed -ne 'thread') {throw 'Wrong reply routing'}
 if (Get-ChildItem "$data/*.png") {throw 'Temporary image retained'}

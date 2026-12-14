@@ -18,9 +18,11 @@ $script:state = @{ offset = 0L; notified = @{}; codexSince = 0L; codexReplayAppl
 $script:codexSessionId = [Diagnostics.Process]::GetCurrentProcess().SessionId
 $script:codexLogonTime = ([TelegramDesktopBot.Sessions]::Read() | Where-Object Id -eq $script:codexSessionId).LogonTime
 $script:state.autoPreviews = $false
+$script:state.lowUsage = @{}
 if (Test-Path -LiteralPath $script:statePath) {
     $saved = Get-Content -LiteralPath $script:statePath -Raw -Encoding UTF8 | ConvertFrom-Json
     $script:state.offset = [long]$saved.offset
+    foreach ($entry in $saved.lowUsage.PSObject.Properties) { $script:state.lowUsage[$entry.Name] = $entry.Value }
     if ($saved.language -in 'ru','en','es') {
         $script:uiLanguage = $saved.language
         $script:state.language = $saved.language

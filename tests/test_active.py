@@ -66,3 +66,10 @@ for data in [b'',b'not an audio file',b'OggS'+bytes(voice.MAX_BYTES)]:
         continue
     raise AssertionError('Invalid recording accepted')
 print('Translation and audio bounds tests passed')
+latest={}
+b.track_usage(latest, {"info":{"model_context_window":10000,"last_token_usage":{"total_tokens":9501}},
+    "rate_limits":{"primary":{"window_minutes":300,"used_percent":95},
+                   "secondary":{"window_minutes":10080,"used_percent":99}}}, {"title":"Demo","id":"one"}, 100)
+assert latest["account/300"]["left"]==5 and latest["account/10080"]["left"]==1
+assert latest["context/one"]["left"]==4.99
+print("Usage sample tests passed")

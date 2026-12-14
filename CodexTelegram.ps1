@@ -113,31 +113,34 @@ function Handle-CodexMessage($Message, [string]$Text) {
     return $true
 }
 
-function Send-CodexGallery($Original, [string]$ChatId, [switch]$Slideshow) {
-    $files = @()
-    try {
+function Get-ResultImages($Original, $Files) {
         $listing = Invoke-CodexBridge @{op='preview'; key=$Original.key; number=0}
         if ($listing.error) { throw 'Preview lookup failed.' }
         foreach ($number in $listing.numbers) {
             $image = Invoke-CodexBridge @{op='preview'; key=$Original.key; number=$number}
             if (-not $image.png) { continue }
             $file = Join-Path $DataRoot ('result-' + [guid]::NewGuid().ToString('N') + '.png')
-            $files += $file
+            [void]$Files.Add($file)
             [IO.File]::WriteAllBytes($file, [Convert]::FromBase64String($image.png))
         }
+}
+
+function Send-CodexGallery($Original, [string]$ChatId, [switch]$Slideshow) {
+    $files = [Collections.Generic.List[string]]::new()
+    try {
+        Get-ResultImages $Original $files
         if (-not $files.Count) {
             Send-Text $ChatId (Get-Label 'noPreview')
             return
         }
-        $caption = [string]$Original.title
+        $caption = '<b>' + [Net.WebUtility]::HtmlEncode([string]$Original.title) + '</b>'
         if ($files.Count -eq 1) {
-            $photos = @(Invoke-Api 'sendPhoto' @{chat_id=$ChatId; caption=$caption} $files[0])
+            $photos = @(Invoke-Api 'sendPhoto' @{chat_id=$ChatId; caption=$caption;parse_mode='HTML'} $files[0])
         } elseif ($Slideshow) {
             $slides = for ($i=0; $i -lt $files.Count; $i++) {
                 @{type='photo'; photo=@{type='photo'; media="attach://image$i"}}
             }
-            $blocks = @(@{type='slideshow'; blocks=$slides})
-            if ($caption.Trim()) { $blocks += @{type='paragraph'; text=$caption} }
+            $blocks = @(@{type='heading';size=3; text=$Original.title}, @{type='slideshow'; blocks=$slides})
             $rich = @{blocks=$blocks; skip_entity_detection=$true} | ConvertTo-Json -Compress -Depth 10
             $body = @{chat_id=$ChatId; rich_message=$rich}
             try {
@@ -150,7 +153,7 @@ function Send-CodexGallery($Original, [string]$ChatId, [switch]$Slideshow) {
         if ($files.Count -gt 1 -and -not $Slideshow) {
             $media = for ($i=0; $i -lt $files.Count; $i++) {
                 $part = @{type='photo'; media="attach://image$i"}
-                if ($i -eq 0) { $part.caption = $caption }
+                if ($i -eq 0) { $part.caption = $caption; $part.parse_mode='HTML' }
                 $part
             }
             $body = @{chat_id=$ChatId; media=($media | ConvertTo-Json -Compress -Depth 4)}
@@ -170,12 +173,14 @@ function Send-CodexGallery($Original, [string]$ChatId, [switch]$Slideshow) {
     }
 }
 
-function Send-CodexDocument($Document, $Original, [string]$ChatId) {
+function Send-CodexDocument($Document, $Original, [string]$ChatId, [switch]$Stage) {
     $name = [IO.Path]::GetFileName([string]$Document.path)
     if ($Document.size -gt 50000000) {
+        if ($Stage) { throw 'Oversized document' }
         return Invoke-Api 'sendMessage' @{chat_id=$ChatId; text=(Get-Label 'large' @($name))}
     }
     if ($Document.size -le 0) {
+        if ($Stage) { throw 'Empty document' }
         return Invoke-Api 'sendMessage' @{chat_id=$ChatId; text=(Get-Label 'emptyFile' @($name))}
     }
     # Upload only a temporary copy of the validated artifact.
@@ -186,6 +191,7 @@ function Send-CodexDocument($Document, $Original, [string]$ChatId) {
             while ($stream.Position -lt $Document.size) {
                 $chunk = Invoke-CodexBridge @{op='document'; key=$Original.key; id=$Document.id; offset=$stream.Position}
                 if ($chunk.unavailable) {
+                    if ($Stage) { throw 'Document changed' }
                     return Invoke-Api 'sendMessage' @{chat_id=$ChatId; text=(Get-Label 'missingFile' @($name))}
                 }
                 if (-not $chunk.data) { throw 'Document read failed.' }
@@ -194,9 +200,52 @@ function Send-CodexDocument($Document, $Original, [string]$ChatId) {
                 $stream.Write($bytes, 0, $bytes.Length)
             }
         } finally { $stream.Dispose() }
-        return Invoke-Api 'sendDocument' @{chat_id=$ChatId; caption=$Original.title} -DocumentPath $file -DocumentName $name
+        if ($Stage) {
+            $ready = @{path=$file;name=$name}
+            $file = $null
+            return $ready
+        }
+        $body = @{chat_id=$ChatId; caption=$Original.title}
+        if ($Original.parent) { $body.reply_parameters = @{message_id=$Original.parent;allow_sending_without_reply=$true} | ConvertTo-Json -Compress }
+        return Invoke-Api 'sendDocument' $body -DocumentPath $file -DocumentName $name
     } finally {
-        if ([IO.File]::Exists($file)) { [IO.File]::Delete($file) }
+        if ($file -and [IO.File]::Exists($file)) { [IO.File]::Delete($file) }
+    }
+}
+
+function Send-ResultBundle($Event, $Original, $ChatId, $Status, $Hint) {
+    $files = [Collections.Generic.List[string]]::new()
+    $attachments = @()
+    try {
+        $blocks = @(@{type='heading';size=3;text=$Original.title}, @{type='paragraph';text=$Status})
+        if ($Event.brief) { $blocks += @{type='paragraph';text=[string]$Event.brief} }
+        if ($Hint) { $blocks += @{type='footer';text=$Hint.Trim()} }
+        try {
+            if ($Event.preview -and $script:state.autoPreviews) { Get-ResultImages $Original $files }
+            $slides = @(for ($i=0; $i -lt $files.Count; $i++) {
+                @{type='photo';photo=@{type='photo';media="attach://image$i"}}
+            })
+            if ($slides.Count -eq 1) { $blocks += $slides[0] }
+            elseif ($slides.Count -gt 1) { $blocks += @{type='slideshow';blocks=$slides} }
+            if ($script:config.allowFiles) {
+                foreach ($doc in $Event.documents) {
+                    $i = $attachments.Count
+                    $attachments += Send-CodexDocument $doc $Original $ChatId -Stage
+                    $blocks += @{type='document';document=@{type='document';media="attach://doc$i"}}
+                }
+            }
+        } catch { return }
+        if (-not $files.Count -and -not $attachments.Count) { return }
+        $rich = @{blocks=$blocks;skip_entity_detection=$true} | ConvertTo-Json -Depth 10 -Compress
+        try {
+            return Invoke-Api 'sendRichMessage' @{chat_id=$ChatId;rich_message=$rich} -AlbumPaths $files.ToArray() -Documents $attachments
+        } catch {
+            if ($_.Exception.Message -notmatch '^Telegram API: (Bad Request|Not Found|Request Entity Too Large)') { throw }
+            Write-Log 'Rich media unavailable. Using standard Telegram messages.'
+        }
+    } finally {
+        foreach ($file in $files) { [IO.File]::Delete($file) }
+        foreach ($doc in $attachments) { [IO.File]::Delete($doc.path) }
     }
 }
 
@@ -246,6 +295,36 @@ function Send-DialogAlerts($Dialogs) {
     Send-WindowAlerts 'dialog' $items
 }
 
+function Send-UsageWarnings($Samples, $ChatId) {
+    foreach ($sample in $Samples) {
+        $key = [string]$sample.key
+        if (-not $key -or $null -eq $sample.left) { continue }
+        if ($sample.left -ge 5) {
+            $script:state.lowUsage.Remove($key)
+            continue
+        }
+        $previous = $script:state.lowUsage[$key]
+        if ($previous -and (-not $previous.reset -or $previous.reset -gt $sample.at)) { continue }
+        $percent = [Math]::Floor(10 * [double]$sample.left) / 10
+        if ($key -like 'context/*') {
+            $title = [Net.WebUtility]::HtmlEncode([string]$sample.title)
+            $text = Get-Label 'contextLow' @($title, $percent)
+        } else {
+            $period = if ($sample.minutes -eq 10080) { Get-Label 'weekly' }
+                elseif ($sample.minutes % 60 -eq 0) { "$($sample.minutes / 60) $(Get-Label 'hour')" }
+                else { "$($sample.minutes) $(Get-Label 'min')" }
+            $text = Get-Label 'accountLow' @($period, $percent)
+            if ($sample.reset) {
+                $local = [DateTimeOffset]::FromUnixTimeSeconds([long]$sample.reset).ToLocalTime().ToString('dd.MM HH:mm')
+                $text += Get-Label 'resetTime' @($local)
+            }
+        }
+        Invoke-Api 'sendMessage' @{chat_id=$ChatId;text=$text;parse_mode='HTML';disable_web_page_preview=$true} | Out-Null
+        $script:state.lowUsage[$key] = @{reset=$sample.reset;at=$sample.at}
+        Save-State
+    }
+}
+
 function Send-CodexNotifications {
     $chatId = [string]$script:config.codexChatId
     if (-not $chatId) { return }
@@ -263,6 +342,9 @@ function Send-CodexNotifications {
     $since = [Math]::Max([double]$script:state.codexSince, $now - 604800)
     $result = Invoke-CodexBridge @{ op = 'scan'; since = $since; dialogs = [bool]$script:config.allowAlerts }
     if ($result.error -or -not $result.PSObject.Properties['events']) { throw 'Could not read Codex events.' }
+    if ($result.usage) {
+        try { Send-UsageWarnings $result.usage $chatId } catch { Write-Log 'Usage warning failed. Will retry.' }
+    }
     if ($result.PSObject.Properties['dialogs']) {
         try { Send-DialogAlerts $result.dialogs } catch { Write-Log 'Dialog notification failed.' }
     }
@@ -280,16 +362,27 @@ function Send-CodexNotifications {
             continue
         }
         $status = if ($event.failed) { (Get-Label 'failed') } else { (Get-Label 'complete') }
-        $text = "$status`n$title"
-        if ($event.brief) { $text += "`n`n$($event.brief)" }
-        if ($event.preview -and -not $script:state.autoPreviews) { $text += (Get-Label 'hint') }
+        $hint = if ($event.preview -and -not $script:state.autoPreviews) { Get-Label 'hint' }
+        $text = "<b>$([Net.WebUtility]::HtmlEncode($title))</b>`n$status"
+        if ($event.brief) { $text += "`n`n$([Net.WebUtility]::HtmlEncode($event.brief))" }
+        $text += $hint
         $original = @{thread=$event.id; at=$now; key=$event.key; title=$title}
         if (-not $sent) {
-            $response = Invoke-Api 'sendMessage' @{chat_id=$chatId; text=$text; disable_web_page_preview=$true}
+            $response = Send-ResultBundle $event $original $chatId $status $hint
+            $bundled = [bool]$response.message_id
+            if (-not $bundled) {
+                $response = Invoke-Api 'sendMessage' @{chat_id=$chatId; text=$text; parse_mode='HTML'; disable_web_page_preview=$true}
+            }
+            $original.parent = $response.message_id
             $script:state.codexReplies[[string]$response.message_id] = $original
             $script:state.codexSent[[string]$event.key] = $event.at
+            if ($bundled -and $script:config.allowFiles) {
+                foreach ($doc in $event.documents) { $script:state.codexSent["$($event.key)/file/$($doc.id)"] = $event.at }
+            }
             Save-State
-            if ($event.preview -and $script:state.autoPreviews) { Send-CodexGallery $original $chatId }
+            if (-not $bundled -and $event.preview -and $script:state.autoPreviews) { Send-CodexGallery $original $chatId -Slideshow }
+        } elseif ($event.documents) {
+            $original.parent = ($script:state.codexReplies.Values | Where-Object key -eq $event.key | Select-Object -First 1).parent
         }
         if (-not $script:config.allowFiles) { continue }
         foreach ($document in $event.documents) {

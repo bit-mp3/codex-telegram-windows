@@ -1,4 +1,20 @@
 {
+  "contextLow": {
+    "ru": "<b>{0}</b>\nОсталось около {1}% контекста чата.",
+    "en": "<b>{0}</b>\nAbout {1}% of the chat context remains.",
+    "es": "<b>{0}</b>\nQueda cerca del {1}% del contexto del chat."
+  },
+  "accountLow": {
+    "ru": "<b>Лимит аккаунта Codex ({0})</b>\nОсталось {1}%.",
+    "en": "<b>Codex account limit ({0})</b>\n{1}% remaining.",
+    "es": "<b>Límite de la cuenta de Codex ({0})</b>\nQueda el {1}%."
+  },
+  "resetTime": {
+    "ru": "\nОбновление лимита {0} по времени ПК.",
+    "en": "\nResets at {0} PC time.",
+    "es": "\nSe restablece el {0} según la hora del PC."
+  },
+  "weekly": {"ru":"неделя","en":"weekly","es":"semanal"},
   "offline": {
     "ru": "отключён",
     "en": "disconnected",
