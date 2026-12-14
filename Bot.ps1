@@ -25,10 +25,13 @@ $script:state.autoPreviews = $false
 $script:state.lowUsage = @{}
 $script:state.incoming = @{}
 $script:state.forumTopics = @{}
+$script:state.topicStarts = @{}
+$script:modelPicks = @{}
 $script:state.appFavorites = @()
 if (Test-Path -LiteralPath $script:statePath) {
     $saved = Get-Content -LiteralPath $script:statePath -Raw -Encoding UTF8 | ConvertFrom-Json
     $script:state.appFavorites = @($saved.appFavorites | Where-Object { $_ -cmatch '^[a-f0-9]{24}$' })
+    foreach ($entry in $saved.topicStarts.PSObject.Properties) { $script:state.topicStarts[$entry.Name] = $entry.Value }
     $script:state.forumChat = [string]$saved.forumChat
     $script:state.forumSince = [double]$saved.forumSince
     foreach ($entry in $saved.forumTopics.PSObject.Properties) { $script:state.forumTopics[$entry.Name] = $entry.Value }

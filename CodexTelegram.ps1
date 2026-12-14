@@ -551,6 +551,7 @@ function Send-CodexNotifications {
     $since = [Math]::Max([double]$script:state.codexSince, $now - 604800)
     $result = Invoke-CodexBridge @{ op = 'scan'; forum = [bool]$script:state.forumChat; since = $since; dialogs = [bool]$script:config.allowAlerts }
     if ($result.error -or -not $result.PSObject.Properties['events']) { throw 'Could not read Codex events.' }
+    Sync-TopicStarts
     if ($result.usage) {
         try { Send-UsageWarnings $result.usage $chatId } catch { Write-Log 'Usage warning failed. Will retry.' }
     }

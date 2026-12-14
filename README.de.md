@@ -1,69 +1,155 @@
-# ![Codex + Telegram](docs/wordmark.svg)
+# ![Codex und Telegram für Windows](docs/wordmark.svg)
 
 [English](README.md) · [Русский](README.ru.md) · [Español](README.es.md) · **Deutsch** · [Français](README.fr.md) · [Português (BR)](README.pt.md) · [Українська](README.uk.md)
 
-[Telegram-Themen · Claude Code · Gemini CLI](docs/forums.md)
+**Verfolge Codex-Aufgaben vom Handy aus.** Der Bot meldet fertige Aufgaben in Telegram. Antworte direkt auf ein Ergebnis, sende eine Datei oder nutze für jeden Chat ein eigenes Gruppenthema. Für Claude Code und Gemini CLI sind kurze Abschlussmeldungen verfügbar.
 
-Erhalte die Ergebnisse lokaler Codex-Aufgaben in Telegram und prüfe unterwegs den Fortschritt. Der Bot liest alle unterstützten lokalen Chats deines Profils. Verwende ihn nur für Projekte, deren Inhalte du über Telegram teilen darfst.
+[Einrichtung](#einrichtung) · [Befehle](#befehle) · [Gruppenthemen](#gruppenthemen) · [Claude und Gemini](#claude-code-und-gemini-cli) · [Fehlerhilfe](#fehlerhilfe)
 
-## Windows · PowerShell
+> [!IMPORTANT]
+> Der Bot liest **alle unterstützten lokalen Chats deines Codex-Profils**. Titel, Auszüge, Rückfragen und freigegebene Dateien können Telegram erreichen. Nutze einen eigenen Bot und zunächst den privaten Chat. Halte den Bot-Token geheim. In einer verknüpften Gruppe sehen alle Mitglieder die neuen Meldungen.
 
-1. Öffne [@BotFather](https://t.me/BotFather), sende `/newbot` und wähle einen eindeutigen Benutzernamen mit der Endung `bot`. Halte den Token geheim. Öffne deinen Bot und tippe auf **Start**.
-2. Installiere Python ab Version 3.10 unter Windows 10 oder 11. Melde dich bei Codex an und schließe eine lokale Aufgabe ab. Öffne PowerShell mit deinem normalen Benutzerkonto.
-3. Führe die folgenden Befehle aus. Überspringe die Zeile mit `faster-whisper`, wenn du nur Text verwenden möchtest.
+## Einrichtung
+
+Du brauchst Windows 10 oder 11, Windows PowerShell 5.1, `curl.exe`, [Python ab 3.10](https://www.python.org/downloads/windows/) und [Codex](https://developers.openai.com/codex/). Schließe zuerst eine lokale Aufgabe ab. Um Chats fortzusetzen oder anzulegen, melde dich mit demselben Konto bei [Codex CLI](https://developers.openai.com/codex/cli/) an.
+
+### 1. Bot erstellen
+
+Öffne [@BotFather](https://t.me/BotFather), sende `/newbot` und wähle einen Anzeigenamen und einen eindeutigen Benutzernamen mit der Endung `bot`. Öffne deinen Bot und tippe auf **Start**. Den Token brauchst du erst im verdeckten Eingabefeld auf deinem PC.
+
+### 2. Windows vorbereiten
+
+Öffne PowerShell als normaler Benutzer. Falls du das [ZIP-Archiv](https://github.com/bit-mp3/codex-telegram-windows/archive/refs/heads/main.zip) verwendest, öffne den entpackten Ordner und überspringe die ersten beiden Befehle.
 
 ```powershell
 git clone https://github.com/bit-mp3/codex-telegram-windows.git
 Set-Location codex-telegram-windows
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install Pillow
+```
+
+Für Sprachnachrichten installierst du vor der Einrichtung zusätzlich das folgende Paket.
+
+```powershell
 .\.venv\Scripts\python.exe -m pip install faster-whisper==1.2.1
+```
+
+### 3. Telegram verknüpfen
+
+```powershell
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Setup.ps1 -PythonPath .\.venv\Scripts\python.exe -Language de
 ```
 
-Gib den Token im verdeckten Eingabefeld ein. Sende die vollständige Zeile mit `/start` innerhalb von drei Minuten als private Nachricht an deinen Bot. Prüfe das Konto und bestätige mit `ja`. Mit der Eingabetaste bleiben optionale Funktionen ausgeschaltet. Für Sprachnachrichten musst du Chatantworten aktivieren und Whisper small herunterladen (etwa 500 MB).
+Gib den Token verdeckt ein. Sende die vollständige angezeigte Zeile `/start <Code>` innerhalb von drei Minuten im privaten Chat an deinen Bot. Prüfe den Bot und die Konto-ID. Bestätige in PowerShell mit `ja`. Mit der Eingabetaste bleiben die folgenden Optionen ausgeschaltet.
+
+| Option | Wirkung |
+| --- | --- |
+| Chats fortsetzen | Erlaubt Nachrichten an inaktive Chats und neue Aufgaben in Gruppenthemen. Bestehende Chats werden mit Lesezugriff fortgesetzt. |
+| Dateien senden | Überträgt geeignete, im Ergebnis verlinkte Dateien automatisch aus `outputs`. |
+| Windows-Hinweise | Meldet die Benutzerkontensteuerung und einige Dialoge mit dem App-Namen. Bestätige Zugriffsanfragen am PC. |
+| Energieoptionen | Erlaubt Anfragen zum Herunterfahren und Neustarten. Du bestätigst in Telegram und am PC. |
+| Spracheingabe | Erfordert die Chatfortsetzung. Whisper small lädt einmalig rund 500 MB für die lokale Transkription herunter. |
+
+Zum Schluss wählst du die [App-Freigaben](#windows-apps). Die Einstellungen und der unter deinem Windows-Konto geschützte Token liegen in `%LOCALAPPDATA%\CodexTelegramWindows`.
+
+### 4. Starten und testen
 
 ```powershell
 powershell.exe -NoProfile -STA -ExecutionPolicy RemoteSigned -File .\Bot.ps1
 ```
 
-Lass das Fenster geöffnet. Teste `/status` und `/active`. Antworte auf eine Benachrichtigung mit Text oder einer Sprachnachricht von maximal 2 Minuten und 5 MB. Prüfe vor dem Senden die lokale Abschrift und den Zielchat. Audio und Text werden über Telegram übertragen. Mit `/lang de` wechselst du zu Deutsch. Strg+C beendet den Bot.
+Lass das Fenster geöffnet und den PC eingeschaltet. Sende `/status` und starte eine kurze lokale Aufgabe. Der Bot prüft die Protokolle normalerweise alle 15 Sekunden. Beim ersten Start überspringt er frühere Ergebnisse. Mit **Strg+C** beendest du ihn.
 
-## Dateien an Codex senden
+## Befehle
 
-Aktiviere Chatantworten und warte, bis die Aufgabe abgeschlossen ist. Antworte auf ein Ergebnis mit einer Datei oder einem Foto. Schreibe die Aufgabe in die Bildunterschrift oder antworte später auf die Empfangsbestätigung. Ein Album wird als eine Anfrage übermittelt. Bis zu 10 Dateien mit je 20 MB bleiben auf dem PC, bis du sie löschst.
+Die Befehle gehören in den privaten Chat. Für die Verknüpfung einer Gruppe gibt es zusätzlich `/forum` in der Gruppe.
 
-## Zugelassene Apps
+| Befehl | Funktion |
+| --- | --- |
+| `/menu` | Farbige Schaltflächen für Aufgaben, Apps, PC und Einstellungen öffnen. |
+| `/start`, `/help`, `/status` | Einführung, Hilfe oder PC-Status mit Befehlsübersicht anzeigen. |
+| `/language`, `/lang de` | Sprache auswählen oder direkt auf Deutsch wechseln. Die Auswahl bleibt gespeichert. |
+| `/updates` | Version prüfen. `/updates off` und `/updates on` schalten die Suche nach Updates aus oder ein. |
+| `/forum`, `/forum_off` | Gruppenthemen einrichten, Verbindung prüfen oder zur privaten Zustellung zurückkehren. |
+| `/active`, `/progress` | Laufende Chats anzeigen. **Aktualisieren** ersetzt die bisherige Übersicht. |
+| `/codex` | Letzte Chats mit ID anzeigen. Mit `/codex ID Text` eine Aufgabe senden. |
+| `/voice` | Anleitung für Sprachnachrichten anzeigen. |
+| `/preview` | Vorschauoptionen prüfen oder als Antwort auf ein Ergebnis dessen Bilder abrufen. |
+| `/preview_on`, `/preview_off` | Bilder automatisch oder nur auf Anfrage senden. |
+| `/apps`, `/apps Chrome` | Freigegebene Apps durchsuchen. |
+| `/open Chrome` | Eine App per Namen starten. |
+| `/favorites`, `/running` | Favoriten oder freigegebene Apps mit sichtbaren Fenstern anzeigen. |
+| `/screenshot` | Am PC mit **Win+Umschalt+S** einen Bereich auswählen, mit **Strg+V** einfügen, prüfen und senden. |
+| `/shutdown 30`, `/reboot 10` | Nach 30 Minuten herunterfahren oder nach 10 Minuten neu starten. Ohne Zeitangabe wird die Aktion sofort zur Bestätigung vorgelegt. |
+| `/cancel` | Einen geplanten Neustart oder das Herunterfahren abbrechen. |
 
-Apps aus der Ferne starten und offene Apps auflisten. Gib 0 ein, um beide Funktionen zu deaktivieren (Standard), 1 für ausgewählte Apps oder 2 für alle unterstützten Apps im Startmenü, auch künftig hinzugefügte.
+## Gruppenthemen
 
-Mit /apps Name suchst du eine App, mit /open Name startest du sie. Tippe auf den Stern, um sie zu den Favoriten hinzuzufügen oder daraus zu entfernen.
+1. Erstelle eine private Supergruppe und aktiviere Themen. Falls nötig, erlaube Gruppeneinladungen über `/setjoingroups` bei BotFather. Der Datenschutzmodus kann aktiv bleiben.
+2. Du und der Bot brauchen Administratorrechte. Erlaube dem Bot, Themen zu verwalten und Nachrichten sowie Medien zu senden.
+3. Sende `/forum@DeinBotName` unter deinem persönlichen Konto in der Gruppe. Prüfe im privaten Bot-Chat Gruppenname und ID und bestätige innerhalb von fünf Minuten.
+4. Bei neuer Aktivität legt der Bot pro Chat ein Thema an. Längere Aufgaben erhalten einen laufend aktualisierten Status. Ergebnisse, Fragen, Kontextwarnungen, Dateien und Vorschauen landen dort ohne private Kopie. Nur das verknüpfte Konto kann Aufgaben steuern. Auch Sprachentwürfe sind für alle Gruppenmitglieder sichtbar.
+5. Schreibe direkt in ein verknüpftes Codex-Thema. Für einen **neuen Chat** erstellst du ein Thema und sendest den ersten Auftrag als Text. Wähle innerhalb von 15 Minuten ein Modell. Ein Neustart des Bots verwirft die unbestätigte Eingabe. Die erste Aufgabe erhält Schreibzugriff auf einen eigenen Ordner unter `Documents\Codex\Telegram`. Weitere Nachrichten setzen den Chat mit Lesezugriff fort.
+
+Du kannst jeweils eine Gruppe verbinden. Es gibt keinen automatischen Import alter Chats. `/forum_off` im privaten Chat lässt vorhandene Themen und Nachrichten bestehen. PC-Steuerung, Windows-Hinweise, Kontolimits und globale Einstellungen bleiben privat.
+
+## Ergebnisse und Antworten
+
+**Fortschritt und Limits.** `/active` zeigt die Laufzeit und die letzte Meldung. Prozentwerte beruhen auf gemeldeten Planschritten. Schätzungen zur Restzeit hängen von den verfügbaren Daten ab. Bei weniger als 5 % Restkapazität warnt der Bot getrennt vor Kontext- und Kontolimits, sofern Nutzungsdaten vorliegen. Bei aktivierter Chatfortsetzung kannst du aus der Kontextwarnung einen neuen Chat mit Lesezugriff im selben Ordner starten. Er übernimmt Auszüge aus bis zu drei Anfragen und zwei Ergebnissen und wartet höchstens eine Stunde auf die laufende Aufgabe.
+
+**Text und Sprache.** Warte, bis der Chat frei ist. Antworte auf das Ergebnis mit Text oder einer Sprachnachricht von maximal zwei Minuten und 5 MB. Prüfe die lokale Abschrift und den Zielchat und bestätige innerhalb von fünf Minuten. Audio und Text werden über Telegram übertragen.
+
+**Dateien an Codex.** Antworte bei aktivierter Chatfortsetzung auf ein Ergebnis, eine Vorschau oder eine Datei. Sende bis zu zehn Dokumente, Bilder, Videos oder Audiodateien mit je 20 MB. Ein Album ergibt eine Anfrage. Die Beschriftungen dürfen zusammen 4096 Zeichen enthalten. Ohne Beschriftung kannst du später auf die Empfangsbestätigung antworten. Die Dateien bleiben unter `%LOCALAPPDATA%\CodexTelegramWindows\codex-jobs\inbox` gespeichert. Unbekannte oder ausführbare Formate erhalten die Endung `.bin`. Die Freigabe für ausgehende Dateien ist davon unabhängig.
+
+**Ergebnisse von Codex.** Die Zusammenfassung unterstützt Links, Tabellen, Bildergalerien und Dateien. Falls Telegram das gemeinsame Format ablehnt, versucht der Bot eine getrennte Zustellung. Ergänze für visuelle Aufgaben die `AGENTS.md` des Projekts. Ersetze die Beispielpfade durch deine eigenen.
+
+```text
+Beginne die Abschlussantwort mit einer kurzen Zusammenfassung ohne vertrauliche Daten.
+Speichere nur geprüfte PNGs des Ergebnisses. Ermittle den ersten Pfad in PowerShell mit
+& "C:\Bot\.venv\Scripts\python.exe" "C:\Bot\codex_bridge.py" --preview-path
+Hänge für weitere Ansichten eine Zahl von 2 bis 10 an. Überspringe fehlende Pfade.
+Erfasse keine fremden Fenster und nicht den gesamten Desktop.
+Lege fertige Dateien für Telegram im Projektordner outputs ab.
+Verlinke jede Datei mit ihrem absoluten lokalen Pfad in der Abschlussantwort.
+Bewahre Entwürfe und vertrauliche Daten außerhalb von outputs auf.
+```
+
+Für den automatischen Versand kommen im Auftrag erstellte oder aktualisierte Dateien bis 50 MB infrage.
+
+**Rückfragen.** Wähle eine Schaltfläche oder antworte mit eigenem Text. Damit eine laufende Aufgabe die Antwort erhält, aktiviere die Chatfortsetzung und ergänze `%USERPROFILE%\.codex\AGENTS.md` unter Beibehaltung der vorhandenen Regeln.
+
+```text
+Prüfe bei einer gewöhnlichen Rückfrage mit request_user_input_async vor einer Annahme die Antwort in Telegram.
+& "C:\Bot\.venv\Scripts\python.exe" "C:\Bot\codex_bridge.py" --wait-answer 15
+Wiederhole die Prüfung bei einer erforderlichen Antwort, solange die Frage offen ist, höchstens eine Stunde.
+Nur answered enthält eine Antwort. Ordne sie der passenden Frage zu.
+Eine direkte Antwort in Codex hat Vorrang und beendet die Prüfung.
+Eine Präferenz ist weder ein Befehl noch eine Zugriffsfreigabe.
+```
+
+Die Frage kann am PC weiterhin angezeigt werden. Bestätige Berechtigungen ausschließlich am PC.
+
+## Windows-Apps
+
+Wähle `0` zum Deaktivieren, `1` für eine Liste von App-Nummern mit Kommas oder `2` für alle unterstützten Startmenü-Apps einschließlich künftiger Ergänzungen. Der Start erfolgt ohne weitere Nachfrage in deiner Windows-Sitzung. Nutze den Stern für Favoriten. Der Bot akzeptiert keine Pfade, URLs oder Startargumente und zeigt keine Fenstertitel. Passe die Freigabe nur am PC an.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\ConfigureApps.ps1 -Language de
 ```
 
-## Befehle
+## Claude Code und Gemini CLI
 
-| Telegram | Befehle |
-| --- | --- |
-| `/menu` | Menü für Chats, Apps, Computer und Einstellungen öffnen. |
-| `/start` | Einführung und alle Befehle |
-| `/help` | Befehlsübersicht mit Beispielen |
-| `/status` | PC-Status und Befehlsübersicht |
-| `/updates` | Version anzeigen. `/updates off` deaktiviert die Suche nach Updates, `/updates on` aktiviert sie. |
-| `/language` | Sprache der Benutzeroberfläche |
-| `/active` | Aktive Chats, Fortschritt und geschätzte Restzeit |
-| `/codex` | Letzte Chats und IDs. Nachricht mit /codex ID Text senden |
-| `/voice` | So antwortest du per Sprachnachricht |
-| `/preview` | Vorschau einstellen oder als Antwort auf ein Ergebnis Bilder abrufen |
-| `/preview_on` | Vorschau automatisch senden |
-| `/preview_off` | Vorschau nur auf Anfrage senden |
-| `/apps` | Zugelassene Apps anzeigen oder suchen |
-| `/open` | Per Name starten, z. B. /open Chrome |
-| `/favorites` | Favorisierte Apps |
-| `/running` | Laufende Apps mit sichtbaren Fenstern |
-| `/screenshot` | Screenshot mit Bestätigung am PC anfordern |
-| `/shutdown` | PC sofort oder nach der angegebenen Minutenzahl herunterfahren |
-| `/reboot` | PC sofort oder zeitgesteuert neu starten |
-| `/cancel` | Timer für Herunterfahren oder Neustart abbrechen |
+Diese Anbindungen senden **nur kurze Abschlussmeldungen**. Die Steuerung per Antwort, der Modellwechsel und die Übertragung von Anhängen sind Codex-Funktionen. Desktop-Apps werden nicht automatisch eingebunden.
+
+1. Verwende dasselbe Windows-Konto wie für den Bot. Öffne die [JSON-Beispiele](docs/forums.md#claude-code-gemini-cli-and-custom-apps).
+2. Ergänze den jeweiligen Eintrag unter `hooks`. Claude Code nutzt `Stop` in `~/.claude/settings.json`, Gemini CLI nutzt `AfterAgent` in `~/.gemini/settings.json`. Ersetze `C:/Bot` durch deinen Ordner. Behalte vorhandene Einstellungen bei.
+3. Starte die jeweilige CLI neu und teste eine kurze Aufgabe. Zum Abschalten entfernst du den ergänzten Eintrag.
+
+Andere Anwendungen können ein UTF-8-JSON-Objekt mit `session_id`, `title` und `result` über die Standardeingabe an `python -B "C:/Bot/assistant_events.py" custom` senden. Verwende eine stabile Sitzungs-ID mit App-Präfix. Zusammenfassungen bleiben in `%LOCALAPPDATA%\CodexTelegramWindows\assistant-events`. Der Bot durchsucht nur die letzten sieben Tage. Halte vertrauliche Daten aus den Ergebnissen heraus.
+
+## Fehlerhilfe
+
+- **Keine Nachrichten?** Prüfe `/status`, die Kontoverknüpfung und das offene PowerShell-Fenster. Verwende nur eine Bot-Instanz ohne aktiven Webhook. Der PC muss wach bleiben.
+- **Keine Antwort im Thema?** Prüfe `/forum` im privaten Chat, die Administratorrechte, die aktivierte Chatfortsetzung und die Anmeldung bei Codex CLI. Der Bot benötigt lokale Sitzungsprotokolle. Ein belegter Chat muss erst seine Aufgabe beenden.
+- **Keine Spracherkennung?** Installiere das optionale Paket. Beende den Bot und wiederhole die Einrichtung mit aktivierter Chatfortsetzung und Spracheingabe.
+- **Neue Version?** Der Bot prüft beim Start und alle 15 Minuten die [stabilen Versionen](https://github.com/bit-mp3/codex-telegram-windows/releases/latest) und meldet jede neue Version einmal privat. Zur manuellen Aktualisierung beendest du den Bot, prüfst die Änderungen, führst bei einem Git-Klon `git pull --ff-only` aus und startest ihn erneut.

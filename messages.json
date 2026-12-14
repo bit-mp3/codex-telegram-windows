@@ -855,13 +855,13 @@
     "uk": "Прив’язати особистий чат {0} до @{1}"
   },
   "setupResume": {
-    "ru": "Разрешить продолжение чатов через Codex CLI (только чтение)",
-    "en": "Allow chat replies via Codex CLI (read-only)",
-    "es": "Permitir respuestas con Codex CLI (solo lectura)",
-    "de": "Antworten über die Codex-CLI erlauben (nur Lesezugriff)",
-    "fr": "Autoriser les réponses via Codex CLI (lecture seule)",
-    "pt": "Permitir respostas aos chats pela CLI do Codex (somente leitura)",
-    "uk": "Дозволити відповіді через Codex CLI (лише читання)"
+    "ru": "Разрешить продолжение чатов Codex в режиме чтения и первое задание в новой теме с записью в отдельную папку",
+    "en": "Allow read-only Codex replies and let the first task in a new topic write to a separate folder",
+    "es": "Permitir respuestas de Codex en modo de solo lectura y que la primera tarea de un tema nuevo escriba en una carpeta aparte",
+    "de": "Codex-Antworten mit Lesezugriff erlauben und der ersten Aufgabe in einem neuen Thema Schreibzugriff auf einen eigenen Ordner geben",
+    "fr": "Autoriser les réponses Codex en lecture seule et permettre à la première tâche d’un nouveau sujet d’écrire dans un dossier dédié",
+    "pt": "Permitir respostas do Codex em modo somente leitura e deixar a primeira tarefa de um novo tópico gravar em uma pasta própria",
+    "uk": "Дозволити продовження чатів Codex у режимі читання та запис в окрему папку для першого завдання в новій темі"
   },
   "setupFiles": {
     "ru": "Автоматически отправлять готовые файлы из outputs по ссылкам в ответе",
@@ -1744,5 +1744,23 @@
     "fr": "Arrêté",
     "pt": "Interrompido",
     "uk": "Зупинено"
+  },
+  "chooseModel": {
+    "ru": "Выбери модель для нового чата Codex. Первое сообщение сохранено на 15 минут.\n\nПервое задание сможет изменять файлы в отдельной рабочей папке. Следующие ответы доступны в режиме чтения.",
+    "en": "Choose a model for the new Codex chat. Your first message is held for 15 minutes.\n\nThe first task can edit files in a dedicated folder. Follow-up requests run in read-only mode.",
+    "es": "Elige un modelo para Codex. Guardamos el primer mensaje 15 minutos.\n\nLa primera tarea puede modificar archivos en una carpeta propia. Las siguientes se ejecutan en modo de solo lectura.",
+    "de": "Modell für Codex wählen. Die erste Nachricht bleibt 15 Minuten gespeichert.\n\nDie erste Aufgabe darf Dateien in einem eigenen Ordner ändern. Folgeaufträge haben nur Lesezugriff.",
+    "fr": "Choisis un modèle Codex. Le premier message est conservé 15 minutes.\n\nLa première tâche peut modifier les fichiers dans un dossier dédié. Les suivantes sont en lecture seule.",
+    "pt": "Escolha o modelo do Codex. A primeira mensagem fica salva por 15 minutos.\n\nA primeira tarefa pode alterar arquivos em uma pasta própria. As seguintes usam o modo somente leitura.",
+    "uk": "Вибери модель для нового чату Codex. Перше повідомлення збережено на 15 хвилин.\n\nПерше завдання може змінювати файли в окремій папці. Наступні запити працюють у режимі читання."
+  },
+  "topicStarted": {
+    "ru": "Чат создан · {0}. Пиши прямо в эту тему.",
+    "en": "Chat created · {0}. Write directly in this topic.",
+    "es": "Chat creado · {0}. Escribe en este tema.",
+    "de": "Chat erstellt · {0}. Schreibe in dieses Thema.",
+    "fr": "Discussion créée · {0}. Écris dans ce sujet.",
+    "pt": "Chat criado · {0}. Escreva neste tópico.",
+    "uk": "Чат створено · {0}. Пиши прямо в цю тему."
   }
 }

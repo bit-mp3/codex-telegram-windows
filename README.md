@@ -2,15 +2,20 @@
 
 **English** · [Русский](README.ru.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Português (BR)](README.pt.md) · [Українська](README.uk.md)
 
-[Telegram topics · Claude Code · Gemini CLI](docs/forums.md)
-
 [![Windows tests](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/test.yml/badge.svg)](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/test.yml)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-326d96)](https://www.python.org/downloads/windows/)
 [![Telegram](https://img.shields.io/badge/Telegram-BotFather-228bcc)](https://t.me/BotFather)
 
-**Follow a Codex task from your phone.** Get the chat title and a short result in Telegram, check progress with `/active`, or reply to a notification to continue that chat. The bot runs on your Windows PC while you are signed in.
+**Run Codex from a Telegram conversation.** Start a task from your phone, check progress, review screenshots and files, then reply by text or voice. The bot runs on your Windows PC while you are signed in.
 
-[Install](#installation) · [Commands](#commands) · [Previews and files](#previews-and-files) · [Troubleshooting](#troubleshooting) · [Releases](https://github.com/bit-mp3/codex-telegram-windows/releases)
+[Install](#installation) · [Telegram topics](#telegram-topics) · [Commands](#commands) · [Previews and files](#previews-and-files) · [Troubleshooting](#troubleshooting) · [Releases](https://github.com/bit-mp3/codex-telegram-windows/releases)
+
+| Integration | What you can do |
+| --- | --- |
+| Codex | Continue a local chat in private or use one Telegram topic per task. Start a new chat by choosing a model. |
+| [Claude Code and Gemini CLI](#claude-code-and-gemini-cli) | Receive a short result after each response through an optional local hook. |
+| Other applications | Send a completion summary through the same local script using JSON. |
+| Windows | Launch approved apps, share a screenshot from your PC, get dialog alerts and request a shutdown or restart. |
 
 > [!IMPORTANT]
 > Use a dedicated bot and a private Telegram chat. The bot reads **all supported local chats in your Codex profile**. Chat titles, excerpts, questions and requested progress can reach Telegram. Leave file delivery off if your projects contain material you cannot share. Never paste your bot token into a chat, a GitHub issue or a command line.
@@ -28,7 +33,7 @@
 
 1. Open [@BotFather](https://t.me/BotFather) in Telegram, press **Start** and send `/newbot`.
 2. Choose a display name and a unique username ending in `bot`. Keep the token private.
-3. Open the link to your new bot and press **Start**. You can disable group invitations with `/setjoingroups` in BotFather.
+3. Open the link to your new bot and press **Start**. For topics, allow group invitations using `/setjoingroups` in BotFather.
 
 ### 2. Prepare Windows
 
@@ -59,7 +64,7 @@ Paste the token into the hidden prompt. Within three minutes, send the complete 
 
 | Option | What it enables |
 | --- | --- |
-| Chat continuation | Send prompts to an idle chat or start a fresh one using Codex CLI in read-only mode. Codex may still read workspace files. |
+| Chat continuation | Resume idle chats in read-only mode. Choosing a model in a new topic allows the first task to write in its own workspace. |
 | Files | Automatically send eligible linked files in the project's `outputs` folder. |
 | Windows alerts | Notify you about UAC and some app dialogs, including app names. Approve access on the PC. |
 | Power | Request shutdown or restart. Confirm in Telegram and on the PC. |
@@ -72,6 +77,26 @@ powershell.exe -NoProfile -STA -ExecutionPolicy RemoteSigned -File .\Bot.ps1
 ```
 
 Keep the window open. Send `/status` and ask Codex to reply with a single word in a new local chat. The bot normally checks logs every 15 seconds. Earlier completions are skipped on first launch. Press **Ctrl+C** to stop. Use the same command to restart.
+
+## Telegram topics
+
+1. After pairing, enable **Topics** in a private supergroup. You and the bot must be administrators. Grant the bot **Manage Topics** and permission to send messages and media.
+2. As yourself, send `/forum@YourBotName` in the group. In the bot's private chat, check the group name and ID and confirm within five minutes.
+3. Start a local task. The first new event creates a topic. Progress, questions, context warnings and results go there without a second copy in private. Existing history is not imported.
+4. To start from Telegram, create a topic and type your task. **Pick a model within 15 minutes.** The list comes from your local Codex model cache. Restarting the bot clears pending choices. The first task runs with `workspace-write` in a separate folder under `Documents\Codex\Telegram`. Later replies and context handoffs use `read-only`.
+5. Type directly in a linked topic to continue. You can also send voice notes or files when enabled. Reply to a particular question to answer it or reply to a result with `/preview` for screenshots.
+
+Only the paired owner can control the bot. **Everyone in the group can read posted files and voice drafts from all connected chats.** PC controls, global settings and account alerts stay in private. Use `/forum_off` privately to disconnect. This keeps messages already posted in the group.
+
+## Claude Code and Gemini CLI
+
+These integrations deliver **completion summaries only**. They do not read desktop chat history or forward Telegram replies. Run the CLI and the bot as the same Windows user.
+
+1. Open the [example settings](docs/forums.md#claude-code-gemini-cli-and-custom-apps). Replace `C:/Bot` with the folder containing `assistant_events.py`.
+2. Merge the **Stop** entry into `~/.claude/settings.json` for Claude Code or the **AfterAgent** entry into `~/.gemini/settings.json` for Gemini CLI. Preserve existing hooks.
+3. Restart the CLI and complete a short task with the bot running. A summary should arrive in private or in that session's topic. Remove the entry to stop notifications.
+
+For another application, pipe a UTF-8 JSON object with a stable `session_id`, a `title` and a `result` to `python -B "C:/Bot/assistant_events.py" custom`. Local summaries stay in `%LOCALAPPDATA%\CodexTelegramWindows\assistant-events`. Avoid sensitive content.
 
 ## Send files to Codex
 
@@ -105,7 +130,8 @@ Apps open in your signed-in Windows session. A launch request does not guarantee
 | `/start`, `/help`, `/status` | Open the guide or check PC status and available commands. |
 | `/updates` | Check the installed version. `/updates off` disables release checks and `/updates on` enables them. |
 | `/language`, `/lang en` | Pick a language or specify its code. The choice persists across restarts. |
-| `/active` | View running chats. Tap **Refresh** to update in place. |
+| `/forum`, `/forum_off` | Connect a group, check its status in private or return to private notifications. |
+| `/active`, `/progress` | View running chats. Tap **Refresh** to update in place. |
 | `/codex` | List recent chats. Reply to a completion or use `/codex ID prompt`. |
 | `/voice` | Get voice instructions. Reply with a Telegram voice note up to 2 minutes and 5 MB. Review the transcript and target within five minutes before sending. |
 | `/preview` | Check settings or reply to a result to request its images. |
@@ -158,6 +184,7 @@ The public GitHub request contains no Telegram credentials, chat IDs or project 
 
 - **No messages** · Check the paired account, keep the PC awake and run a single copy of the bot. Use a separate bot if another app uses its webhook.
 - **No progress** · Check that the local Windows account has Codex sessions. This independent project reads local logs whose format may change.
+- **No model buttons** · Enable continuation, sign in to Codex CLI, open Codex to refresh its model list and send plain text in a new topic as the paired owner.
 - **No voice** · Install the optional dependency, stop the bot and repeat setup with continuation and voice enabled.
 - **Update** · Stop the bot, review changes, run `git pull --ff-only` and restart. Configuration lives in `%LOCALAPPDATA%\CodexTelegramWindows`. The token is protected under your Windows account.
 

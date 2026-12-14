@@ -22,6 +22,8 @@ function Invoke-Api($Method,$Body,$PhotoPath,$AlbumPaths,$DocumentPath,$Document
 }
 function Invoke-CodexBridge($Request) {
     if ($Request.op -eq 'scan') {return [pscustomobject]@{activity=$script:activity;events=$script:events}}
+    if ($Request.op -eq 'models') {return @{models=@(@{id='sample';name='Sample'})}}
+    if ($Request.op -eq 'new_topic') {$script:received=$Request;return @{thread='created'}}
     $script:received=$Request
     return @{accepted=$true;title='demo'}
 }
@@ -101,6 +103,25 @@ if ($sent.Count -ne $count -or $state.codexSent.ContainsKey('after')) {throw 'un
 $script:failGroup=$false
 Send-CodexNotifications
 if ($sent[-1].message_thread_id -ne 11 -or $topics -ne 2) {throw 'retry'}
+$direct=@{chat=$g;from=@{id=123};is_topic_message=$true;message_thread_id=11;message_id=1234;text='plain text'}
+Handle-Message $direct
+if ($received.prompt -ne 'plain text' -or $received.thread -ne 'a') {throw 'Plain text in mapped topic ignored'}
+$direct.message_thread_id=77
+$direct.text='start a new task'
+$direct.message_id++
+Handle-Message $direct
+if ($sent[-1].message_thread_id -ne 77 -or !$sent[-1].reply_markup) {throw 'Missing model picker'}
+$pick=@{message=@{chat=$g;is_topic_message=$true;message_thread_id=77;message_id=$sent.Count};from=@{id=888};data=$sent[-1].reply_markup.inline_keyboard[0][0].callback_data;id='q'}
+Handle-Callback $pick
+if ($received.op -eq 'new_topic') {throw 'Outsider created a chat'}
+$pick.from.id=123
+Handle-Callback $pick
+if ($received.model -ne 'sample' -or $received.prompt -ne 'start a new task' -or $state.forumTopics['-10042/created'].topic -ne 77) {throw 'Model selection'}
+$direct.message_id++
+$direct.text='follow up'
+Handle-Message $direct
+Handle-Callback $pick
+if ($received.op -ne 'resume' -or $received.thread -ne 'created') {throw 'Follow-up or duplicate'}
 $script:missing=$true
 $script:events[0].key='missing'
 try {Send-CodexNotifications} catch {}

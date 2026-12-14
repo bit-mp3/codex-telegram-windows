@@ -1262,6 +1262,93 @@ def deliver(data):
     return run.returncode == 0
 
 
+def topic_models():
+    data = json.loads((CODEX_HOME / "models_cache.json").read_text(encoding="utf-8-sig"))
+    return [{"id": m["slug"], "name": m.get("display_name") or m["slug"]}
+            for m in data["models"] if m.get("visibility") == "list"
+            and m.get("supported_in_api") and re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,62}", m.get("slug", ""))][:24]
+
+
+def launch_topic(request):
+    message = str(request["message"])
+    model, prompt = request["model"], request["prompt"]
+    if (not re.fullmatch(r"[1-9][0-9]{0,19}", message) or not isinstance(prompt, str)
+            or not prompt.strip() or len(prompt) > 4096 or model not in {m["id"] for m in topic_models()}):
+        return {"error": label("invalidPrompt")}
+    job = JOBS / ("topic-" + message)
+    codex = find_codex()
+    if not codex:
+        return {"error": label("noCli")}
+    try:
+        job.mkdir(parents=True)
+    except FileExistsError:
+        return topic_status(message)
+    cwd = Path.home() / "Documents" / "Codex" / "Telegram" / message
+    cwd.mkdir(parents=True, exist_ok=True)
+    args = [codex, "exec", "--json", "--skip-git-repo-check", "-C", str(cwd), "-m", model,
+            "--sandbox", "workspace-write", "-c", 'approval_policy="never"',
+            "-c", "sandbox_workspace_write.writable_roots=[]",
+            "-c", "sandbox_workspace_write.network_access=false", "-"]
+    worker = subprocess.Popen(
+        [sys.executable, str(Path(__file__).resolve()), "--topic-job", str(job)],
+        stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        creationflags=subprocess.CREATE_NO_WINDOW,
+    )
+    with worker.stdin:
+        worker.stdin.write(json.dumps({"args": args, "prompt": prompt}).encode())
+    for _ in range(60):
+        if (job / "status.json").exists():
+            break
+        time.sleep(0.1)
+    return topic_status(message)
+
+
+def topic_status(message):
+    if not re.fullmatch(r"[1-9][0-9]{0,19}", str(message)):
+        return {"error": label("invalidId")}
+    job = JOBS / ("topic-" + str(message))
+    status = job / "status.json"
+    if status.exists():
+        return json.loads(status.read_text(encoding="utf-8"))
+    if job.is_dir() and time.time() - job.stat().st_mtime < 180:
+        return {"pending": True}
+    return {"error": label("workerError")}
+
+
+def run_topic_job(job):
+    def save(name, value):
+        pending = job / (name + ".tmp")
+        pending.write_text(json.dumps(value), encoding="utf-8")
+        pending.replace(job / (name + ".json"))
+
+    thread = None
+    failed = True
+    try:
+        data = json.load(sys.stdin.buffer)
+        with subprocess.Popen(data["args"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW) as run:
+            with run.stdin:
+                run.stdin.write(data["prompt"].encode("utf-8"))
+            for line in run.stdout:
+                if thread:
+                    continue
+                try:
+                    event = json.loads(line)
+                except ValueError:
+                    continue
+                if event.get("type") == "thread.started" and UUID.fullmatch(event.get("thread_id", "")):
+                    thread = event["thread_id"]
+                    save("status", {"thread": thread})
+            failed = run.wait() != 0
+    finally:
+        if not thread:
+            save("status", {"error": label("workerError")})
+        elif failed:
+            save("failure", {"id": thread, "key": "job/" + job.name, "at": time.time(),
+                             "title": "Codex", "failed": True})
+
+
+
 def run_job(job):
     import msvcrt
 
@@ -1337,6 +1424,9 @@ def main():
     if sys.argv[1:2] == ["--preview-path"]:
         preview_destination(int(sys.argv[2]) if len(sys.argv) > 2 else 1)
         return
+    if len(sys.argv) == 3 and sys.argv[1] == "--topic-job":
+        run_topic_job(Path(sys.argv[2]))
+        return
     if len(sys.argv) == 3 and sys.argv[1] == "--job":
         run_job(Path(sys.argv[2]))
         return
@@ -1348,6 +1438,9 @@ def main():
             "apps": lambda: app_command(request),
             "answer": lambda: answer_question(request),
             "upload": lambda: upload(request),
+            "models": lambda: {"models": topic_models()},
+            "new_topic": lambda: launch_topic(request),
+            "topic_status": lambda: topic_status(request["message"]),
             "recent": recent,
             "active": active_chats,
             "document": lambda: document_chunk(request),

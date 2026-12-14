@@ -20,6 +20,14 @@ foreach($language in 'ru','en','es','de','fr','pt','uk'){
     Handle-Message @{from=$msg.from;chat=$msg.chat;text="/lang $language"}
     if ($last.text -ne (Get-Label 'selected')) { throw 'Language command' }
     $commands=@(Get-BotCommands)
+    $readme=if ($language -eq 'en') {'README.md'} else {"README.$language.md"}
+    $guide=Get-Content (Join-Path $Source $readme) -Raw -Encoding UTF8
+    foreach ($command in @($commands.command) + @('lang','progress')) {
+        if ($guide -notmatch ('/' + [regex]::Escape($command) + '(?![a-z_])')) {throw "Missing /$command in $readme"}
+    }
+    foreach ($feature in 'Claude Code','Gemini CLI','AfterAgent','Stop','assistant_events.py','ConfigureApps.ps1','Setup.ps1') {
+        if (!$guide.Contains($feature)) {throw "Missing $feature in $readme"}
+    }
     foreach($command in 'start','help','status','language','active','codex','voice','preview','preview_on','preview_off','apps','open','favorites','running','screenshot','shutdown','reboot','cancel'){
         if ($command -notin $commands.command) {throw "Missing $command"}
     }
