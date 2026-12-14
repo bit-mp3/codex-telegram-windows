@@ -79,6 +79,21 @@ def metadata(path):
     return info
 
 
+def session_path(thread):
+    """Match the recorded thread, even when Codex adds another UUID to the filename."""
+    if not UUID.fullmatch(thread):
+        return None
+    # Prefer likely candidates, preserving newest-first order within each group.
+    for path in sorted(session_paths(), key=lambda p: thread not in p.stem):
+        try:
+            info = metadata(path)
+        except OSError:
+            continue
+        if info and info["id"] == thread:
+            return path
+    return None
+
+
 def titles():
     index = CODEX_HOME / "session_index.jsonl"
     if not index.is_file():
@@ -684,7 +699,7 @@ def question_events(item, thread, at):
 def current_questions(thread):
     if not UUID.fullmatch(thread):
         return {}
-    path = next((p for p in session_paths() if p.stem.endswith(thread)), None)
+    path = session_path(thread)
     if not path:
         return {}
     return {e["qid"]: e for e in read_completions(path, {}, time.time() - 3600, questions_only=True)
@@ -822,7 +837,7 @@ def preview_destination(number=1):
     thread = os.environ.get("CODEX_THREAD_ID", "")
     if not UUID.fullmatch(thread):
         return
-    path = next((p for p in session_paths() if p.stem.endswith(thread)), None)
+    path = session_path(thread)
     info = metadata(path) if path else None
     if not info or info["id"] != thread:
         return
@@ -844,7 +859,7 @@ def preview(key, number=1):
     thread, turn = key.split("/")
     if not UUID.fullmatch(thread) or not UUID.fullmatch(turn):
         return {}
-    path = next((p for p in session_paths() if p.stem.endswith(thread)), None)
+    path = session_path(thread)
     info = metadata(path) if path else None
     if not info or info["id"] != thread:
         return {}
@@ -1047,7 +1062,7 @@ def upload(request):
         if not 1 <= len(data) <= 2_000_000 or end > size:
             raise ValueError("Invalid chunk")
         if offset == 0:
-            source = next((p for p in session_paths() if p.stem.endswith(thread)), None)
+            source = session_path(thread)
             info = metadata(source) if source else None
             if not info or info["id"] != thread:
                 return {"error": label("noChat")}
@@ -1121,7 +1136,7 @@ def resume(request):
         return {"error": label("invalidId")}
     if not isinstance(prompt, str) or len(prompt) > 4096 or (not fresh and not prompt.strip() and "uploads" not in request):
         return {"error": label("invalidPrompt")}
-    path = next((path for path in session_paths() if path.stem.endswith(thread_id)), None)
+    path = session_path(thread_id)
     info = metadata(path) if path else None
     if not info or info["id"] != thread_id:
         return {"error": label("noChat")}

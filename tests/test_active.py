@@ -86,7 +86,8 @@ importlib.reload(b)
 with tempfile.TemporaryDirectory() as root:
     directory = Path(root)
     thread = '11111111-2222-4333-8444-555555555555'
-    log = directory / ('rollout-' + thread + '.jsonl')
+    other = '22222222-3333-4444-8555-666666666666'
+    log = directory / f'rollout-{thread}_{other}.jsonl'
     def append(kind, **payload):
         with log.open('a', encoding='utf8') as stream:
             print(json.dumps(dict(type=kind, payload=payload)), file=stream)
@@ -95,7 +96,13 @@ with tempfile.TemporaryDirectory() as root:
     append('response_item', role='user', content=[dict(text='Build a calendar')])
     append('response_item', role='developer', content=[dict(text='internal')])
     append('response_item', type='function_call_output', output='private output')
+    misleading = directory / f'rollout-{other}_{thread}.jsonl'
+    misleading.write_text(json.dumps(dict(type='session_meta', payload=dict(id=other, cwd=root)))+'\n', encoding='utf8')
+    b.session_paths = lambda: [misleading, log]
+    assert b.session_path(thread) == log
+    assert b.session_path(other) == misleading
     b.session_paths = lambda: [log]
+    assert b.session_path(other) is None
     b.titles = lambda: {thread:'Project'}
     b.find_codex = lambda: 'codex.exe'
     b.JOBS = directory / 'jobs'
@@ -118,4 +125,10 @@ with tempfile.TemporaryDirectory() as root:
         text = cli.call_args.kwargs['input'].decode()
         assert 'Build a calendar' in text and 'Calendar ready' in text
         assert 'private output' not in text and 'internal' not in text
+    with patch.object(b.subprocess,'Popen') as runner:
+        assert b.resume(dict(op='resume',thread=other,message=102,prompt='test'))['error']==b.label('noChat')
+        assert not runner.called
+        assert b.resume(dict(op='resume',thread=thread,message=103,prompt='test'))['accepted']
+        job = json.loads(runner.return_value.stdin.write.call_args.args[0])
+        assert job['thread']==thread and job['args'][-2]==thread and job['prompt']=='test'
 print('Fresh chat handoff tests passed')

@@ -36,7 +36,7 @@ def check(bridge, runner, root):
         info = dict(id=tid, cwd=str(root), thread_source="user")
         if tid == CHILD:
             info.update(parent_thread_id=THREAD, thread_source="subagent")
-        path = sessions / f"rollout-test-{tid}.jsonl"
+        path = sessions / f"rollout-test-{tid}_{OTHER}.jsonl"
         path.write_text(json.dumps(dict(type="session_meta", payload=info)) + "\n", encoding="utf-8")
     inbox = bridge.JOBS / "inbox" / THREAD
 
