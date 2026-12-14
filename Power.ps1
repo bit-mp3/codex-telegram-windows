@@ -8,12 +8,12 @@ function Test-PowerTimer {
     $label = if ($action -eq 'shutdown') { (Get-Label 'shutdown') } else { (Get-Label 'reboot') }
     $dialog = New-Object -ComObject WScript.Shell
     if ($dialog.Popup((Get-Label 'powerLocal' @($label)), 30, 'Codex Telegram', 292) -ne 6) {
-        Send-Text $script:config.codexChatId (Get-Label 'noConsent')
+        Send-Text (Get-ControlDestination) (Get-Label 'noConsent')
         return
     }
     $flag = if ($action -eq 'shutdown') { '/s' } else { '/r' }
     & "$env:SystemRoot\System32\shutdown.exe" $flag /t 0
-    if ($LASTEXITCODE) { Send-Text $script:config.codexChatId (Get-Label 'rejected') }
+    if ($LASTEXITCODE) { Send-Text (Get-ControlDestination) (Get-Label 'rejected') }
 }
 function Invoke-PowerAction([string]$Action, [int]$Minutes) {
     $script:powerTimer = @{due=(Get-Date).AddMinutes($Minutes);action=$Action}

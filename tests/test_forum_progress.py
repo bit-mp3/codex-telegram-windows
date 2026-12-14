@@ -33,6 +33,10 @@ with TemporaryDirectory() as tmp, patch.object(b.time, "time", return_value=200)
         meta = dict(id=THREAD, cwd="project", parent_thread_id=parent)
         log.write_text(json.dumps(dict(type="session_meta", payload=meta)) + "\n", encoding="utf-8")
         append(log, 100, "task_started", turn_id="first")
+    with path.open("a", encoding="utf-8") as stream:
+        stream.write(json.dumps(dict(type="turn_context", payload=dict(turn_id="first", model="gpt-6.3-astra", effort="high"))) + "\n")
+    append(path, 110, "item_completed", item=dict(type="FileChange", status="completed",
+           changes={"one":dict(type="update", unified_diff="+yes\n-no"),"two":dict(type="add",content="line")}))
     append(child, 199, "turn_aborted")
     append(path, 120, "item_completed", item=dict(type="AgentMessage", phase="commentary",
            content=[dict(type="Text", text="[Link](https://example.com) <test> token=hidden")]))
@@ -41,7 +45,10 @@ with TemporaryDirectory() as tmp, patch.object(b.time, "time", return_value=200)
     assert "activity" not in b.scan(150)
     entry, = b.scan(150, forum=True)["activity"]
     assert entry == dict(id=THREAD, title="project", turn="first", started=100, at=130,
-                         detail=entry["detail"], ended="")
+                         detail=entry["detail"], ended="", steps=(1, 2), live=entry["live"])
+    live = entry["live"]
+    assert (live["model"], live["effort"], live["elapsed"], live["remaining"]) == ("gpt-6.3-astra", "high", 100, 100)
+    assert (live["files"], live["added"], live["removed"]) == (2, 2, 1)
     assert "50%" in entry["detail"] and "Link <test>" in entry["detail"]
     assert "hidden" not in entry["detail"] and "https" not in entry["detail"]
     with patch.object(b, "read_completions", side_effect=AssertionError("cache miss")):

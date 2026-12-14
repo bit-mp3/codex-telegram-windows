@@ -37,6 +37,8 @@ if (Test-Path -LiteralPath $script:statePath) {
     foreach ($entry in $saved.topicStarts.PSObject.Properties) { $script:state.topicStarts[$entry.Name] = $entry.Value }
     $script:state.liveSince = [double]$saved.liveSince
     $script:state.forumChat = [string]$saved.forumChat
+    $script:state.controlGroup=[string]$saved.controlGroup
+    $script:state.groupInviteShown=[bool]$saved.groupInviteShown
     $script:state.forumSince = [double]$saved.forumSince
     foreach ($entry in $saved.forumTopics.PSObject.Properties) { $script:state.forumTopics[$entry.Name] = $entry.Value }
     $script:state.releaseMuted = [bool]$saved.releaseMuted
@@ -82,16 +84,57 @@ function Get-StatusText {
     $desktop = if ($current.State -ne 0) { (Get-Label 'offline') } elseif ($current.Flags -eq 0) { (Get-Label 'locked') } else { (Get-Label 'online') }
     return (Get-Label 'status' @($desktop))
 }
+function Get-ControlDestination {
+    $group=[string]$script:state.forumChat
+    $owner=[string]$script:config.codexChatId
+    if (!$group -or $script:state.controlGroup -ne $group) {return $owner}
+    try {
+    $chat=Invoke-Api getChat @{chat_id=$group}
+    if (!$chat.is_forum -or $chat.username -or (Invoke-Api getChatMemberCount @{chat_id=$group}) -ne 2) {return $owner}
+    if (!(Test-ForumRights $group $owner ($script:config.botToken -split ':')[0])) {return $owner}
+    return $group
+    } catch {return $owner}
+}
+
+function Test-ControlRoom($ChatMessage,$Sender) {
+    if (!$script:state.forumChat -or $ChatMessage.chat.type -ne 'supergroup' -or
+        [string]$ChatMessage.chat.id -ne $script:state.forumChat -or ($ChatMessage.is_topic_message -and [long]$ChatMessage.message_thread_id -ne 1) -or
+        $Sender.is_bot -or !$Sender.id -or [string]$Sender.id -ne [string]$script:config.codexChatId) {return $false}
+    return (Get-ControlDestination) -eq $script:state.forumChat
+}
+
 function Handle-Message($Message) {
-    if ($Message.chat.type -ne 'private' -or $Message.text -match '^/forum(?:_off)?(?:@\w+)?\s*$') {
+    $room=$false
+    if (!$Message.sender_chat -and ([string]$Message.text).Trim() -match '^(?:меню|/(?:start|menu|help|status|lang|language|updates|apps|open|favorites|running|shutdown|reboot|cancel|screenshot|preview_on|preview_off)(?:@(\w+))?)(?:\s|$)' ) {
+        $recipient=$Matches[1]
+        $room=Test-ControlRoom $Message $Message.from
+        if ($room -and $recipient -and $recipient -ne (Get-ForumBotName)) {return}
+    }
+    if ((!$room -and $Message.chat.type -ne 'private') -or $Message.text -match '^/forum(?:_off)?(?:@\w+)?\s*$') {
         Handle-ForumMessage $Message
         return
     }
-    $owner = [string]$script:config.codexChatId
-    if (-not $owner -or $Message.chat.type -ne 'private' -or [string]$Message.chat.id -ne $owner -or
-        [string]$Message.from.id -ne $owner) { return }
+    $owner=[string]$script:config.codexChatId
+    if ($room) {$owner=[string]$Message.chat.id}
+    elseif (!$owner -or $Message.chat.type -ne 'private' -or [string]$Message.chat.id -ne $owner -or [string]$Message.from.id -ne $owner) {return}
+    if (!$room -and $Message.text -match '^/control_(on|off)$') {
+        $script:state.controlGroup=if ($Matches[1] -eq 'on') {$script:state.forumChat} else {''}
+        if (!$script:state.controlGroup -or (Get-ControlDestination) -ne $script:state.controlGroup) {
+            $script:state.controlGroup=''
+            Send-Text $owner (Get-Label 'controlOff')
+        } else {Send-Text $owner (Get-Label 'controlOn')}
+        Save-State
+        return
+    }
+    if ($room -and $Message.text.Trim() -match '^/preview_(on|off)(?:@\w+)?$') {
+        $script:state.autoPreviews=$Matches[1] -eq 'on'
+        Save-State
+        $key=if ($script:state.autoPreviews) {'auto'} else {'manual'}
+        Send-Text $owner (Get-Label $key)
+        return
+    }
     if ($Message.text -and $Message.text.Trim() -match '^(?:/menu(?:@\w+)?|меню)$') { Show-ControlMenu $owner; return }
-    if (Handle-TaskMessage $Message $script:state.codexReplies[[string]$Message.reply_to_message.message_id]) {return}
+    if (!$room -and (Handle-TaskMessage $Message $script:state.codexReplies[[string]$Message.reply_to_message.message_id])) {return}
     if (Handle-AppMessage $Message) { return }
     if ($Message.document -or $Message.photo -or $Message.video -or $Message.audio) { Receive-CodexFile $Message; return }
     if ($Message.voice) { Start-VoiceReply $Message; return }
@@ -128,13 +171,14 @@ function Handle-Message($Message) {
     Show-BotGuide $owner 'status'
 }
 function Handle-Callback($Callback) {
-    if ($Callback.message.chat.type -ne 'private' -or $Callback.data -like 'forum:*') {
+    $room=$Callback.data -match '^(menu|app|power|guide|lang):' -and (Test-ControlRoom $Callback.message $Callback.from)
+    if (!$room -and ($Callback.message.chat.type -ne 'private' -or $Callback.data -like 'forum:*')) {
         Handle-ForumCallback $Callback
         return
     }
-    $owner = [string]$script:config.codexChatId
-    if (-not $owner -or $Callback.message.chat.type -ne 'private' -or
-        [string]$Callback.message.chat.id -ne $owner -or [string]$Callback.from.id -ne $owner) { return }
+    $owner=[string]$script:config.codexChatId
+    if ($room) {$owner=[string]$Callback.message.chat.id}
+    elseif (!$owner -or $Callback.message.chat.type -ne 'private' -or [string]$Callback.message.chat.id -ne $owner -or [string]$Callback.from.id -ne $owner) {return}
     if ($Callback.data -like 'menu:*') { Invoke-MenuCallback $Callback; return }
     if (Handle-TaskCallback $Callback $null) {return}
     if (Handle-AppCallback $Callback) { return }
@@ -200,11 +244,16 @@ try {
             }
             if (-not $menuSet) {
                 Invoke-Api 'setMyCommands' @{commands=@(Get-BotCommands)} | Out-Null
+                if (!$online -and !$script:state.forumChat) {
+                    Show-BotGuide $script:config.codexChatId 'status'
+                    $online=$true
+                }
+                if (!$script:state.groupInviteShown -and $script:config.codexChatId) {
+                    Show-GroupInvite $script:config.codexChatId
+                    $script:state.groupInviteShown=$true
+                    Save-State
+                }
                 $menuSet = $true
-            }
-            if (-not $online) {
-                Show-BotGuide $script:config.codexChatId 'status'
-                $online = $true
             }
             $updates = @(Invoke-Api 'getUpdates' @{ offset = $script:state.offset; timeout = 5; limit = 20; allowed_updates = @('message', 'callback_query') })
             foreach ($update in $updates) {

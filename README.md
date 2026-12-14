@@ -10,6 +10,18 @@
 
 [Install](#installation) · [Telegram topics](#telegram-topics) · [Commands](#commands) · [Previews and files](#previews-and-files) · [Troubleshooting](#troubleshooting) · [Releases](https://github.com/bit-mp3/codex-telegram-windows/releases)
 
+### Live task example
+
+> 🟢 **Mobile checkout** · GPT-6.3 Astra · High<br>
+> `████████░░` **80%** · 04:32 · ~2 min<br>
+> Checking the cart on a small screen.<br>
+> 📁 7 files changed · `+342 / −128`
+>
+> `➕ Add` `🛑 Stop`<br>
+> `📊 Stats` `👁 Preview`
+
+**🎛 Control room** · After pairing, choose a group or stay in the private chat. Send `/forum` in a group with topics and confirm privately. If the private group contains only you and your bot, send `/control_on` privately. Open `/menu` in General for PC controls and account alerts. Use `/control_off` privately to switch back.
+
 | Integration | What you can do |
 | --- | --- |
 | Codex | Continue a local chat in private or use one Telegram topic per task. Start a new chat by choosing a model. |
@@ -86,7 +98,7 @@ Keep the window open. Send `/status` and ask Codex to reply with a single word i
 4. To start from Telegram, create a topic and type your task. **Pick a model within 15 minutes.** The list comes from your local Codex model cache. Restarting the bot clears pending choices. The first task runs with `workspace-write` in a separate folder under `Documents\Codex\Telegram`. Later replies and context handoffs use `read-only`.
 5. Type directly in a linked topic to continue. You can also send voice notes or files when enabled. Reply to a particular question to answer it or reply to a result with `/preview` for screenshots.
 
-Only the paired owner can control the bot. **Everyone in the group can read posted files and voice drafts from all connected chats.** PC controls, global settings and account alerts stay in private. Use `/forum_off` privately to disconnect. This keeps messages already posted in the group.
+Only the paired owner can control the bot. **Everyone in the group can read posted files and voice drafts from all connected chats.** PC controls, global settings and account alerts stay private by default. Use `/forum_off` privately to disconnect. This keeps messages already posted in the group.
 
 ## Tasks in Telegram
 

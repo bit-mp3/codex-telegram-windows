@@ -1,5 +1,5 @@
 ﻿# Set this to the stable version shipped with the source tree before tagging it.
-$script:botVersion = [version]'0.11.0'
+$script:botVersion = [version]'0.12.0'
 $script:nextReleaseCheck = [DateTime]::MinValue
 
 function Get-PublicRelease {
@@ -35,7 +35,7 @@ function Update-ReleaseAlerts {
         if ($last -and $version -le [version]$last) { return }
         $button = @{text=(Get-Label 'releaseLink')
             url="https://github.com/bit-mp3/codex-telegram-windows/releases/tag/$tag"}
-        $body = @{chat_id=$owner;parse_mode='HTML';reply_markup=@{inline_keyboard=, @($button)}
+        $body = @{chat_id=(Get-ControlDestination);parse_mode='HTML';reply_markup=@{inline_keyboard=, @($button)}
             text=(Get-Label 'releaseNotice' @("v$version","v$script:botVersion"))}
         $sent = Invoke-Api 'sendMessage' $body
         if (!$sent.message_id) { throw 'Missing Telegram acknowledgement' }

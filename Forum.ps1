@@ -80,10 +80,11 @@ function Confirm-Forum($Callback,$Owner,$Nonce) {
     if ($p -and $p.nonce -ceq $Nonce -and $p.expires -gt [datetime]::UtcNow) {
         $script:pendingForum = $null
         if (Test-ForumRights $p.group $Owner $p.bot) {
+            $script:state.controlGroup=''
             $script:state.forumChat = $p.group
             $script:state.forumSince = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()+1
             Save-State
-            $status = Get-Label 'forumOn' @($p.group)
+            $status = (Get-Label 'forumOn' @($p.group)) + "`n" + (Get-Label 'controlOff')
         }
     }
     Invoke-Api 'answerCallbackQuery' @{callback_query_id=$Callback.id} | Out-Null
@@ -108,20 +109,69 @@ function Resolve-ForumRoute($Event) {
     return $script:state.forumTopics[$key]
 }
 
+function Format-LiveCard($Item) {
+    $title=[Net.WebUtility]::HtmlEncode([string]$Item.title)
+    if (!$title) {$title='Codex'}
+    if ($Item.ended) {
+        $status=if ($Item.ended -eq 'done') {Get-Label 'complete'} else {Get-Label 'forumStopped'}
+        return "<b>$title</b>`n$([Net.WebUtility]::HtmlEncode($status))"
+    }
+    $live=$Item.live
+    if (!$live) {return "<b>$title</b>`n$([Net.WebUtility]::HtmlEncode($Item.detail))"}
+    $lang=@($script:languages.Keys).IndexOf($script:uiLanguage)
+    if ($lang -lt 0) {$lang=1}
+    $seconds=@('сек','s','s','s','s','s','с')[$lang]
+    $minute=Get-Label 'min'
+    $left=@('осталось','left','restante','übrig','restant','restante','залишилось')[$lang]
+    $files=@('Изменено файлов','Files changed','Archivos modificados','Geänderte Dateien','Fichiers modifiés','Arquivos alterados','Змінено файлів')[$lang]
+    $mark=if ($live.fresh) {'🟢'} else {'🟡'}
+    $parts=@("$mark <b>$title</b>")
+    if ($live.model) {
+        $model=([string]$live.model -creplace '^gpt-', 'GPT-') -creplace '-astra$', ' Astra'
+        if ($live.effort) {$model+=' · '+$live.effort.Substring(0,1).ToUpperInvariant()+$live.effort.Substring(1)}
+        $parts+=[Net.WebUtility]::HtmlEncode($model)
+    }
+    if ($Item.steps -and $Item.steps[1] -gt 0) {
+        $percent=[int][math]::Floor(100*$Item.steps[0]/$Item.steps[1])
+        $filled=[int][math]::Floor($percent/10)
+        $bar=('█'*$filled)+('░'*(10-$filled))
+        $parts+="`n<code>$bar</code> <b>$percent%</b>"
+    }
+    $timer="⏱ $([math]::Floor($live.elapsed/60)) $minute $($live.elapsed%60) $seconds"
+    if ($null -ne $live.remaining) {
+        $eta=[math]::Max(1,[int][math]::Round($live.remaining/60))
+        $timer+=" · $left ~$eta $minute"
+    }
+    if (!$live.fresh) {$timer=[Net.WebUtility]::HtmlEncode(($Item.detail -split "`n")[0])}
+    $parts+=$timer
+    if ($live.note) {$parts+="`n$([Net.WebUtility]::HtmlEncode($live.note))"}
+    if ($lang -eq 0) {
+        $n=[int]$live.files
+        $word=if ($n%100 -in 11..14) {'файлов'} elseif ($n%10 -eq 1) {'файл'} elseif ($n%10 -in 2..4) {'файла'} else {'файлов'}
+        $files=if ($word -eq 'файл') {"Изменён $n файл"} else {"Изменено $n $word"}
+    } else {$files+=" $($live.files)"}
+    $parts+="`n📁 $files · <code>+$($live.added) / −$($live.removed)</code>"
+    return $parts -join "`n"
+}
+
+function Get-LiveKeyboard($Item) {
+    $rows=@()
+    if (!$Item.ended -and $script:config.allowResume) {
+        $rows+=,@(@{text="➕ $(Get-Label 'btnAdd')";callback_data='live:add';style='primary'},@{text="🛑 $(Get-Label 'btnStop')";callback_data='live:stop';style='danger'})
+    }
+    $rows+=,@(@{text="📊 $(Get-Label 'btnStats')";callback_data='live:stats'},@{text="👁 $(Get-Label 'guideResults')";callback_data='live:preview'})
+    return @{inline_keyboard=$rows}
+}
+
 function Update-ForumActivity($Item) {
     if ($Item.at -lt $script:state.forumSince) {return}
     $key = "$($script:state.forumChat)/$($Item.id)"
     if ($Item.ended -and $script:state.forumTopics[$key].turn -ne $Item.turn) {return}
     $topicRoute = Resolve-ForumRoute $Item
     if (!$topicRoute) {return}
-    $text = if ($Item.ended -eq 'done') {Get-Label 'complete'} elseif ($Item.ended) {Get-Label 'forumStopped'} else {"⏳ $($Item.detail)"}
-    $body = @{chat_id=$topicRoute.group;text=$text;disable_web_page_preview=$true}
-    $rows=@()
-    if (!$Item.ended -and $script:config.allowResume) {
-        $rows+=,@(@{text=(Get-Label 'btnAdd');callback_data='live:add';style='primary'},@{text=(Get-Label 'btnStop');callback_data='live:stop';style='danger'})
-    }
-    $rows+=,@(@{text=(Get-Label 'btnStats');callback_data='live:stats'},@{text=(Get-Label 'btnDiff');callback_data='live:changes'},@{text=(Get-Label 'guideResults');callback_data='live:preview'})
-    $body.reply_markup=@{inline_keyboard=$rows}
+    $text=Format-LiveCard $Item
+    $body = @{chat_id=$topicRoute.group;text=$text;parse_mode="HTML";disable_web_page_preview=$true}
+    $body.reply_markup=Get-LiveKeyboard $Item
     if ($topicRoute.turn -ne $Item.turn -or !$topicRoute.progress) {
         if ($Item.ended) {return}
         $sent = Invoke-TopicApi 'sendMessage' $body
@@ -252,7 +302,10 @@ function Show-ForumGuide([switch]$PrivateOnly) {
                       @{text=(Get-Label 'voiceMenu');callback_data='fr:voice'})
         }
     }
-    $rows+=,@($private)
+    if ((Get-ControlDestination) -eq $topicRoute.group) {
+        if ($PrivateOnly) {$text=Get-Label 'controlOn'}
+        $rows+=,@(@{text=(Get-Label 'homeMenu');callback_data='fr:home';style='primary'})
+    } else {$rows+=,@($private)}
     Invoke-TopicApi 'sendMessage' @{text=$text;reply_markup=@{inline_keyboard=$rows}}|Out-Null
 }
 
@@ -315,6 +368,7 @@ function Handle-ForumMessage($Message) {
     if ($Message.chat.type -eq 'private' -and $group -eq $owner) {
         if ($text -match '^/forum_off(?:@\w+)?$') {
             $script:pendingForum=$null
+            $script:state.controlGroup=''
             $script:state.forumChat=''
             Save-State
             Send-Text $owner (Get-Label 'forumOff')
@@ -347,6 +401,7 @@ function Handle-ForumMessage($Message) {
         if ($recipient -and $recipient -ne (Get-ForumBotName)) {return}
         $topicRoute=Get-CommandRoute $Message
         Assert-ForumRights
+        if ($topicRoute.general -and $command -eq 'tasks') {Send-TopicText $group (Get-Label 'taskHelp');return}
         Invoke-ForumCommand $command $Message.reply_to_message.message_id $argument $Message.message_id
         return
     }
@@ -408,6 +463,11 @@ function Handle-ForumCallback($Callback) {
         Assert-ForumRights
         $topicRoute=Get-CommandRoute $msg
         if (!$topicRoute.general -and (Handle-TaskCallback $Callback (Get-TopicBinding $topicRoute.group $topicRoute.topic))) {return}
+        if ($Callback.data -eq 'fr:home') {
+            Invoke-Api 'answerCallbackQuery' @{callback_query_id=$Callback.id}|Out-Null
+            if ((Get-ControlDestination) -eq $topicRoute.group) {Show-ControlMenu $topicRoute.group}
+            return
+        }
         if ($Callback.data -match '^fr:(active|codex|preview|voice)$') {
             $command=$Matches[1]
             try {Invoke-Api 'answerCallbackQuery' @{callback_query_id=$Callback.id}|Out-Null} catch {}

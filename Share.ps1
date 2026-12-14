@@ -40,6 +40,7 @@ function Request-ScreenShare([string]$Owner) {
             Send-Text $Owner (Get-Label 'shareCancelled')
             return
         }
+        if ($room -and (Get-ControlDestination) -ne $Owner) {return}
         $picture.Image.Save($file, [Drawing.Imaging.ImageFormat]::Png)
         Invoke-Api 'sendPhoto' @{chat_id=$Owner} $file | Out-Null
     } finally {

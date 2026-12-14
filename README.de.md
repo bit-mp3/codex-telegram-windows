@@ -6,6 +6,18 @@
 
 [Einrichtung](#einrichtung) · [Befehle](#befehle) · [Gruppenthemen](#gruppenthemen) · [Claude und Gemini](#claude-code-und-gemini-cli) · [Fehlerhilfe](#fehlerhilfe)
 
+### Beispiel einer laufenden Aufgabe
+
+> 🟢 **Mobiler Warenkorb** · GPT-6.3 Astra · High<br>
+> `████████░░` **80%** · 04:32 · ~2 Min.<br>
+> Ich prüfe die Kasse auf einem kleinen Bildschirm.<br>
+> 📁 7 Dateien geändert · `+342 / −128`
+>
+> `➕ Ergänzen` `🛑 Stoppen`<br>
+> `📊 Statistik` `👁 Vorschau`
+
+**🎛 Steuerzentrale** · Nach der Kopplung kannst du eine Gruppe wählen oder im Privatchat bleiben. Sende `/forum` in einer Gruppe mit Themen und bestätige privat. Sind nur du und der Bot in der privaten Gruppe, sende privat `/control_on`. Öffne `/menu` im allgemeinen Thema für PC-Steuerung und Meldungen. Zurück mit `/control_off` im Privatchat.
+
 > [!IMPORTANT]
 > Der Bot liest **alle unterstützten lokalen Chats deines Codex-Profils**. Titel, Auszüge, Rückfragen und freigegebene Dateien können Telegram erreichen. Nutze einen eigenen Bot und zunächst den privaten Chat. Halte den Bot-Token geheim. In einer verknüpften Gruppe sehen alle Mitglieder die neuen Meldungen.
 
@@ -91,7 +103,7 @@ Die Befehle gehören in den privaten Chat. Für die Verknüpfung einer Gruppe gi
 4. Bei neuer Aktivität legt der Bot pro Chat ein Thema an. Längere Aufgaben erhalten einen laufend aktualisierten Status. Ergebnisse, Fragen, Kontextwarnungen, Dateien und Vorschauen landen dort ohne private Kopie. Nur das verknüpfte Konto kann Aufgaben steuern. Auch Sprachentwürfe sind für alle Gruppenmitglieder sichtbar.
 5. Schreibe direkt in ein verknüpftes Codex-Thema. Für einen **neuen Chat** erstellst du ein Thema und sendest den ersten Auftrag als Text. Wähle innerhalb von 15 Minuten ein Modell. Ein Neustart des Bots verwirft die unbestätigte Eingabe. Die erste Aufgabe erhält Schreibzugriff auf einen eigenen Ordner unter `Documents\Codex\Telegram`. Weitere Nachrichten setzen den Chat mit Lesezugriff fort.
 
-Du kannst jeweils eine Gruppe verbinden. Es gibt keinen automatischen Import alter Chats. `/forum_off` im privaten Chat lässt vorhandene Themen und Nachrichten bestehen. PC-Steuerung, Windows-Hinweise, Kontolimits und globale Einstellungen bleiben privat.
+Du kannst jeweils eine Gruppe verbinden. Es gibt keinen automatischen Import alter Chats. `/forum_off` im privaten Chat lässt vorhandene Themen und Nachrichten bestehen. PC-Steuerung, Windows-Hinweise, Kontolimits und globale Einstellungen bleiben standardmäßig privat.
 
 ## Ergebnisse und Antworten
 

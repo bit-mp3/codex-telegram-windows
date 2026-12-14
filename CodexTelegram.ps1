@@ -435,7 +435,7 @@ function Send-WindowAlerts([string]$Kind, $Items) {
         $key = "$prefix$script:codexSessionId/$script:codexLogonTime/$($item.key)"
         $current[$key] = $true
         if ($script:state.notified.ContainsKey($key)) { continue }
-        Send-Text $chatId $item.text
+        Send-Text (Get-ControlDestination) $item.text
         $script:state.notified[$key] = [DateTime]::UtcNow.ToString('o')
         Save-State
     }
@@ -527,6 +527,7 @@ function Send-UsageWarnings($Samples, $ChatId) {
         if ($key -match '^context/([a-f0-9-]{36})$') {
             $topicRoute = Resolve-ForumRoute @{id=$Matches[1];title=$sample.title;at=$sample.at}
         }
+        if (!$topicRoute) {$body.chat_id=Get-ControlDestination}
         $sent = Invoke-TopicApi 'sendMessage' $body
         $script:state.lowUsage[$key] = @{reset=$sample.reset;at=$sample.at;message=(Get-RouteKey $sent.message_id)}
         Save-State

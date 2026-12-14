@@ -1,6 +1,7 @@
 ﻿$script:appSearch=@{}
 function Test-AppOwner($Chat,$Sender) {
     $id=[string]$script:config.codexChatId
+    if ($room -and $Chat.type -eq 'supergroup' -and [string]$Chat.id -eq $script:state.forumChat -and [string]$Sender.id -eq $id) {return $true}
     return ($id -and $Chat.type -eq 'private' -and [string]$Chat.id -eq $id -and [string]$Sender.id -eq $id)
 }
 function Request-AppData($Action,$Id) {

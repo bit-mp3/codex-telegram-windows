@@ -1,4 +1,22 @@
 {
+  "controlOn": {
+    "ru": "Управление ПК и общие уведомления в общей теме. /menu · /control_off",
+    "en": "PC controls and alerts are in the general topic. /menu · /control_off",
+    "es": "Controles y avisos en el tema general. /menu · /control_off",
+    "de": "PC-Steuerung und Meldungen im allgemeinen Thema. /menu · /control_off",
+    "fr": "Commandes et alertes dans le sujet général. /menu · /control_off",
+    "pt": "Controles e avisos no tópico geral. /menu · /control_off",
+    "uk": "Керування ПК та сповіщення в загальній темі. /menu · /control_off"
+  },
+  "controlOff": {
+    "ru": "Управление ПК и общие уведомления в личке. Для переноса в общую тему оставьте в закрытой группе только себя и бота. /control_on",
+    "en": "PC controls and alerts are private. To move them to the general topic, keep only yourself and the bot in a private group. /control_on",
+    "es": "Controles y avisos en privado. Para usar el tema general, deja solo al bot y a ti en un grupo privado. /control_on",
+    "de": "PC-Steuerung und Meldungen im Privatchat. Für das allgemeine Thema dürfen nur du und der Bot in der privaten Gruppe sein. /control_on",
+    "fr": "Commandes et alertes en privé. Pour le sujet général, gardez uniquement le bot et vous dans le groupe privé. /control_on",
+    "pt": "Controles e avisos em privado. Para usar o tópico geral, mantenha apenas você e o bot no grupo privado. /control_on",
+    "uk": "Керування ПК та сповіщення в приватному чаті. Для загальної теми залиште в закритій групі тільки себе й бота. /control_on"
+  },
   "freshButton": {
     "ru": "Создать новый чат",
     "en": "Create new chat",

@@ -6,6 +6,18 @@
 
 [Installation](#installation) · [Commandes](#commandes) · [Sujets de groupe](#sujets-de-groupe) · [Claude et Gemini](#claude-code-et-gemini-cli) · [Dépannage](#dépannage)
 
+### Exemple de tâche en cours
+
+> 🟢 **Panier mobile** · GPT-6.3 Astra · High<br>
+> `████████░░` **80%** · 04:32 · ~2 min<br>
+> Je vérifie le paiement sur un petit écran.<br>
+> 📁 7 fichiers modifiés · `+342 / −128`
+>
+> `➕ Ajouter` `🛑 Arrêter`<br>
+> `📊 Statistiques` `👁 Aperçu`
+
+**🎛 Tableau de bord** · Après association, choisissez un groupe ou restez en privé. Envoyez `/forum` dans un groupe avec sujets puis confirmez en privé. Si vous êtes seul avec le bot dans un groupe privé, envoyez `/control_on` en privé. Ouvrez `/menu` dans le sujet général pour gérer le PC et recevoir les alertes. Revenez avec `/control_off` en privé.
+
 > [!IMPORTANT]
 > Le bot lit **toutes les conversations locales compatibles de votre profil Codex**. Telegram peut recevoir les titres, des extraits, des questions et les fichiers autorisés. Utilisez un bot dédié et commencez en privé. Gardez le jeton du bot secret. Dans un groupe associé, tous les membres voient les nouvelles notifications.
 
@@ -91,7 +103,7 @@ Utilisez ces commandes en privé. Pour associer un groupe, envoyez aussi `/forum
 4. Dès la prochaine activité, le bot crée un sujet par conversation. Pour les tâches longues, il actualise le même message. Les résultats, questions, alertes de contexte, fichiers et aperçus arrivent dans ce sujet sans copie privée. Seul le compte associé peut piloter les tâches. Les membres voient aussi les transcriptions en attente de validation.
 5. Écrivez directement dans un sujet lié à Codex. Pour **créer une conversation**, ouvrez un nouveau sujet et envoyez une première consigne écrite. Choisissez un modèle dans les 15 minutes. Un redémarrage du bot efface les demandes non confirmées. La première tâche peut écrire dans un dossier dédié sous `Documents\Codex\Telegram`. Les messages suivants reprennent cette conversation en lecture seule.
 
-Un seul groupe peut être associé à la fois. Les anciennes conversations ne sont pas importées automatiquement. En privé, `/forum_off` conserve les sujets et leurs messages dans le groupe. Les commandes du PC, les alertes Windows, les limites du compte et les réglages généraux restent privés.
+Un seul groupe peut être associé à la fois. Les anciennes conversations ne sont pas importées automatiquement. En privé, `/forum_off` conserve les sujets et leurs messages dans le groupe. Les commandes du PC, les alertes Windows, les limites du compte et les réglages généraux restent privés par défaut.
 
 ## Résultats et réponses
 

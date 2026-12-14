@@ -4,7 +4,11 @@ $data=(New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid(
 @{codexChatId='123';chatIds=@('123');botToken='fixture'} | ConvertTo-Json | Set-Content "$data/config.json" -Encoding UTF8
 . "$Source/Bot.ps1" -DataRoot $data -LibraryOnly
 function Invoke-Api($Method,$Body){
-    if ($Method -eq 'sendMessage') { $script:last=$Body }
+    if ($Method -eq 'getMe') {return @{username='fixture_bot'}}
+    if ($Method -eq 'sendMessage') {
+        if ($Body.reply_markup.inline_keyboard -and $Body.reply_markup.inline_keyboard[0][0].url -like '*startgroup*') {$script:invite=$Body}
+        $script:last=$Body
+    }
     elseif ($Method -notin 'answerCallbackQuery','editMessageText') { throw $Method }
 }
 function Get-StatusText { 'Demo <test>' }
@@ -32,9 +36,14 @@ foreach($language in 'ru','en','es','de','fr','pt','uk'){
         if ($command -notin $commands.command) {throw "Missing $command"}
     }
     foreach($cmd in '/start','/help@fixture_bot','/status'){
+        $script:invite=$null
         $script:last=$null
         $msg.text=$cmd
         Handle-Message $msg
+        if ($cmd -eq '/start') {
+            if (!$invite.text.Contains('/forum') -or $invite.reply_markup.inline_keyboard[0][0].url -ne 'https://t.me/fixture_bot?startgroup&admin=manage_topics' -or
+                $invite.reply_markup.inline_keyboard[1][0].callback_data -ne 'menu:home') {throw 'Group invitation'}
+        } elseif ($invite) {throw 'Unexpected invitation'}
         if ($last.text.Length -gt 4096 -or $last.reply_markup.inline_keyboard[0].Count -ne 2){throw 'Guide size or buttons'}
         if ($cmd -eq '/status' -and !$last.text.Contains('&lt;test&gt;')){throw 'Status escaping'}
         foreach($item in $commands){

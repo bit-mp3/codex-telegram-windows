@@ -71,10 +71,10 @@ function Update-DirectActivity($Item) {
     $key="live/$($Item.id)/$($Item.turn)"
     $old=$script:state.lowUsage[$key]
     if (!$old -and $Item.ended) {return}
-    $detail=if (!$Item.ended) {$Item.detail} elseif ($Item.ended -eq 'done') {Get-Label 'complete'} else {Get-Label 'forumStopped'}
-    $text="$($Item.title)`n$detail"
+    $text=Format-LiveCard $Item
     if ($old.text -eq $text) {return}
-    $body=@{chat_id=$script:config.codexChatId;text=$text;disable_web_page_preview=$true}
+    $body=@{chat_id=$script:config.codexChatId;text=$text;parse_mode="HTML";disable_web_page_preview=$true}
+    if (!$Item.ended) {$body.reply_markup=Get-LiveKeyboard $Item}
     if ($old) {
         $body.message_id=$old.message
         Invoke-Api 'editMessageText' $body|Out-Null
@@ -82,7 +82,7 @@ function Update-DirectActivity($Item) {
     } else {
         $sent=Invoke-Api 'sendMessage' $body
         $script:state.lowUsage[$key]=@{text=$text;message=$sent.message_id}
-        $script:state.codexReplies[[string]$sent.message_id]=@{thread=$Item.id;title=$Item.title;at=$Item.at}
+        $script:state.codexReplies[[string]$sent.message_id]=@{thread=$Item.id;title=$Item.title;at=$Item.at;turn=$Item.turn}
     }
     if ($Item.ended) {$script:state.lowUsage.Remove($key)}
     Save-State
@@ -167,8 +167,15 @@ function Handle-TaskCallback($Callback,$Binding) {
     if (Handle-LibraryCallback $Callback $Binding) {return $true}
     $msg=$Callback.message
     $owner=$script:config.codexChatId
-    if ($Callback.data -match '^live:(stop|stats|changes|add|preview)$' -and $topicRoute) {
+    if ($Callback.data -match '^live:(stop|stats|changes|add|preview)$') {
         $action=$Matches[1]
+        $destination=$owner
+        if ($topicRoute) {$destination=$topicRoute.group}
+        else {
+            $ref=$script:state.codexReplies[[string]$msg.message_id]
+            $old=$script:state.lowUsage["live/$($ref.thread)/$($ref.turn)"]
+            $Binding=@{thread=$ref.thread;turn=$ref.turn;progress=$old.message}
+        }
         $valid=$Binding.thread -and $Binding.progress -eq $msg.message_id
         $ack=@{callback_query_id=$Callback.id}
         if (!$valid) {$ack.text=Get-Label 'expired'}
@@ -179,7 +186,7 @@ function Handle-TaskCallback($Callback,$Binding) {
             Show-TaskChoices $Binding.thread '/stop ?' @(@{label='/stop';action='stop';req=$req})
         } elseif ($action -eq 'add') {Send-TopicText $owner (Get-Label 'addTip')}
         elseif ($action -eq 'preview') {
-            Send-CodexGallery @{key="$($Binding.thread)/$($Binding.turn)";thread=$Binding.thread;title='Codex';at=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()} $topicRoute.group -Slideshow
+            Send-CodexGallery @{key="$($Binding.thread)/$($Binding.turn)";thread=$Binding.thread;title='Codex';at=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()} $destination -Slideshow
         }
         else {Show-LibraryPage $Binding.thread $action '' 0}
         return $true

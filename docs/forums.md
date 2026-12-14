@@ -10,7 +10,11 @@
 4. Start a task. New activity creates a topic per conversation. Long tasks have an editable progress message. Short tasks may only produce a result. Topics survive restarts. No historical import.
 5. In private, `/forum` shows status and `/forum_off` restores private delivery. Existing topics and their contents remain.
 
-**Everyone in the group can read new notifications from all connected chats**, including titles, progress, questions, results, previews, files and voice drafts when enabled. Only the paired owner can reply to a Codex result with text, voice, attachments or `/preview`, select an answer or start a fresh chat from a context warning. Existing feature switches apply. Computer controls, account limits, Windows alerts and global settings stay private. Failed topic delivery is retried without a private copy.
+**Everyone in the group can read new notifications from all connected chats**, including titles, progress, questions, results, previews, files and voice drafts when enabled. Only the paired owner can reply to a Codex result with text, voice, attachments or `/preview`, select an answer or start a fresh chat from a context warning. Existing feature switches apply. Computer controls, account limits, Windows alerts and global settings stay private by default. Failed topic delivery is retried without a private copy.
+
+### Control room
+
+After connecting a private group with only the owner and bot, send `/control_on` **privately**. Open `/menu` in the general topic. You can rename this topic in Telegram. The bot checks membership and admin rights before routing controls and global alerts. If verification fails, account and PC alerts return to private delivery. Conversation topics still receive results. Previous posts remain visible, so keep the group private. Send `/control_off` privately to disable this mode without disconnecting topics.
 
 ### Writing in a topic
 
@@ -24,7 +28,7 @@ The paired owner can send plain text directly in a linked Codex topic. In a new 
 4. Запустите задачу. Бот создаст тему при первом новом событии чата. В долгих задачах прогресс обновляется в одном сообщении. Для короткой задачи может сразу прийти результат. История не переносится.
 5. В личке `/forum` показывает состояние, `/forum_off` возвращает уведомления в личку. Старые темы и сообщения остаются в группе.
 
-**Все участники увидят новые уведомления всех подключённых чатов**, включая вопросы, результаты, файлы, превью и расшифровки голоса. Только владелец может отвечать на результат Codex текстом, голосом, вложениями или командой `/preview`, нажимать кнопки вопросов и продолжать работу из предупреждения об остатке контекста. Действуют настройки бота. Управление ПК, общие лимиты, оповещения Windows и настройки остаются в личке. При сбое бот повторяет отправку в тему без копии в личке.
+**Все участники увидят новые уведомления всех подключённых чатов**, включая вопросы, результаты, файлы, превью и расшифровки голоса. Только владелец может отвечать на результат Codex текстом, голосом, вложениями или командой `/preview`, нажимать кнопки вопросов и продолжать работу из предупреждения об остатке контекста. Действуют настройки бота. Управление ПК, общие лимиты, оповещения Windows и настройки по умолчанию остаются в личке. При сбое бот повторяет отправку в тему без копии в личке.
 
 ### Как писать в тему
 

@@ -4,7 +4,11 @@
 
 ## English
 
-Use `/tasks` in a Codex topic or reply to a bot result in private. A private command can also take a chat UUID after its name. Keep group membership restricted. Members see results, voice drafts, search excerpts and requested files. PC controls stay private. Commands require the paired account. Enable continuation before running tasks.
+Use `/tasks` in a Codex topic or reply to a bot result in private. A private command can also take a chat UUID after its name. Keep group membership restricted. Members see results, voice drafts, search excerpts and requested files. PC controls stay private by default. Commands require the paired account. Enable continuation before running tasks.
+
+### Live card
+
+The card shows the model and reasoning effort when logged. The bar counts completed steps, not elapsed time. The ETA uses step timing or recent task history. File totals count recorded edits during this turn. Shell commands and external editors may be missing. See [Control room](forums.md#control-room) for group controls.
 
 ### Run and monitor
 
@@ -28,6 +32,8 @@ Install and sign in to [Claude Code](https://code.claude.com/docs/en/cli-referen
 Optional SOCKS fallback is disabled by default. Stop the bot. In `%LOCALAPPDATA%\CodexTelegramWindows\config.json` add the numeric property `"telegramSocksPort": 10808` inside the existing object, using your trusted local SOCKS5 port. Preserve other values and restart. The bot tries the alternate route on connection failures, prefers it for five minutes and keeps TLS checks. A timed-out write is not replayed immediately. Set the port to 0 to disable it.
 
 ## Русский
+
+В карточке видны модель и уровень рассуждения, если они записаны в журнале. Процент показывает долю выполненных шагов. Прогноз времени зависит от темпа или истории задач. Счётчик учитывает правки за текущий запрос, записанные Codex. Изменения через терминал и внешние редакторы могут не попасть в статистику.
 
 Отправьте `/tasks` в теме Codex или ответьте командой на результат в личке. В личке после команды можно указать ID из `/codex`. Для запуска заданий включите продолжение чатов. Все участники группы видят запрошенные файлы и фрагменты истории. Управляет ботом только владелец.
 

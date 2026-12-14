@@ -130,6 +130,32 @@ def duration(seconds):
     return f"{minutes // 60} {label('hour')} {minutes % 60} {label('min')}"
 
 
+def record_live_edit(current, event, item):
+    if event.get("type") == "patch_apply_end" and event.get("success"):
+        source, item = "patch", event
+    elif event.get("type") == "item_completed" and item.get("type") == "FileChange" and item.get("status") == "completed":
+        source = "item"
+    else:
+        return
+    changes = item.get("changes")
+    if not isinstance(changes, dict) or not changes:
+        return
+    # Some releases emit both representations of the same patch.
+    if current.setdefault("edit_source", source) != source:
+        return
+    for path, change in changes.items():
+        if not isinstance(change, dict):
+            continue
+        key = hashlib.sha256(os.path.normcase(path).encode()).hexdigest()
+        counts = current.setdefault("edits", {}).setdefault(key, [0, 0])
+        if change.get("type") in ("add", "delete"):
+            counts[int(change["type"] == "delete")] += len((change.get("content") or "").splitlines())
+        else:
+            for line in (change.get("unified_diff") or "").splitlines():
+                if line.startswith(("+", "-")) and not line.startswith(("+++ ", "--- ")):
+                    counts[int(line[0] == "-")] += 1
+
+
 def update_activity(state, row, plain=False):
     event = row["payload"]
     kind = event.get("type")
@@ -153,6 +179,8 @@ def update_activity(state, row, plain=False):
         state["ended"] = "done" if kind == "task_complete" else "aborted"
         return
     item = event.get("item") or {}
+    if plain:
+        record_live_edit(current, event, item)
     if kind == "item_completed" and item.get("type") == "AgentMessage" and (item.get("phase") == "commentary" or (plain and item.get("phase") == "final_answer")):
         note = " ".join(part.get("text", "") for part in item.get("content", []) if part.get("type") == "Text")
         if plain:
@@ -306,6 +334,24 @@ def track_usage(latest, event, thread, at):
             latest[f"account/{minutes}"] = {"at": at, "minutes": minutes, "left": 100 - pct, "reset": reset}
 
 
+def live_fields(current, history, steps, now, fresh):
+    elapsed = max(0, int(now - current["start"]))
+    remaining = None
+    if steps:
+        done, total = steps
+        if 0 < done < total and elapsed >= 30:
+            remaining = elapsed * (total - done) / done
+    elif fresh:
+        samples = [v - elapsed for v in history[-30:] if elapsed < v < 14400]
+        if len(samples) >= 5:
+            remaining = statistics.median(samples)
+    edits = current.get("edits", {})
+    return dict(model=current.get("model"), effort=current.get("effort"), elapsed=elapsed,
+                remaining=round(remaining) if remaining is not None else None,
+                note=current.get("note", ""), fresh=fresh, files=len(edits),
+                added=sum(v[0] for v in edits.values()), removed=sum(v[1] for v in edits.values()))
+
+
 def forum_activity(state, since, now):
     current = state.get("current")
     if not current or not current["id"] or not current["start"]:
@@ -319,7 +365,10 @@ def forum_activity(state, since, now):
         if not status:
             return None
         detail = status[1]
+    fresh = not state["ended"] and now - current["last"] <= 600
+    steps = current.get("steps") if fresh else None
     return {**state["thread"], "turn": current["id"], "started": current["start"],
+            "steps": steps, "live": live_fields(current, state.get("history", []), steps, now, fresh),
             "at": current["last"], "detail": detail, "ended": state["ended"]}
 
 
@@ -831,6 +880,15 @@ def read_completions(path, names, since, usage=None, questions_only=False, activ
     events = []
     questions = {}
     for row in records(path):
+        if activity is not None and row.get("type") == "turn_context":
+            context = row["payload"]
+            current = activity.get("current")
+            if current and context.get("turn_id") == current["id"]:
+                for field in ("model", "effort"):
+                    value = context.get(field)
+                    if isinstance(value, str) and re.fullmatch(r"[a-zA-Z0-9._-]{1,80}", value):
+                        current[field] = value
+            continue
         if row.get("type") == "response_item":
             item = row["payload"]
             if item.get("name") in ("request_user_input_async", "request_user_input", "request_permissions"):

@@ -44,7 +44,29 @@ function Get-BotCommands {
     }
 }
 
+function Show-GroupInvite($Owner) {
+    if ($script:state.forumChat -or [string]$Owner -ne [string]$script:config.codexChatId) {return}
+    $copy=@{
+        ru='Хочешь отдельную тему для каждого чата Codex? Создай закрытую группу в Telegram. Все участники увидят результаты и файлы.|Добавить в группу|Остаться в личке'
+        en='Want a topic for each Codex chat? Create a private group. Members will see results and files.|Add to group|Keep private chat'
+        de='Ein Thema pro Codex-Chat? Erstelle eine private Gruppe. Alle Mitglieder sehen Ergebnisse und Dateien.|Zur Gruppe hinzufügen|Im Privatchat bleiben'
+        es='¿Un tema por chat de Codex? Crea un grupo privado. Todos verán los resultados y archivos.|Añadir al grupo|Seguir en privado'
+        fr='Un sujet par chat Codex ? Crée un groupe privé. Tous verront les résultats et fichiers.|Ajouter au groupe|Rester en privé'
+        pt='Um tópico por conversa do Codex? Crie um grupo privado. Todos verão resultados e arquivos.|Adicionar ao grupo|Ficar no privado'
+        uk='Окрема тема для кожного чату Codex? Створи приватну групу. Усі учасники бачитимуть результати й файли.|Додати до групи|Залишитися в особистому чаті'
+    }
+    $parts=$copy[$script:uiLanguage].Split('|')
+    $rows=@()
+    try {
+        $name=Get-ForumBotName
+        $rows+=,@(@{text=$parts[1];url="https://t.me/$($name)?startgroup&admin=manage_topics";style='primary'})
+    } catch {Write-Log 'Group link unavailable'}
+    $rows+=,@(@{text=$parts[2];callback_data='menu:home'})
+    Invoke-Api 'sendMessage' @{chat_id=$Owner;text="$($parts[0])`n`n$(Get-Label 'forumHelp')";reply_markup=@{inline_keyboard=$rows}}|Out-Null
+}
+
 function Show-BotGuide($Owner, $Mode) {
+    if ($Mode -eq 'start') {Show-GroupInvite $Owner}
     $lines = @('<b>Codex · Telegram</b>')
     if ($Mode -eq 'status') { $lines += [Net.WebUtility]::HtmlEncode((Get-StatusText)) }
     else { $lines += Get-Label 'guideIntro' }

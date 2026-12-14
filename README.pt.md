@@ -6,6 +6,18 @@
 
 [Instalação](#instalação) · [Comandos](#comandos) · [Tópicos](#tópicos-do-telegram) · [Claude e Gemini](#claude-code-e-gemini-cli) · [Ajuda](#solução-de-problemas) · [Versões](https://github.com/bit-mp3/codex-telegram-windows/releases)
 
+### Exemplo de tarefa em andamento
+
+> 🟢 **Carrinho móvel** · GPT-6.3 Astra · High<br>
+> `████████░░` **80%** · 04:32 · ~2 min<br>
+> Estou testando o pagamento em uma tela pequena.<br>
+> 📁 7 arquivos alterados · `+342 / −128`
+>
+> `➕ Adicionar` `🛑 Parar`<br>
+> `📊 Estatísticas` `👁 Prévia`
+
+**🎛 Painel de controle** · Após vincular o bot, escolha um grupo ou continue no privado. Envie `/forum` no grupo com tópicos e confirme no privado. Se só você e o bot estiverem no grupo privado, envie `/control_on` no privado. Abra `/menu` no tópico geral para controlar o PC e receber avisos. Volte com `/control_off` no privado.
+
 > [!IMPORTANT]
 > Use um bot exclusivo e comece em uma conversa privada. O bot consulta **todas as conversas locais compatíveis do seu perfil do Codex**. Títulos, trechos de respostas, perguntas e informações sobre o andamento das tarefas podem chegar ao Telegram. Se você trabalha com dados confidenciais, confira o que pode compartilhar e mantenha desativado o envio automático de arquivos. Nunca cole o token em conversas, comandos ou relatos de problemas no GitHub.
 
@@ -83,7 +95,7 @@ Deixe a janela aberta e mantenha a sessão do Windows conectada. Envie `/status`
 
 ## Tópicos do Telegram
 
-**Todos os membros poderão ler as notificações de todas as conversas conectadas**, inclusive perguntas, arquivos, prévias e transcrições. Só a conta vinculada pode enviar tarefas e usar os botões. Os controles do computador, as configurações gerais, os limites da conta e os alertas do Windows continuam no privado.
+**Todos os membros poderão ler as notificações de todas as conversas conectadas**, inclusive perguntas, arquivos, prévias e transcrições. Só a conta vinculada pode enviar tarefas e usar os botões. Os controles do computador, as configurações gerais, os limites da conta e os alertas do Windows continuam no privado por padrão.
 
 1. Crie um supergrupo privado e ative os tópicos. Se o bot não aceitar convites, habilite essa opção com `/setjoingroups` no BotFather.
 2. Você e o bot precisam ser administradores. Dê ao bot permissão para gerenciar tópicos e publicar mensagens e arquivos.
