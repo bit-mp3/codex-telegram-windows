@@ -1762,5 +1762,194 @@
     "fr": "Discussion créée · {0}. Écris dans ce sujet.",
     "pt": "Chat criado · {0}. Escreva neste tópico.",
     "uk": "Чат створено · {0}. Пиши прямо в цю тему."
+  },
+  "forumPrivate": {
+    "ru": "Открыть личный чат",
+    "en": "Open private chat",
+    "es": "Abrir chat privado",
+    "de": "Privatchat öffnen",
+    "fr": "Ouvrir en privé",
+    "pt": "Abrir conversa privada",
+    "uk": "Відкрити приватний чат"
+  },
+  "forumPrivateOnly": {
+    "ru": "Управление ПК и общие настройки доступны в личном чате с ботом. Отправь команду там.",
+    "en": "Use the private chat for PC controls and settings. Send this command there.",
+    "es": "Envía este comando en privado para controlar el PC o cambiar ajustes.",
+    "de": "Sende diesen Befehl für PC und Einstellungen im Privatchat.",
+    "fr": "Envoie cette commande en privé pour gérer le PC ou les réglages.",
+    "pt": "Envie este comando em privado para controlar o PC ou mudar ajustes.",
+    "uk": "Надішли цю команду боту приватно для керування ПК або налаштувань."
+  },
+  "topicLinked": {
+    "ru": "Тема подключена",
+    "en": "Topic connected",
+    "es": "Tema conectado",
+    "de": "Thema verbunden",
+    "fr": "Sujet connecté",
+    "pt": "Tópico conectado",
+    "uk": "Тему підключено"
+  },
+  "topicNew": {
+    "ru": "Отправь первое задание текстом",
+    "en": "Send the first task as text",
+    "es": "Envía la primera tarea por escrito",
+    "de": "Erste Aufgabe als Text senden",
+    "fr": "Envoie la première tâche par écrit",
+    "pt": "Envie a primeira tarefa por escrito",
+    "uk": "Надішли перше завдання текстом"
+  },
+  "forumTips": {
+    "ru": "Пиши задание в тему Codex. В новой теме выбери модель после первого сообщения.",
+    "en": "Send tasks in Codex topics. In a new topic, choose a model after your first message.",
+    "es": "Escribe en el tema de Codex. En un tema nuevo elige modelo tras el primer mensaje.",
+    "de": "Schreibe im Codex-Thema. Wähle im neuen Thema nach der ersten Nachricht ein Modell.",
+    "fr": "Écris dans le sujet Codex. Dans un nouveau sujet, choisis le modèle après le premier message.",
+    "pt": "Escreva no tópico do Codex. Escolha um modelo após a primeira mensagem em um novo tópico.",
+    "uk": "Пиши в тему Codex. У новій темі вибери модель після першого повідомлення."
+  },
+  "taskMenu": {
+    "ru": "Задачи, модели, очередь и файлы",
+    "en": "Tasks, models, queue and files",
+    "es": "Tareas, modelos, cola y archivos",
+    "de": "Aufgaben, Modelle, Warteschlange und Dateien",
+    "fr": "Tâches, modèles, file et fichiers",
+    "pt": "Tarefas, modelos, fila e arquivos",
+    "uk": "Завдання, моделі, черга й файли"
+  },
+  "btnAdd": {
+    "ru": "Дополнить",
+    "en": "Add input",
+    "es": "Añadir",
+    "de": "Ergänzen",
+    "fr": "Compléter",
+    "pt": "Adicionar",
+    "uk": "Доповнити"
+  },
+  "btnStop": {
+    "ru": "Остановить",
+    "en": "Stop",
+    "es": "Detener",
+    "de": "Stoppen",
+    "fr": "Arrêter",
+    "pt": "Parar",
+    "uk": "Зупинити"
+  },
+  "btnStats": {
+    "ru": "Статистика",
+    "en": "Stats",
+    "es": "Estadísticas",
+    "de": "Statistik",
+    "fr": "Statistiques",
+    "pt": "Estatísticas",
+    "uk": "Статистика"
+  },
+  "btnDiff": {
+    "ru": "Правки",
+    "en": "Changes",
+    "es": "Cambios",
+    "de": "Änderungen",
+    "fr": "Modifications",
+    "pt": "Alterações",
+    "uk": "Зміни"
+  },
+  "taskQueue": {
+    "ru": "Очередь · время ПК",
+    "en": "Queue · PC time",
+    "es": "Cola · hora del PC",
+    "de": "Warteschlange · PC-Zeit",
+    "fr": "File · heure du PC",
+    "pt": "Fila · hora do PC",
+    "uk": "Черга · час ПК"
+  },
+  "afterShot": {
+    "ru": "После",
+    "en": "After",
+    "es": "Después",
+    "de": "Nachher",
+    "fr": "Après",
+    "pt": "Depois",
+    "uk": "Після"
+  },
+  "beforeShot": {
+    "ru": "До",
+    "en": "Before",
+    "es": "Antes",
+    "de": "Vorher",
+    "fr": "Avant",
+    "pt": "Antes",
+    "uk": "До"
+  },
+  "needTwo": {
+    "ru": "Нужны превью двух завершённых заданий.",
+    "en": "Two completed tasks with previews are required.",
+    "es": "Se necesitan dos tareas con vista previa.",
+    "de": "Zwei Aufgaben mit Vorschau erforderlich.",
+    "fr": "Deux tâches avec aperçu sont nécessaires.",
+    "pt": "São necessárias duas tarefas com prévia.",
+    "uk": "Потрібні два завершені завдання з прев’ю."
+  },
+  "stopLimit": {
+    "ru": "Не удалось остановить. Доступны только активные процессы, запущенные этим ботом.",
+    "en": "Only a running task launched by this bot can be stopped.",
+    "es": "Solo se pueden detener tareas activas iniciadas por este bot.",
+    "de": "Nur aktive Aufgaben dieses Bots können gestoppt werden.",
+    "fr": "Seules les tâches lancées par ce bot peuvent être arrêtées.",
+    "pt": "Só é possível parar tarefas ativas iniciadas pelo bot.",
+    "uk": "Можна зупинити лише активні завдання цього бота."
+  },
+  "addedQueue": {
+    "ru": "Добавлено в очередь Codex",
+    "en": "Queued in Codex",
+    "es": "En cola en Codex",
+    "de": "In Codex eingereiht",
+    "fr": "En attente dans Codex",
+    "pt": "Na fila do Codex",
+    "uk": "У черзі Codex"
+  },
+  "topicSyncError": {
+    "ru": "Проверь архив чата и состояние темы. Синхронизация не завершена.",
+    "en": "Check the archive and topic. Sync incomplete.",
+    "es": "Sincronización incompleta. Revisa archivo y tema.",
+    "de": "Archiv und Thema prüfen. Abgleich unvollständig.",
+    "fr": "Vérifie les archives et le sujet. Synchronisation incomplète.",
+    "pt": "Confira o arquivo e o tópico. Sincronização incompleta.",
+    "uk": "Перевір архів і тему. Синхронізація не завершена."
+  },
+  "taskModel": {
+    "ru": "Модель для следующих запусков из бота",
+    "en": "Model for future bot runs",
+    "es": "Modelo para próximas tareas",
+    "de": "Modell für weitere Bot-Aufträge",
+    "fr": "Modèle des prochaines tâches",
+    "pt": "Modelo das próximas tarefas",
+    "uk": "Модель для наступних запусків бота"
+  },
+  "taskHelp": {
+    "ru": "В теме или ответом на итог Codex\n\n/model · /stop · /add … · /repeat\n/queue … · /later 30m … · /dequeue 1\n/history · /search … · /stats · /changes\n/files · /file · /compare\n/archive · /unarchive\n\n/claude … · /gemini …\n/live_on · /live_off",
+    "en": "In a topic or as a reply to a Codex result\n\n/model · /stop · /add … · /repeat\n/queue … · /later 30m … · /dequeue 1\n/history · /search … · /stats · /changes\n/files · /file · /compare\n/archive · /unarchive\n\n/claude … · /gemini …\n/live_on · /live_off",
+    "es": "En un tema o respondiendo al resultado\n\n/model · /stop · /add … · /repeat\n/queue … · /later 30m … · /dequeue 1\n/history · /search … · /stats · /changes\n/files · /file · /compare\n/archive · /unarchive\n\n/claude … · /gemini …\n/live_on · /live_off",
+    "de": "Im Thema oder als Antwort auf ein Ergebnis\n\n/model · /stop · /add … · /repeat\n/queue … · /later 30m … · /dequeue 1\n/history · /search … · /stats · /changes\n/files · /file · /compare\n/archive · /unarchive\n\n/claude … · /gemini …\n/live_on · /live_off",
+    "fr": "Dans le sujet ou en réponse au résultat\n\n/model · /stop · /add … · /repeat\n/queue … · /later 30m … · /dequeue 1\n/history · /search … · /stats · /changes\n/files · /file · /compare\n/archive · /unarchive\n\n/claude … · /gemini …\n/live_on · /live_off",
+    "pt": "No tópico ou em resposta ao resultado\n\n/model · /stop · /add … · /repeat\n/queue … · /later 30m … · /dequeue 1\n/history · /search … · /stats · /changes\n/files · /file · /compare\n/archive · /unarchive\n\n/claude … · /gemini …\n/live_on · /live_off",
+    "uk": "У темі або у відповідь на результат\n\n/model · /stop · /add … · /repeat\n/queue … · /later 30m … · /dequeue 1\n/history · /search … · /stats · /changes\n/files · /file · /compare\n/archive · /unarchive\n\n/claude … · /gemini …\n/live_on · /live_off"
+  },
+  "addTip": {
+    "ru": "Дополнение для Codex\n/add …",
+    "en": "Extra instructions for Codex\n/add …",
+    "es": "Más instrucciones para Codex\n/add …",
+    "de": "Ergänzung für Codex\n/add …",
+    "fr": "Instructions pour Codex\n/add …",
+    "pt": "Instruções adicionais para Codex\n/add …",
+    "uk": "Доповнення для Codex\n/add …"
+  },
+  "scheduleHelp": {
+    "ru": "Время на ПК\n/later 30m …\n/later 2027-12-01 10:00 …\n/queue …\n/dequeue 1",
+    "en": "Local PC time\n/later 30m …\n/later 2027-12-01 10:00 …\n/queue …\n/dequeue 1",
+    "es": "Hora del PC\n/later 30m …\n/later 2027-12-01 10:00 …\n/queue …\n/dequeue 1",
+    "de": "PC-Zeit\n/later 30m …\n/later 2027-12-01 10:00 …\n/queue …\n/dequeue 1",
+    "fr": "Heure du PC\n/later 30m …\n/later 2027-12-01 10:00 …\n/queue …\n/dequeue 1",
+    "pt": "Hora do PC\n/later 30m …\n/later 2027-12-01 10:00 …\n/queue …\n/dequeue 1",
+    "uk": "Час ПК\n/later 30m …\n/later 2027-12-01 10:00 …\n/queue …\n/dequeue 1"
   }
 }

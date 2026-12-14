@@ -1,5 +1,7 @@
 """Local Codex operations. Run in the owner's Windows session, never as SYSTEM."""
 
+import task_control
+import task_queue
 import base64
 import hashlib
 import html
@@ -139,6 +141,8 @@ def update_activity(state, row, plain=False):
         return
     if not current or state["ended"] or event.get("turn_id") not in (None, current["id"]):
         return
+    if plain and kind == "agent_message" and event.get("phase") in ("commentary", "final_answer"):
+        current["note"] = brief_result(event.get("message") or "")[:550]
     if kind == "thread_settings_applied":
         return
     at = timestamp(row.get("timestamp"))
@@ -149,10 +153,10 @@ def update_activity(state, row, plain=False):
         state["ended"] = "done" if kind == "task_complete" else "aborted"
         return
     item = event.get("item") or {}
-    if kind == "item_completed" and item.get("type") == "AgentMessage" and item.get("phase") == "commentary":
+    if kind == "item_completed" and item.get("type") == "AgentMessage" and (item.get("phase") == "commentary" or (plain and item.get("phase") == "final_answer")):
         note = " ".join(part.get("text", "") for part in item.get("content", []) if part.get("type") == "Text")
         if plain:
-            current["note"] = " ".join(brief_result(note).split())[:260]
+            current["note"] = " ".join(brief_result(note).split())[:550]
         else:
             content = result_content(note)
             current["note"] = content.get("brief_html") or html.escape(" ".join(content["brief"].split())[:260])
@@ -336,7 +340,7 @@ def scan(since, dialogs=False, forum=False):
             stat = path.stat()
             # Windows can leave the modification timestamp unchanged while
             # the rollout's writer handle remains open.
-            fingerprint = [10, LANGUAGE, stat.st_size, stat.st_mtime_ns]
+            fingerprint = [11, LANGUAGE, stat.st_size, stat.st_mtime_ns]
             cached = cached_files.get(str(path))
             if cached and cached["fingerprint"] == fingerprint and (not forum or "activity" in cached):
                 state = cached.get("activity")
@@ -354,6 +358,8 @@ def scan(since, dialogs=False, forum=False):
             updated_files[str(path)]["activity"] = state
             if forum:
                 entry = forum_activity(state, since, now)
+                if entry and not entry["ended"] and task_control.was_stopped(entry["id"], entry["turn"], JOBS):
+                    entry.update(ended="aborted", detail="")
                 if entry and entry["at"] > activity.get(entry["id"], {}).get("at", 0):
                     activity[entry["id"]] = entry
         for key, sample in usage.items():
@@ -383,6 +389,8 @@ def scan(since, dialogs=False, forum=False):
     if (JOBS.parent / "assistant-events").is_dir():
         from assistant_events import collect_events
         result["events"].extend(collect_events(JOBS.parent, since, result_content))
+    from providers import provider_events
+    result["events"].extend(provider_events(JOBS, since, result_content))
     return result
 
 
@@ -1213,6 +1221,10 @@ def resume(request):
             not event.get("turn_id") or event["turn_id"] == active or active == "unknown"
         ):
             active = None
+    if active and task_control.was_stopped(thread_id, active, JOBS):
+        active = None
+    if active and request.get("scheduled"):
+        return {"error": label("wait")}
     cwd = Path(context.get("cwd") or info["cwd"])
     if not cwd.is_dir():
         return {"error": label("noFolder")}
@@ -1229,6 +1241,7 @@ def resume(request):
         "-c", "sandbox_workspace_write.network_access=false",
         "resume", "--skip-git-repo-check", thread_id, "-",
     ]
+    args = task_control.apply_model(args, thread_id, JOBS)
     title = summary(info, titles())["title"]
     JOBS.mkdir(parents=True, exist_ok=True)
     job = JOBS / ("fresh-" + message_id if fresh else message_id)
@@ -1255,7 +1268,7 @@ def deliver(data):
         return deliver_fresh(data)
     args = data["args"]
     prompt = data["prompt"]
-    run = subprocess.run(
+    run = task_control.run_tracked(data["thread"], JOBS,
         args, input=prompt.encode("utf-8"), stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW,
     )
@@ -1322,6 +1335,7 @@ def run_topic_job(job):
         pending.replace(job / (name + ".json"))
 
     thread = None
+    tracking = None
     failed = True
     try:
         data = json.load(sys.stdin.buffer)
@@ -1338,8 +1352,13 @@ def run_topic_job(job):
                     continue
                 if event.get("type") == "thread.started" and UUID.fullmatch(event.get("thread_id", "")):
                     thread = event["thread_id"]
+                    tracking = task_control.track_process(run, thread, JOBS)
                     save("status", {"thread": thread})
             failed = run.wait() != 0
+            if tracking:
+                tracking.done.wait(1)
+                if tracking.stopped:
+                    failed = False
     finally:
         if not thread:
             save("status", {"error": label("workerError")})
@@ -1370,6 +1389,7 @@ def run_job(job):
         pending = job / "failure.tmp"
         pending.write_text(json.dumps(event), encoding="utf-8")
         pending.replace(job / "failure.json")
+    (job / "finished").touch()
 
 
 def app_command(request):
@@ -1434,7 +1454,20 @@ def main():
         request = json.load(sys.stdin.buffer)
         if request.get("language") in LABELS["language"]:
             LANGUAGE = request["language"]
+        import providers
+        import library_tools
+        bridge = sys.modules[__name__]
+        if request.get("op") == "scan" and request.get("runQueue") is True:
+            try:
+                task_queue.tick(bridge)
+            except (OSError, ValueError, sqlite3.Error, subprocess.TimeoutExpired):
+                pass
         handlers = {
+            "control": lambda: task_control.handle_control(request, bridge),
+            "schedule": lambda: task_queue.command(request, bridge),
+            "compare": lambda: task_queue.comparison(request["thread"], bridge),
+            "provider": lambda: providers.handle_provider(request, JOBS, brief_result),
+            "library": lambda: library_tools.handle_library(request, bridge),
             "apps": lambda: app_command(request),
             "answer": lambda: answer_question(request),
             "upload": lambda: upload(request),

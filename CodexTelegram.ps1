@@ -14,11 +14,11 @@
         reply_markup=@{inline_keyboard=, $buttons}
     }
     if ($MessageId) {
-        $body.reply_markup.inline_keyboard+=,@(Get-HomeKey)
+        if (!$topicRoute) {$body.reply_markup.inline_keyboard+=,@(Get-HomeKey)}
         $body.message_id = $MessageId
         Invoke-Api 'editMessageText' $body | Out-Null
     } else {
-        Invoke-Api 'sendMessage' $body | Out-Null
+        Invoke-TopicApi 'sendMessage' $body | Out-Null
     }
 }
 
@@ -549,7 +549,7 @@ function Send-CodexNotifications {
         Save-State
     }
     $since = [Math]::Max([double]$script:state.codexSince, $now - 604800)
-    $result = Invoke-CodexBridge @{ op = 'scan'; forum = [bool]$script:state.forumChat; since = $since; dialogs = [bool]$script:config.allowAlerts }
+    $result = Invoke-CodexBridge @{ op = 'scan'; runQueue = [bool]$script:config.allowResume; forum = [bool]($script:state.forumChat -or $script:state.liveSince); since = $since; dialogs = [bool]$script:config.allowAlerts }
     if ($result.error -or -not $result.PSObject.Properties['events']) { throw 'Could not read Codex events.' }
     Sync-TopicStarts
     if ($result.usage) {
@@ -559,6 +559,11 @@ function Send-CodexNotifications {
         try { Send-DialogAlerts $result.dialogs } catch { Write-Log 'Dialog notification failed.' }
     }
     $retryDocuments = $false
+    if (!$script:state.forumChat -and $script:state.liveSince) {
+        foreach ($item in $result.activity) {
+            try {Update-DirectActivity $item} catch {Write-Log 'Private progress failed.'}
+        }
+    }
     if ($script:state.forumChat) {
         foreach ($item in $result.activity) {
             try { Update-ForumActivity $item } catch { Write-Log 'Topic progress failed.' }

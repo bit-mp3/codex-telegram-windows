@@ -137,9 +137,25 @@ Choisissez `0` pour tout désactiver, `1` pour sélectionner des numéros sépar
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\ConfigureApps.ps1 -Language fr
 ```
 
+## Tâches dans Telegram
+
+`/tasks` · Dans un sujet Codex ou en réponse privée à un résultat. Activez la poursuite des conversations.
+
+- `/model` · Modèle et effort de raisonnement pour les prochaines tâches CLI.
+- `/add …` · `/repeat` · `/stop` · Ajouter à la file, répéter ou arrêter une tâche lancée par le bot.
+- `/queue …` · `/later 30m …` · `/dequeue 1` · File séquentielle, délai de 30 minutes, annulation par numéro. Séparateur sur sa propre ligne `---`.
+- `/history` · `/search …` · Historique et recherche. En privé, recherche dans tous les chats Codex locaux.
+- `/stats` · `/changes` · `/compare` · Durée, jetons, limites, modifications et premières images des deux dernières tâches avec aperçu.
+- `/files` · `/file ID` · Parcourir et télécharger les fichiers autorisés de `outputs`.
+- `/archive` · `/unarchive` · Archiver et restaurer. La fermeture du sujet par le propriétaire archive le chat inactif.
+
+[CLI · SOCKS5 · shared-projects.json](docs/tasks.md)
+
 ## Claude Code et Gemini CLI
 
-Ces intégrations envoient **uniquement un résumé en fin de tâche**. Les réponses, le choix du modèle et le transfert de pièces jointes concernent Codex. Les applications de bureau ne sont pas connectées automatiquement.
+**`/claude …` · `/gemini …`** · Installez la CLI et connectez-vous sur le PC. Ajoutez votre texte à la commande dans un nouveau sujet ou en privé. Continuez dans le sujet ou répondez au résultat. Les hooks envoient uniquement des résumés.
+
+`/claude status` · `/claude stop` · `/gemini status` · `/gemini stop`
 
 1. Utilisez le même compte Windows que le bot. Ouvrez les [exemples JSON](docs/forums.md#claude-code-gemini-cli-and-custom-apps).
 2. Ajoutez l’entrée correspondante sous `hooks`. Claude Code utilise `Stop` dans `~/.claude/settings.json` et Gemini CLI utilise `AfterAgent` dans `~/.gemini/settings.json`. Remplacez `C:/Bot` par votre dossier. Conservez les réglages existants.

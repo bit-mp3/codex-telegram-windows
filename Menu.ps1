@@ -20,11 +20,16 @@ function Show-ControlMenu($Owner, $View='home', $MessageId=$null) {
             $rows+=,@((New-MenuKey (Get-Label 'navHelp') 'help' ''))
         }
         'chats' {
+            $rows+=,@(New-MenuKey (Get-Label 'taskMenu') 'tasks' 'success')
             $title=Get-Label 'guideChats'
             $detail=Get-Label 'guideIntro'
             $rows+=,@((New-MenuKey (Get-Label 'guideActive') 'active' 'success'))
             $rows+=,@((New-MenuKey (Get-Label 'navRecent') 'recent'))
             $rows+=,@((New-MenuKey (Get-Label 'navFiles') 'files' ''),(New-MenuKey (Get-Label 'navVoice') 'voice' ''))
+        }
+        'tasks' {
+            $title=Get-Label 'taskMenu'
+            $detail=Get-Label 'taskHelp'
         }
         'files' {
             $title=Get-Label 'navFiles'
@@ -97,7 +102,7 @@ function Show-ControlMenu($Owner, $View='home', $MessageId=$null) {
     }
     if ($View -ne 'home') {
         $parent=switch ($View) {
-            {$_ -in 'files','voice','recent'} {'chats'}
+            {$_ -in 'files','voice','recent','tasks'} {'chats'}
             'power' {'computer'}
             'languages' {'settings'}
         }

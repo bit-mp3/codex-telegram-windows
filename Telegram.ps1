@@ -1,6 +1,23 @@
 ﻿function Invoke-Api([string]$Method, [hashtable]$Body, [string]$PhotoPath, [string[]]$AlbumPaths, [string]$DocumentPath, [string]$DocumentName, [object[]]$Documents) {
+    # Fail over only to an explicitly configured local SOCKS endpoint.
+    $port=[int]$script:config.telegramSocksPort
+    if ($port -lt 1 -or $port -gt 65535) {$port=0}
+    $viaProxy=$port -and $script:preferProxyUntil -gt [datetime]::UtcNow
+    try {return Invoke-TelegramTransport @PSBoundParameters -SocksPort $(if ($viaProxy) {$port} else {0})}
+    catch {
+        if (!$port -or $_.Exception.Message -notmatch '^Telegram connection failed \((6|7|28|35)\)') {throw}
+        $code=$Matches[1]
+        $script:preferProxyUntil=if ($viaProxy) {[datetime]::MinValue} else {[datetime]::UtcNow.AddMinutes(5)}
+        # A timed out write may already have reached Telegram. Never replay it here.
+        if ($code -eq '28' -and $Method -notmatch '^(get|download)') {throw}
+        return Invoke-TelegramTransport @PSBoundParameters -SocksPort $(if ($viaProxy) {0} else {$port})
+    }
+}
+
+function Invoke-TelegramTransport([string]$Method, [hashtable]$Body, [string]$PhotoPath, [string[]]$AlbumPaths, [string]$DocumentPath, [string]$DocumentName, [object[]]$Documents,[int]$SocksPort) {
     # Pass the token over stdin, keeping it out of process command lines.
     $lines = @('silent', 'show-error', 'connect-timeout = 10', 'max-time = 25')
+    if ($SocksPort) {$lines += "proxy = `"socks5h://127.0.0.1:$SocksPort`""}
     $binaryDownload = $Method -in 'downloadVoice','downloadAttachment'
     $downloadLimit = if ($Method -eq 'downloadAttachment') { 20000000 } else { 5000000 }
     if ($binaryDownload) {

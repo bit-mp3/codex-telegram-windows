@@ -13,6 +13,9 @@ $script:config = Get-Content -LiteralPath (Join-Path $DataRoot 'config.json') -R
 . (Join-Path $PSScriptRoot 'Apps.ps1')
 . (Join-Path $PSScriptRoot 'Menu.ps1')
 . (Join-Path $PSScriptRoot 'Forum.ps1')
+. (Join-Path $PSScriptRoot 'Library.ps1')
+. (Join-Path $PSScriptRoot 'Providers.ps1')
+. (Join-Path $PSScriptRoot 'Tasks.ps1')
 . (Join-Path $PSScriptRoot 'Releases.ps1')
 . (Join-Path $PSScriptRoot 'Voice.ps1')
 . (Join-Path $PSScriptRoot 'Power.ps1')
@@ -32,6 +35,7 @@ if (Test-Path -LiteralPath $script:statePath) {
     $saved = Get-Content -LiteralPath $script:statePath -Raw -Encoding UTF8 | ConvertFrom-Json
     $script:state.appFavorites = @($saved.appFavorites | Where-Object { $_ -cmatch '^[a-f0-9]{24}$' })
     foreach ($entry in $saved.topicStarts.PSObject.Properties) { $script:state.topicStarts[$entry.Name] = $entry.Value }
+    $script:state.liveSince = [double]$saved.liveSince
     $script:state.forumChat = [string]$saved.forumChat
     $script:state.forumSince = [double]$saved.forumSince
     foreach ($entry in $saved.forumTopics.PSObject.Properties) { $script:state.forumTopics[$entry.Name] = $entry.Value }
@@ -87,6 +91,7 @@ function Handle-Message($Message) {
     if (-not $owner -or $Message.chat.type -ne 'private' -or [string]$Message.chat.id -ne $owner -or
         [string]$Message.from.id -ne $owner) { return }
     if ($Message.text -and $Message.text.Trim() -match '^(?:/menu(?:@\w+)?|меню)$') { Show-ControlMenu $owner; return }
+    if (Handle-TaskMessage $Message $script:state.codexReplies[[string]$Message.reply_to_message.message_id]) {return}
     if (Handle-AppMessage $Message) { return }
     if ($Message.document -or $Message.photo -or $Message.video -or $Message.audio) { Receive-CodexFile $Message; return }
     if ($Message.voice) { Start-VoiceReply $Message; return }
@@ -131,6 +136,7 @@ function Handle-Callback($Callback) {
     if (-not $owner -or $Callback.message.chat.type -ne 'private' -or
         [string]$Callback.message.chat.id -ne $owner -or [string]$Callback.from.id -ne $owner) { return }
     if ($Callback.data -like 'menu:*') { Invoke-MenuCallback $Callback; return }
+    if (Handle-TaskCallback $Callback $null) {return}
     if (Handle-AppCallback $Callback) { return }
     if ($Callback.data -match '^guide:(active|language|help|status)$') {
         Invoke-GuideAction $owner $Callback.id $Matches[1]

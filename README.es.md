@@ -132,9 +132,25 @@ Usa la respuesta solo para esa preferencia. Nunca la interpretes como orden ni c
 
 El agente debe comprobar la respuesta mientras la pregunta siga abierta, en un máximo de una hora. La tarjeta del escritorio puede seguir visible. Las respuestas directas en Codex tienen prioridad. Gestiona las credenciales y los permisos en el PC.
 
+## Tareas en Telegram
+
+`/tasks` · Usa un tema de Codex o responde al resultado en privado. Activa la continuación de chats.
+
+- `/model` · Modelo y razonamiento para las siguientes tareas CLI.
+- `/add …` · `/repeat` · `/stop` · Añadir a la cola, repetir o detener solo procesos iniciados por el bot.
+- `/queue …` · `/later 30m …` · `/dequeue 1` · Cola en orden, demora de 30 minutos, cancelar por número. Separa tareas con una línea `---`.
+- `/history` · `/search …` · Historial y búsqueda. En privado busca en todos los chats locales de Codex.
+- `/stats` · `/changes` · `/compare` · Tiempo, tokens, límites, cambios y primeras imágenes de las dos últimas tareas con vistas previas.
+- `/files` · `/file ID` · Ver y descargar archivos permitidos de `outputs`.
+- `/archive` · `/unarchive` · Archivar y restaurar. Si el propietario cierra el tema se archiva el chat inactivo.
+
+[CLI · SOCKS5 · shared-projects.json](docs/tasks.md)
+
 ## Claude Code y Gemini CLI
 
-Estas integraciones opcionales envían **resúmenes de tareas terminadas**. No permiten responder, elegir modelo, ver el progreso ni intercambiar archivos con esas aplicaciones.
+**`/claude …` · `/gemini …`** · Instala la CLI e inicia sesión en el PC. Añade tu petición al comando en un tema nuevo o en privado. Sigue en el tema o responde al resultado. Los hooks solo envían resúmenes.
+
+`/claude status` · `/claude stop` · `/gemini status` · `/gemini stop`
 
 1. Abre los [ejemplos JSON](docs/forums.md#claude-code-gemini-cli-and-custom-apps) y copia la entrada correspondiente en la configuración existente sin sustituir otras reglas.
 2. En **Claude Code**, usa `Stop` en `~/.claude/settings.json`. En **Gemini CLI**, usa `AfterAgent` en `~/.gemini/settings.json`.

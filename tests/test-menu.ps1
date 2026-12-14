@@ -40,7 +40,7 @@ foreach($lang in $script:languages.Keys){
     $script:uiLanguage=$lang
     Handle-Message $msg
     if ($last.reply_markup.inline_keyboard[0][0].style -ne 'success' -or $last.reply_markup.inline_keyboard[1][0].style -ne 'primary') {throw 'Home colors'}
-    foreach($route in 'home','chats','active','recent','voice','files','programs','apps','running','favorites','computer','settings','languages','help','power') {
+    foreach($route in 'home','chats','tasks','active','recent','voice','files','programs','apps','running','favorites','computer','settings','languages','help','power') {
         Test-Page $route
     }
     if ($last.reply_markup.inline_keyboard[0][0].style -ne 'danger') {throw 'Power color'}

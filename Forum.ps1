@@ -7,7 +7,10 @@ function Get-RouteKey($Id) {
 function Invoke-TopicApi($Method,$Body,$PhotoPath,$AlbumPaths,$DocumentPath,$DocumentName,$Documents) {
     if ($topicRoute -and $Method -like 'send*') {
         $Body.chat_id = $topicRoute.group
-        $Body.message_thread_id = $topicRoute.topic
+        if (!$topicRoute.general) {
+            if ([long]$topicRoute.topic -le 1) {throw 'Missing topic destination'}
+            $Body.message_thread_id = $topicRoute.topic
+        }
     }
     try { Invoke-Api @PSBoundParameters }
     catch {
@@ -113,6 +116,12 @@ function Update-ForumActivity($Item) {
     if (!$topicRoute) {return}
     $text = if ($Item.ended -eq 'done') {Get-Label 'complete'} elseif ($Item.ended) {Get-Label 'forumStopped'} else {"⏳ $($Item.detail)"}
     $body = @{chat_id=$topicRoute.group;text=$text;disable_web_page_preview=$true}
+    $rows=@()
+    if (!$Item.ended -and $script:config.allowResume) {
+        $rows+=,@(@{text=(Get-Label 'btnAdd');callback_data='live:add';style='primary'},@{text=(Get-Label 'btnStop');callback_data='live:stop';style='danger'})
+    }
+    $rows+=,@(@{text=(Get-Label 'btnStats');callback_data='live:stats'},@{text=(Get-Label 'btnDiff');callback_data='live:changes'},@{text=(Get-Label 'guideResults');callback_data='live:preview'})
+    $body.reply_markup=@{inline_keyboard=$rows}
     if ($topicRoute.turn -ne $Item.turn -or !$topicRoute.progress) {
         if ($Item.ended) {return}
         $sent = Invoke-TopicApi 'sendMessage' $body
@@ -208,6 +217,96 @@ function Sync-TopicStarts {
     }
 }
 
+function Get-ForumBotName {
+    if (!$script:forumUsername) {
+        $info=Invoke-Api 'getMe' @{}
+        if ($info.username -notmatch '^\w+$') {throw 'Bot identity unavailable'}
+        $script:forumUsername=[string]$info.username
+    }
+    return $script:forumUsername
+}
+
+function Get-CommandRoute($ChatMessage) {
+    $group=[string]$ChatMessage.chat.id
+    if ($ChatMessage.is_topic_message) {
+        if ([long]$ChatMessage.message_thread_id -le 1) {throw 'Invalid forum topic'}
+        return @{group=$group;topic=[long]$ChatMessage.message_thread_id}
+    }
+    return @{group=$group;general=$true}
+}
+
+function Show-ForumGuide([switch]$PrivateOnly) {
+    $private=@{text=(Get-Label 'forumPrivate');url="https://t.me/$(Get-ForumBotName)"}
+    $rows=@()
+    if ($PrivateOnly) {
+        $text=Get-Label 'forumPrivateOnly'
+    } else {
+        $binding=Get-TopicBinding $topicRoute.group $topicRoute.topic
+        $status=if ($topicRoute.general) {'General'} elseif ($binding) {Get-Label 'topicLinked'} else {Get-Label 'topicNew'}
+        $text="🟢 Codex · $status`n`n$(Get-Label 'forumTips')"
+        $text+="`n/tasks · /history · /files · /queue · /model"
+        $rows+=,@(@{text=(Get-Label 'guideActive');callback_data='fr:active';style='success'},
+                  @{text=(Get-Label 'recent').TrimEnd(':');callback_data='fr:codex';style='primary'})
+        if (!$topicRoute.general) {
+            $rows+=,@(@{text=(Get-Label 'guideResults');callback_data='fr:preview'},
+                      @{text=(Get-Label 'voiceMenu');callback_data='fr:voice'})
+        }
+    }
+    $rows+=,@($private)
+    Invoke-TopicApi 'sendMessage' @{text=$text;reply_markup=@{inline_keyboard=$rows}}|Out-Null
+}
+
+function Invoke-ForumCommand($Command,$Parent,$Argument,$MessageId) {
+    $group=$topicRoute.group
+    $binding=Get-TopicBinding $group $topicRoute.topic
+    switch ($Command) {
+        {$_ -in 'status','menu','start','help','forum'} {Show-ForumGuide;return}
+        {$_ -in 'active','progress'} {
+            try {Show-ActiveReport $group} catch {Send-TopicText $group (Get-Label 'statusFailed')}
+            return
+        }
+        'voice' {Send-VoiceHelp;return}
+        'codex' {
+            if ($Argument) {
+                if ($binding -and $Argument -match '(?s)^([a-f0-9-]{36})\s+(.+)$' -and $Matches[1] -eq $binding.thread) {
+                    $prompt=$Matches[2]
+                    Send-TopicText $group (Submit-CodexPrompt $binding.thread $prompt (Get-ForumJobId $group $MessageId))
+                } else {Show-ForumGuide -PrivateOnly}
+                return
+            }
+            $report=Invoke-CodexBridge @{op='recent'}
+            if ($report.error) {Send-TopicText $group (Get-Label 'statusFailed');return}
+            $lines=@((Get-Label 'recent'))
+            foreach ($item in $report.threads) {
+                $target=$script:state.forumTopics["$group/$($item.id)"]
+                if (!$target) {continue}
+                $name=[Net.WebUtility]::HtmlEncode([string]$item.title)
+                if ($group -match '^-100(\d+)$') {
+                    $lines+="<a href='https://t.me/c/$($Matches[1])/$($target.topic)'>$name</a>"
+                } else {$lines+=$name}
+            }
+            if ($lines.Count -eq 1) {$lines+=[Net.WebUtility]::HtmlEncode((Get-Label 'empty'))}
+            Invoke-TopicApi 'sendMessage' @{text=($lines -join "`n");parse_mode='HTML';disable_web_page_preview=$true}|Out-Null
+            return
+        }
+        'preview' {
+            if (!$binding -or $binding.thread -like '*/*') {Show-ForumGuide;return}
+            if ($Parent -and $Parent -ne $topicRoute.topic) {
+                $orig=$script:state.codexReplies[(Get-RouteKey $Parent)]
+            } else {
+                $prefix=Get-RouteKey ''
+                $orig=$script:state.codexReplies.GetEnumerator() | Where-Object {
+                    $_.Key.StartsWith($prefix) -and $_.Value.key -and $_.Value.thread -eq $binding.thread
+                } | ForEach-Object {$_.Value} | Sort-Object at -Descending | Select-Object -First 1
+            }
+            if (!$orig.key -or $orig.thread -ne $binding.thread) {Send-TopicText $group (Get-Label 'noImage');return}
+            Send-CodexGallery $orig $group -Slideshow
+            return
+        }
+        default {Show-ForumGuide -PrivateOnly}
+    }
+}
+
 function Handle-ForumMessage($Message) {
     $owner = [string]$script:config.codexChatId
     if (!$owner -or [string]$Message.from.id -ne $owner -or $Message.sender_chat) {return}
@@ -224,10 +323,42 @@ function Handle-ForumMessage($Message) {
         return
     }
     if ($Message.chat.type -ne 'supergroup') {return}
-    if ($text -match '^/forum(@\w+)?$') {Request-Forum $Message $owner $Matches[1];return}
-    if ($group -ne $script:state.forumChat -or !$Message.is_topic_message) {return}
-    if ([long]$Message.message_thread_id -le 1 -or $Message.from.is_bot) {return}
-    $topicRoute=@{group=$group;topic=$Message.message_thread_id}
+    if ($Message.from.is_bot) {return}
+    if ($group -ne $script:state.forumChat) {
+        if ($text -match '^/forum(@\w+)?$') {Request-Forum $Message $owner $Matches[1]}
+        return
+    }
+    if ($Message.is_topic_message -and [long]$Message.message_thread_id -gt 1 -and
+        ($Message.forum_topic_closed -or $Message.forum_topic_reopened -or $text)) {
+        $topicRoute=Get-CommandRoute $Message
+        $binding=Get-TopicBinding $group $topicRoute.topic
+        if ($Message.forum_topic_closed -or $Message.forum_topic_reopened -or
+            $text -match '^/(tasks|model|repeat|stop|add|archive|unarchive|queue|later|dequeue|compare|history|search|stats|changes|files|file|claude|gemini)\b' -or
+            $binding.thread -match '^(claude|gemini)/') {
+            $forumCheck=@{}
+            Assert-ForumRights
+            if (Handle-TaskMessage $Message $binding) {return}
+        }
+    }
+    if ($text -match '(?is)^/(\w+)(?:@(\w+))?(?:\s+(.+))?$') {
+        $command=$Matches[1]
+        $recipient=$Matches[2]
+        $argument=$Matches[3]
+        if ($recipient -and $recipient -ne (Get-ForumBotName)) {return}
+        $topicRoute=Get-CommandRoute $Message
+        Assert-ForumRights
+        Invoke-ForumCommand $command $Message.reply_to_message.message_id $argument $Message.message_id
+        return
+    }
+    if (!$Message.is_topic_message -or [long]$Message.message_thread_id -le 1) {return}
+    # Capture the destination once, before normalizing direct topic media.
+    $topicRoute=Get-CommandRoute $Message
+    if ($text -match '^(?:меню|превью|preview)$' -and (!$Message.reply_to_message -or $Message.reply_to_message.message_id -eq $topicRoute.topic)) {
+        $command=if ($text -eq 'меню') {'menu'} else {'preview'}
+        Assert-ForumRights
+        Invoke-ForumCommand $command $Message.reply_to_message.message_id $null $Message.message_id
+        return
+    }
     $binding=Get-TopicBinding $group $topicRoute.topic
     $parent=$Message.reply_to_message.message_id
     $direct=(!$parent -or $parent -eq $topicRoute.topic)
@@ -241,21 +372,19 @@ function Handle-ForumMessage($Message) {
         return
     }
     if ($direct -and $binding -and $binding.thread -notlike '*/*' -and $media -and !($Message.media_group_id -and $script:state.incoming[(Get-RouteKey $Message.media_group_id)])) {
-        $Message=[pscustomobject]@{from=$Message.from;chat=$Message.chat;message_id=$Message.message_id;media_group_id=$Message.media_group_id
+        $Message=[pscustomobject]@{message_thread_id=$topicRoute.topic;is_topic_message=$true;from=$Message.from;chat=$Message.chat;message_id=$Message.message_id;media_group_id=$Message.media_group_id
             document=$Message.document;photo=$Message.photo;video=$Message.video;audio=$Message.audio;voice=$Message.voice
             caption=$Message.caption;reply_to_message=@{message_id=$topicRoute.topic}}
         $script:state.codexReplies[(Get-RouteKey $topicRoute.topic)]=@{thread=$binding.thread;title='Codex';at=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()}
     }
     if ($Message.document -or $Message.video -or $Message.audio -or $Message.photo) {
         if (!$Message.reply_to_message -and !$Message.media_group_id) {return}
-        $topicRoute=@{group=$group;topic=$Message.message_thread_id}
         Assert-ForumRights
         Receive-CodexFile $Message
         return
     }
     if ((!$text -and !$Message.voice) -or !$Message.reply_to_message) {return}
     $id = $Message.reply_to_message.message_id
-    $topicRoute = @{group=$group;topic=$Message.message_thread_id}
     $ref = $script:state.codexReplies[(Get-RouteKey $id)]
     $thread = if ($ref.qid) {$ref.questionThread} else {$ref.thread}
     if (!$thread -or $script:state.forumTopics["$group/$thread"].topic -ne $topicRoute.topic) {return}
@@ -275,8 +404,25 @@ function Handle-ForumCallback($Callback) {
     if (!$owner -or [string]$Callback.from.id -ne $owner) {return}
     if ($msg.chat.type -eq 'private' -and [string]$msg.chat.id -eq $owner -and $Callback.data -match '^forum:([0-9a-f]{32})$') {
         Confirm-Forum $Callback $owner $Matches[1]
-    } elseif ($msg.chat.type -eq 'supergroup' -and $msg.is_topic_message -and [string]$msg.chat.id -eq $script:state.forumChat) {
+    } elseif ($msg.chat.type -eq 'supergroup' -and [string]$msg.chat.id -eq $script:state.forumChat) {
         Assert-ForumRights
+        $topicRoute=Get-CommandRoute $msg
+        if (!$topicRoute.general -and (Handle-TaskCallback $Callback (Get-TopicBinding $topicRoute.group $topicRoute.topic))) {return}
+        if ($Callback.data -match '^fr:(active|codex|preview|voice)$') {
+            $command=$Matches[1]
+            try {Invoke-Api 'answerCallbackQuery' @{callback_query_id=$Callback.id}|Out-Null} catch {}
+            Invoke-ForumCommand $command $null $null $null
+            return
+        }
+        if ($Callback.data -match '^active:(\d{1,5})$') {
+            $page=[int]$Matches[1]
+            $answer=@{callback_query_id=$Callback.id}
+            try {Show-ActiveReport $topicRoute.group $page $msg.message_id}
+            catch {$answer.text=if ($_.Exception.Message -like '*message is not modified*') {Get-Label 'same'} else {Get-Label 'refreshFailed'}}
+            Invoke-Api 'answerCallbackQuery' $answer|Out-Null
+            return
+        }
+        if ($topicRoute.general) {return}
         if ($Callback.data -match '^model:([a-f0-9]{32})/(\d{1,2}|cancel)$') {
             Select-TopicModel $Callback $Matches[1] $Matches[2]
             return

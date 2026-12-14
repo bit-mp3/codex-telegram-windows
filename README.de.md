@@ -137,9 +137,25 @@ Wähle `0` zum Deaktivieren, `1` für eine Liste von App-Nummern mit Kommas oder
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\ConfigureApps.ps1 -Language de
 ```
 
+## Aufgaben in Telegram
+
+`/tasks` · Nutze ein Codex-Thema oder antworte privat auf ein Ergebnis. Aktiviere die Chatfortsetzung.
+
+- `/model` · Modell und Denkaufwand für weitere CLI-Aufträge.
+- `/add …` · `/repeat` · `/stop` · Ergänzung einreihen, Anfrage wiederholen, nur Bot-Prozesse stoppen.
+- `/queue …` · `/later 30m …` · `/dequeue 1` · Warteschlange, 30 Minuten Verzögerung, per Nummer entfernen. Aufgaben durch eine eigene Zeile trennen `---`.
+- `/history` · `/search …` · Verlauf und Suche. Privat in allen lokalen Codex-Chats suchen.
+- `/stats` · `/changes` · `/compare` · Zeit, Token, Limits, letzte Änderungen und erste Bilder der letzten zwei Aufgaben mit Vorschau.
+- `/files` · `/file ID` · Erlaubte Dateien anzeigen und laden aus `outputs`.
+- `/archive` · `/unarchive` · Archivieren und wiederherstellen. Schließt der Eigentümer das Thema, wird der inaktive Chat archiviert.
+
+[CLI · SOCKS5 · shared-projects.json](docs/tasks.md)
+
 ## Claude Code und Gemini CLI
 
-Diese Anbindungen senden **nur kurze Abschlussmeldungen**. Die Steuerung per Antwort, der Modellwechsel und die Übertragung von Anhängen sind Codex-Funktionen. Desktop-Apps werden nicht automatisch eingebunden.
+**`/claude …` · `/gemini …`** · CLI installieren und am PC anmelden. Sende den Befehl mit Text in einem neuen Thema oder privat. Schreibe im Thema weiter oder antworte auf das Ergebnis. Hooks senden nur Zusammenfassungen.
+
+`/claude status` · `/claude stop` · `/gemini status` · `/gemini stop`
 
 1. Verwende dasselbe Windows-Konto wie für den Bot. Öffne die [JSON-Beispiele](docs/forums.md#claude-code-gemini-cli-and-custom-apps).
 2. Ergänze den jeweiligen Eintrag unter `hooks`. Claude Code nutzt `Stop` in `~/.claude/settings.json`, Gemini CLI nutzt `AfterAgent` in `~/.gemini/settings.json`. Ersetze `C:/Bot` durch deinen Ordner. Behalte vorhandene Einstellungen bei.

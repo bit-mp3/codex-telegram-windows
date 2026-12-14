@@ -1,4 +1,5 @@
-﻿"""Opt-in local completion hooks. No network, command execution or file attachments."""
+"""Opt-in local completion hooks. No network, command execution or file attachments."""
+import os
 import hashlib
 import json
 from pathlib import Path
@@ -12,6 +13,8 @@ SOURCES = {"claude": ("Stop", "last_assistant_message", "Claude Code"),
 
 
 def record(root, source, data):
+    if os.environ.get("CODEX_TELEGRAM_PROVIDER_JOB") == "1":
+        return
     from codex_bridge import brief_result
     kind, field, name = SOURCES[source]
     if kind and data.get("hook_event_name") != kind:

@@ -18,3 +18,7 @@
 !/.github/workflows/
 !/.github/workflows/*.yml
 !/assistant_events.py
+!/task_control.py
+!/task_queue.py
+!/library_tools.py
+!/providers.py

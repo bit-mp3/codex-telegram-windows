@@ -15,18 +15,10 @@ jobs:
       - run: python -m pip install Pillow
       - shell: powershell
         run: |
-          python -B tests/test_topic_start.py .
-          if ($LASTEXITCODE) { throw 'New topic tests failed' }
-          python -B tests/test_forum_progress.py .
-          if ($LASTEXITCODE) { throw 'Forum activity tests failed' }
-          python -B tests/test_assistant_events.py .
-          if ($LASTEXITCODE) { throw 'Hook tests failed' }
-          python -B tests/test_active.py .
-          if ($LASTEXITCODE) { throw 'Python tests failed' }
-          python -B tests/test_upload.py .
-          if ($LASTEXITCODE) { throw 'Upload tests failed' }
-          python -B tests/test_app_bridge.py .
-          if ($LASTEXITCODE) { throw 'App bridge tests failed' }
+          foreach ($file in Get-ChildItem tests/*.py) {
+            python -B $file.FullName .
+            if ($LASTEXITCODE) { throw $file.Name }
+          }
           foreach ($file in Get-ChildItem tests/*.ps1) {
             powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $file.FullName -Source $PWD.Path
             if ($LASTEXITCODE) { throw $file.Name }

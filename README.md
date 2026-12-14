@@ -13,7 +13,7 @@
 | Integration | What you can do |
 | --- | --- |
 | Codex | Continue a local chat in private or use one Telegram topic per task. Start a new chat by choosing a model. |
-| [Claude Code and Gemini CLI](#claude-code-and-gemini-cli) | Receive a short result after each response through an optional local hook. |
+| [Claude Code and Gemini CLI](#claude-code-and-gemini-cli) | Start and continue text sessions from Telegram or use optional completion hooks. |
 | Other applications | Send a completion summary through the same local script using JSON. |
 | Windows | Launch approved apps, share a screenshot from your PC, get dialog alerts and request a shutdown or restart. |
 
@@ -88,9 +88,25 @@ Keep the window open. Send `/status` and ask Codex to reply with a single word i
 
 Only the paired owner can control the bot. **Everyone in the group can read posted files and voice drafts from all connected chats.** PC controls, global settings and account alerts stay in private. Use `/forum_off` privately to disconnect. This keeps messages already posted in the group.
 
+## Tasks in Telegram
+
+`/tasks` · Use a Codex topic or reply to a result in private. Enable chat continuation.
+
+- `/model` · Model and reasoning effort for future CLI runs.
+- `/add …` · `/repeat` · `/stop` · Queue more input, repeat the last prompt, stop a bot-launched process only.
+- `/queue …` · `/later 30m …` · `/dequeue 1` · Sequential queue, 30-minute delay, cancel by number. Separate tasks with a line containing `---`.
+- `/history` · `/search …` · History and search. Private search covers all local Codex chats.
+- `/stats` · `/changes` · `/compare` · Time, tokens and limits, last recorded edits, first images from the two latest tasks with previews.
+- `/files` · `/file ID` · Browse and download eligible files from `outputs`.
+- `/archive` · `/unarchive` · Archive and restore. Closing a topic as owner archives its idle chat.
+
+[CLI · SOCKS5 · shared-projects.json](docs/tasks.md)
+
 ## Claude Code and Gemini CLI
 
-These integrations deliver **completion summaries only**. They do not read desktop chat history or forward Telegram replies. Run the CLI and the bot as the same Windows user.
+**`/claude …` · `/gemini …`** · Install and sign in to the CLI on the PC. Add a prompt after the command in a new topic or in private. Continue in the topic or reply to a result. The separate hooks below only send summaries.
+
+`/claude status` · `/claude stop` · `/gemini status` · `/gemini stop`
 
 1. Open the [example settings](docs/forums.md#claude-code-gemini-cli-and-custom-apps). Replace `C:/Bot` with the folder containing `assistant_events.py`.
 2. Merge the **Stop** entry into `~/.claude/settings.json` for Claude Code or the **AfterAgent** entry into `~/.gemini/settings.json` for Gemini CLI. Preserve existing hooks.

@@ -132,9 +132,25 @@ Use a resposta apenas para aquela preferência. Nunca a interprete como ordem ou
 
 O agente precisa verificar a resposta enquanto a pergunta estiver aberta, dentro de uma hora. O cartão no computador pode continuar visível. As respostas diretas no Codex têm prioridade. Gerencie as credenciais e permissões no PC.
 
+## Tarefas no Telegram
+
+`/tasks` · Use um tópico Codex ou responda ao resultado no privado. Ative a continuação de conversas.
+
+- `/model` · Modelo e esforço de raciocínio para as próximas tarefas CLI.
+- `/add …` · `/repeat` · `/stop` · Adicionar à fila, repetir ou parar apenas processos do bot.
+- `/queue …` · `/later 30m …` · `/dequeue 1` · Fila sequencial, atraso de 30 minutos, cancelar pelo número. Separe com uma linha `---`.
+- `/history` · `/search …` · Histórico e busca. No privado, busca em todos os chats locais do Codex.
+- `/stats` · `/changes` · `/compare` · Tempo, tokens, limites, alterações e primeiras imagens das duas últimas tarefas com prévia.
+- `/files` · `/file ID` · Ver e baixar arquivos permitidos de `outputs`.
+- `/archive` · `/unarchive` · Arquivar e restaurar. Quando o dono fecha o tópico, o chat inativo é arquivado.
+
+[CLI · SOCKS5 · shared-projects.json](docs/tasks.md)
+
 ## Claude Code e Gemini CLI
 
-Essas integrações opcionais enviam **resumos de tarefas concluídas**. Elas não permitem responder, escolher modelos, ver o progresso ou trocar arquivos com esses aplicativos.
+**`/claude …` · `/gemini …`** · Instale a CLI e faça login no PC. Envie o comando com o pedido em um novo tópico ou no privado. Continue no tópico ou responda ao resultado. Os hooks só enviam resumos.
+
+`/claude status` · `/claude stop` · `/gemini status` · `/gemini stop`
 
 1. Abra os [exemplos em JSON](docs/forums.md#claude-code-gemini-cli-and-custom-apps) e copie a entrada correspondente para a configuração existente sem substituir outras regras.
 2. No **Claude Code**, use `Stop` em `~/.claude/settings.json`. No **Gemini CLI**, use `AfterAgent` em `~/.gemini/settings.json`.
