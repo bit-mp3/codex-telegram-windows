@@ -19,9 +19,11 @@ $script:codexSessionId = [Diagnostics.Process]::GetCurrentProcess().SessionId
 $script:codexLogonTime = ([TelegramDesktopBot.Sessions]::Read() | Where-Object Id -eq $script:codexSessionId).LogonTime
 $script:state.autoPreviews = $false
 $script:state.lowUsage = @{}
+$script:state.incoming = @{}
 if (Test-Path -LiteralPath $script:statePath) {
     $saved = Get-Content -LiteralPath $script:statePath -Raw -Encoding UTF8 | ConvertFrom-Json
     $script:state.offset = [long]$saved.offset
+    foreach ($entry in $saved.incoming.PSObject.Properties) { $script:state.incoming[$entry.Name] = $entry.Value }
     foreach ($entry in $saved.lowUsage.PSObject.Properties) { $script:state.lowUsage[$entry.Name] = $entry.Value }
     if ($saved.language -in $script:languages.Keys) {
         $script:uiLanguage = $saved.language
@@ -65,6 +67,7 @@ function Handle-Message($Message) {
     $owner = [string]$script:config.codexChatId
     if (-not $owner -or $Message.chat.type -ne 'private' -or [string]$Message.chat.id -ne $owner -or
         [string]$Message.from.id -ne $owner) { return }
+    if ($Message.document -or $Message.photo -or $Message.video -or $Message.audio) { Receive-CodexFile $Message; return }
     if ($Message.voice) { Start-VoiceReply $Message; return }
     if (-not $Message.text) { return }
     if ($Message.text.Trim() -match '^/(start|help|status)(?:@\w+)?(?:\s+.*)?$') {
@@ -176,6 +179,7 @@ try {
                 $script:state.offset = [long]$update.update_id + 1
                 Save-State
             }
+            if ($updates.Count -lt 20) { Flush-CodexFiles }
         } catch { Write-Log $_.Exception.Message; Start-Sleep -Seconds 5 }
     }
 } finally { Stop-VoiceWorker; $mutex.ReleaseMutex(); $mutex.Dispose() }

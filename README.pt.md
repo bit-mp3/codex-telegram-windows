@@ -27,6 +27,10 @@ powershell.exe -NoProfile -STA -ExecutionPolicy RemoteSigned -File .\Bot.ps1
 
 Deixe a janela aberta. Teste `/status` e `/active`. Responda a uma notificação com texto ou uma mensagem de voz de até 2 minutos e 5 MB. Confira a transcrição local e a conversa antes de enviar. O áudio e o texto passam pelo Telegram. Use `/lang pt` para voltar ao português. Pressione Ctrl+C para parar o bot.
 
+## Enviar arquivos ao Codex
+
+Ative as respostas e aguarde o fim da tarefa. Responda a um resultado com um arquivo ou uma foto. Escreva o pedido na legenda ou responda depois à confirmação de recebimento. Cada álbum vira uma única solicitação com até 10 arquivos de 20 MB cada. As cópias ficam no PC até você apagá-las.
+
 ## Comandos
 
 | Telegram | Comandos |

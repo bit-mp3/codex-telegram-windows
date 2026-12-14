@@ -36,6 +36,102 @@ function Handle-ActiveCallback($Callback, [int]$Page) {
     Invoke-Api 'answerCallbackQuery' $answer | Out-Null
 }
 
+function Receive-CodexFile($Message) {
+    $owner = [string]$script:config.codexChatId
+    if (!$owner -or $Message.chat.type -ne 'private' -or
+        [string]$Message.chat.id -ne $owner -or [string]$Message.from.id -ne $owner) { return }
+    if (!$script:config.allowResume) { Send-Text $owner (Get-Label 'resumeOff'); return }
+    $mid = [string]$Message.message_id
+    $media = $Message.document
+    if (!$media) { $media = $Message.video }
+    if (!$media) { $media = $Message.audio }
+    if (!$media -and $Message.photo) { $media = $Message.photo[-1] }
+    if (!$media.file_id -or $mid -notmatch '^[1-9][0-9]{0,19}$') { return }
+    $name = [string]$media.file_name
+    if (!$name) {
+        $ext = if ($Message.photo) { 'jpg' } elseif ($Message.video) { 'mp4' } else { 'bin' }
+        $name = "telegram-$mid.$ext"
+    }
+    $item = @{id=$mid; file=[string]$media.file_id; name=$name; size=[long]$media.file_size
+        caption=[string]$Message.caption; parent=[string]$Message.reply_to_message.message_id}
+    $group = [string]$Message.media_group_id
+    if (!$group) { Submit-CodexFiles @($item); return }
+    # Telegram may include the reply target only on the first item of an album.
+    $batch = $script:state.incoming[$group]
+    if (!$batch) {
+        $batch = @{owner=$owner;items=@();at=0}
+        $script:state.incoming[$group] = $batch
+    }
+    if ($batch.owner -ne $owner -or $mid -in @($batch.items | ForEach-Object { $_.id })) { return }
+    $batch.items = @($batch.items) + $item
+    $batch.at = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+}
+
+function Flush-CodexFiles {
+    $now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+    foreach ($key in @($script:state.incoming.Keys)) {
+        $batch = $script:state.incoming[$key]
+        if ($now -lt $batch.at + 2) { continue }
+        if ($batch.owner -eq [string]$script:config.codexChatId -and $now -lt $batch.at + 3600) {
+            Submit-CodexFiles @($batch.items)
+        }
+        $script:state.incoming.Remove($key)
+        Save-State
+    }
+}
+
+function Copy-TelegramFileToCodex($Item, $Thread) {
+    $file = Invoke-Api 'getFile' @{file_id=$Item.file}
+    if ($file.file_size -gt 20000000 -or !$file.file_path) { throw 'Invalid download' }
+    [byte[]]$bytes = Invoke-Api 'downloadAttachment' @{file_path=$file.file_path}
+    if (!$bytes.Length -or $bytes.Length -gt 20000000 -or
+        ($file.file_size -and $file.file_size -ne $bytes.Length) -or
+        ($Item.size -and $Item.size -ne $bytes.Length)) { throw 'Invalid length' }
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { $digest = [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-','').ToLowerInvariant() }
+    finally { $sha.Dispose() }
+    # The per-user Windows pipe accepts at most 4 MiB including base64 and JSON.
+    for ($offset=0; $offset -lt $bytes.Length; $offset+=2000000) {
+        $count = [Math]::Min(2000000, $bytes.Length - $offset)
+        $part = Invoke-CodexBridge @{op='upload';thread=$Thread;message=$Item.id;name=$Item.name
+            offset=$offset;size=$bytes.Length;sha256=$digest;data=[Convert]::ToBase64String($bytes,$offset,$count)}
+        if (!$part.accepted -or $part.next -ne ($offset + $count)) { throw 'Upload rejected' }
+    }
+}
+
+function Submit-CodexFiles($Items) {
+    $owner = [string]$script:config.codexChatId
+    if (!$script:config.allowResume) { Send-Text $owner (Get-Label 'resumeOff'); return }
+    $parents = @($Items | ForEach-Object { if ($_.parent) { $_.parent } } | Select-Object -Unique)
+    if ($parents.Count -ne 1 -or !$script:state.codexReplies[$parents[0]].thread) {
+        Send-Text $owner (Get-Label 'uploadHelp'); return
+    }
+    $ref = $script:state.codexReplies[$parents[0]]
+    $ordered = @($Items | Sort-Object { [long]$_.id })
+    $prompt = ($ordered | ForEach-Object { if ($_.caption) { $_.caption } }) -join "`n"
+    if ($ordered.Count -gt 10 -or $prompt.Length -gt 4096 -or @($ordered | Where-Object size -gt 20000000).Count) {
+        Send-Text $owner (Get-Label 'uploadLimit'); return
+    }
+    try {
+        foreach ($item in $ordered) { Copy-TelegramFileToCodex $item $ref.thread }
+        $res = Invoke-CodexBridge @{op='resume';thread=$ref.thread;message=$ordered[0].id
+            prompt=[string]$prompt;uploads=@($ordered | ForEach-Object { [string]$_.id })}
+        if ($res.error) { Send-Text $owner $res.error; return }
+        if (!$res.accepted) { throw 'Resume rejected' }
+    } catch {
+        Write-Log 'Attachment transfer failed.'
+        Send-Text $owner (Get-Label 'uploadFailed')
+        return
+    }
+    $sent = Invoke-Api 'sendMessage' @{chat_id=$owner;text=(Get-Label 'uploadAccepted' @($res.title,$ordered.Count))}
+    if ($sent.message_id) {
+        $script:state.codexReplies[[string]$sent.message_id] = @{
+            thread=$ref.thread;title=$res.title;at=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+        }
+        Save-State
+    }
+}
+
 function Submit-CodexPrompt([string]$Thread, [string]$Prompt, [string]$MessageId) {
     if (-not $script:config.allowResume) { return (Get-Label 'resumeOff') }
     try {

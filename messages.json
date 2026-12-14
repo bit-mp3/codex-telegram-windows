@@ -1251,13 +1251,13 @@
     "uk": "Активні чати"
   },
   "guideTips": {
-    "ru": "Ответь словом «превью» на результат, чтобы получить снимки. Для своего варианта ответа на вопрос используй «Ответить». Для таймера укажи минуты, например <code>/shutdown 30</code>.",
-    "en": "Reply with “preview” to see screenshots. Reply to a question with your own answer. For a timer, add minutes, for example <code>/shutdown 30</code>.",
-    "es": "Responde con “preview” para ver capturas. Responde a la pregunta con tu propia opción. Para el temporizador indica minutos, por ejemplo <code>/shutdown 30</code>.",
-    "de": "Antworte mit „preview“, um Screenshots zu sehen. Bei Rückfragen kannst du eine eigene Antwort schreiben. Für einen Timer gib die Minuten an, zum Beispiel <code>/shutdown 30</code>.",
-    "fr": "Répondez « preview » pour voir les captures. Pour proposer votre propre réponse, répondez au message de la question. Pour programmer un arrêt, précisez le délai en minutes, par exemple <code>/shutdown 30</code>.",
-    "pt": "Responda com “preview” para ver as capturas de tela. Para dar outra resposta a uma pergunta, use a opção Responder. Para agendar uma ação, informe os minutos, por exemplo <code>/shutdown 30</code>.",
-    "uk": "Надішли /preview у відповідь на результат, щоб побачити знімки. Для власного варіанта відповіді на питання натисни «Відповісти». Для таймера вкажи хвилини, наприклад <code>/shutdown 30</code>."
+    "ru": "Ответь словом «превью» на результат, чтобы получить снимки. Для своего варианта ответа на вопрос используй «Ответить». Для таймера укажи минуты, например <code>/shutdown 30</code>.\n\nОтветь файлом или фото на уведомление о результате Codex. Задание напиши в подписи. Без подписи чат дождётся инструкции.",
+    "en": "Reply with “preview” to see screenshots. Reply to a question with your own answer. For a timer, add minutes, for example <code>/shutdown 30</code>.\n\nReply to a Codex result with a file or photo. Put the task in the caption or send instructions later.",
+    "es": "Responde con “preview” para ver capturas. Responde a la pregunta con tu propia opción. Para el temporizador indica minutos, por ejemplo <code>/shutdown 30</code>.\n\nResponde al resultado de Codex con un archivo o foto. Añade la tarea en el pie o envía instrucciones después.",
+    "de": "Antworte mit „preview“, um Screenshots zu sehen. Bei Rückfragen kannst du eine eigene Antwort schreiben. Für einen Timer gib die Minuten an, zum Beispiel <code>/shutdown 30</code>.\n\nAntworte auf ein Codex-Ergebnis mit einer Datei oder einem Foto. Schreibe die Aufgabe in die Bildunterschrift oder sende sie später.",
+    "fr": "Répondez « preview » pour voir les captures. Pour proposer votre propre réponse, répondez au message de la question. Pour programmer un arrêt, précisez le délai en minutes, par exemple <code>/shutdown 30</code>.\n\nRépondez à un résultat Codex avec un fichier ou une photo. Indiquez la tâche en légende ou envoyez les consignes plus tard.",
+    "pt": "Responda com “preview” para ver as capturas de tela. Para dar outra resposta a uma pergunta, use a opção Responder. Para agendar uma ação, informe os minutos, por exemplo <code>/shutdown 30</code>.\n\nResponda ao resultado do Codex com um arquivo ou uma foto. Escreva a tarefa na legenda ou envie as instruções depois.",
+    "uk": "Надішли /preview у відповідь на результат, щоб побачити знімки. Для власного варіанта відповіді на питання натисни «Відповісти». Для таймера вкажи хвилини, наприклад <code>/shutdown 30</code>.\n\nНадішли файл або фото у відповідь на результат Codex. Напиши завдання в підписі або надішли інструкції пізніше."
   },
   "redacted": {
     "ru": "[скрыто]",
@@ -1267,5 +1267,41 @@
     "de": "[verborgen]",
     "pt": "[oculto]",
     "uk": "[приховано]"
+  },
+  "uploadHelp": {
+    "ru": "Ответь файлом или фото на уведомление о результате Codex. Задание напиши в подписи. Без подписи чат дождётся инструкции.",
+    "en": "Reply to a Codex result with a file or photo. Put the task in the caption or send instructions later.",
+    "es": "Responde al resultado de Codex con un archivo o foto. Añade la tarea en el pie o envía instrucciones después.",
+    "de": "Antworte auf ein Codex-Ergebnis mit einer Datei oder einem Foto. Schreibe die Aufgabe in die Bildunterschrift oder sende sie später.",
+    "fr": "Répondez à un résultat Codex avec un fichier ou une photo. Indiquez la tâche en légende ou envoyez les consignes plus tard.",
+    "pt": "Responda ao resultado do Codex com um arquivo ou uma foto. Escreva a tarefa na legenda ou envie as instruções depois.",
+    "uk": "Надішли файл або фото у відповідь на результат Codex. Напиши завдання в підписі або надішли інструкції пізніше."
+  },
+  "uploadLimit": {
+    "ru": "До 10 файлов по 20 МБ. Общая длина подписей до 4096 символов.",
+    "en": "Up to 10 files, 20 MB each. Captions can total up to 4096 characters.",
+    "es": "Hasta 10 archivos de 20 MB cada uno y 4096 caracteres en total para los pies.",
+    "de": "Bis zu 10 Dateien mit je 20 MB und insgesamt 4096 Zeichen Text.",
+    "fr": "10 fichiers de 20 Mo chacun au maximum et 4096 caractères de légende au total.",
+    "pt": "Até 10 arquivos de 20 MB cada e 4096 caracteres no total nas legendas.",
+    "uk": "До 10 файлів по 20 МБ. Загальна довжина підписів до 4096 символів."
+  },
+  "uploadFailed": {
+    "ru": "Не удалось передать вложения в Codex. Проверь размер, доступность чата и отправь ещё раз.",
+    "en": "Could not pass attachments to Codex. Check the size and chat availability, then retry.",
+    "es": "No se pudieron enviar los adjuntos a Codex. Comprueba el tamaño y el chat e inténtalo de nuevo.",
+    "de": "Übertragung an Codex fehlgeschlagen. Prüfe Dateigröße und Chat und versuche es erneut.",
+    "fr": "Échec de l’envoi à Codex. Vérifiez la taille et la disponibilité de la conversation puis réessayez.",
+    "pt": "Falha ao enviar ao Codex. Confira o tamanho e a disponibilidade da conversa e tente novamente.",
+    "uk": "Не вдалося передати вкладення в Codex. Перевір розмір і доступність чату та спробуй ще раз."
+  },
+  "uploadAccepted": {
+    "ru": "«{0}» · Принято файлов для Codex: {1}. Можешь ответить на это сообщение.",
+    "en": "“{0}” · Files accepted for Codex: {1}. You can reply here.",
+    "es": "«{0}» · Archivos aceptados para Codex: {1}. Puedes responder aquí.",
+    "de": "„{0}“ · Dateien für Codex angenommen: {1}. Du kannst hier antworten.",
+    "fr": "« {0} » · Fichiers acceptés pour Codex : {1}. Vous pouvez répondre ici.",
+    "pt": "“{0}” · Arquivos recebidos para o Codex: {1}. Você pode responder aqui.",
+    "uk": "«{0}» · Прийнято файлів для Codex: {1}. Можеш відповісти на це повідомлення."
   }
 }

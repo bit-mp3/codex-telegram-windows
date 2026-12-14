@@ -71,6 +71,16 @@ powershell.exe -NoProfile -STA -ExecutionPolicy RemoteSigned -File .\Bot.ps1
 
 Keep the window open. Send `/status` and ask Codex to reply with a single word in a new local chat. The bot normally checks logs every 15 seconds. Earlier completions are skipped on first launch. Press **Ctrl+C** to stop. Use the same command to restart.
 
+## Send files to Codex
+
+1. Enable chat continuation in setup. In your private bot chat, tap **Reply** on a Codex result, its preview or an attached file.
+2. Attach a document, photo, video or audio file. Put the task in the caption, for example “Compare these two reports and list the changes.” Send photos as documents to keep the original file.
+3. You can also send the file without a caption and reply to the receipt with instructions later. A receipt means the request was accepted. Check the completion notification for the outcome.
+
+The bot groups an album into one request. Send up to 10 files, each up to 20 MB, with up to 4096 characters of captions in total. Wait for an idle chat in the public version. Voice notes still use the separate transcription flow.
+
+Files remain under `%LOCALAPPDATA%\CodexTelegramWindows\codex-jobs\inbox` by chat and message. Codex receives verified local paths. Unknown and executable file types get a `.bin` suffix. There is no automatic cleanup. Send only files you may share with Telegram and Codex. The outgoing files option is independent.
+
 ## Commands
 
 | Command | Action |
