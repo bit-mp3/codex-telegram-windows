@@ -31,6 +31,16 @@ Lass das Fenster geöffnet. Teste `/status` und `/active`. Antworte auf eine Ben
 
 Aktiviere Chatantworten und warte, bis die Aufgabe abgeschlossen ist. Antworte auf ein Ergebnis mit einer Datei oder einem Foto. Schreibe die Aufgabe in die Bildunterschrift oder antworte später auf die Empfangsbestätigung. Ein Album wird als eine Anfrage übermittelt. Bis zu 10 Dateien mit je 20 MB bleiben auf dem PC, bis du sie löschst.
 
+## Zugelassene Apps
+
+Apps aus der Ferne starten und offene Apps auflisten. Gib 0 ein, um beide Funktionen zu deaktivieren (Standard), 1 für ausgewählte Apps oder 2 für alle unterstützten Apps im Startmenü, auch künftig hinzugefügte.
+
+Mit /apps Name suchst du eine App, mit /open Name startest du sie. Tippe auf den Stern, um sie zu den Favoriten hinzuzufügen oder daraus zu entfernen.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\ConfigureApps.ps1 -Language de
+```
+
 ## Befehle
 
 | Telegram | Befehle |
@@ -46,6 +56,10 @@ Aktiviere Chatantworten und warte, bis die Aufgabe abgeschlossen ist. Antworte a
 | `/preview` | Vorschau einstellen oder als Antwort auf ein Ergebnis Bilder abrufen |
 | `/preview_on` | Vorschau automatisch senden |
 | `/preview_off` | Vorschau nur auf Anfrage senden |
+| `/apps` | Zugelassene Apps anzeigen oder suchen |
+| `/open` | Per Name starten, z. B. /open Chrome |
+| `/favorites` | Favorisierte Apps |
+| `/running` | Laufende Apps mit sichtbaren Fenstern |
 | `/screenshot` | Screenshot mit Bestätigung am PC anfordern |
 | `/shutdown` | PC sofort oder nach der angegebenen Minutenzahl herunterfahren |
 | `/reboot` | PC sofort oder zeitgesteuert neu starten |

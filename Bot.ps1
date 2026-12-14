@@ -10,6 +10,7 @@ Add-Type -Path (Join-Path $PSScriptRoot 'Sessions.cs')
 $script:config = Get-Content -LiteralPath (Join-Path $DataRoot 'config.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 . (Join-Path $PSScriptRoot 'Telegram.ps1')
 . (Join-Path $PSScriptRoot 'Language.ps1')
+. (Join-Path $PSScriptRoot 'Apps.ps1')
 . (Join-Path $PSScriptRoot 'Releases.ps1')
 . (Join-Path $PSScriptRoot 'Voice.ps1')
 . (Join-Path $PSScriptRoot 'Power.ps1')
@@ -21,8 +22,10 @@ $script:codexLogonTime = ([TelegramDesktopBot.Sessions]::Read() | Where-Object I
 $script:state.autoPreviews = $false
 $script:state.lowUsage = @{}
 $script:state.incoming = @{}
+$script:state.appFavorites = @()
 if (Test-Path -LiteralPath $script:statePath) {
     $saved = Get-Content -LiteralPath $script:statePath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $script:state.appFavorites = @($saved.appFavorites | Where-Object { $_ -cmatch '^[a-f0-9]{24}$' })
     $script:state.releaseMuted = [bool]$saved.releaseMuted
     $script:state.releaseNotified = [string]$saved.releaseNotified
     $script:state.offset = [long]$saved.offset
@@ -70,6 +73,7 @@ function Handle-Message($Message) {
     $owner = [string]$script:config.codexChatId
     if (-not $owner -or $Message.chat.type -ne 'private' -or [string]$Message.chat.id -ne $owner -or
         [string]$Message.from.id -ne $owner) { return }
+    if (Handle-AppMessage $Message) { return }
     if ($Message.document -or $Message.photo -or $Message.video -or $Message.audio) { Receive-CodexFile $Message; return }
     if ($Message.voice) { Start-VoiceReply $Message; return }
     if (-not $Message.text) { return }
@@ -108,6 +112,7 @@ function Handle-Callback($Callback) {
     $owner = [string]$script:config.codexChatId
     if (-not $owner -or $Callback.message.chat.type -ne 'private' -or
         [string]$Callback.message.chat.id -ne $owner -or [string]$Callback.from.id -ne $owner) { return }
+    if (Handle-AppCallback $Callback) { return }
     if ($Callback.data -match '^guide:(active|language|help|status)$') {
         Invoke-GuideAction $owner $Callback.id $Matches[1]
         return

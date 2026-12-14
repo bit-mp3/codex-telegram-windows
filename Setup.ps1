@@ -68,4 +68,5 @@ if ($settings.allowResume -and (Read-Option (Get-Label 'voiceSetup'))) {
 New-Item -ItemType Directory -Force -Path $root | Out-Null
 $settings | ConvertTo-Json | Set-Content -LiteralPath "$path.tmp" -Encoding UTF8
 Move-Item -LiteralPath "$path.tmp" -Destination $path -Force
+& (Join-Path $PSScriptRoot 'ConfigureApps.ps1') -Language $script:uiLanguage
 Write-Host (Get-Label 'done')

@@ -1348,5 +1348,176 @@
     "fr": "Voir sur GitHub",
     "pt": "Abrir no GitHub",
     "uk": "Відкрити на GitHub"
+  },
+  "appsTitle": {
+    "ru": "Разрешённые приложения",
+    "en": "Allowed apps",
+    "es": "Aplicaciones permitidas",
+    "de": "Zugelassene Apps",
+    "fr": "Applications autorisées",
+    "pt": "Aplicativos permitidos",
+    "uk": "Дозволені програми"
+  },
+  "appsFavorites": {
+    "ru": "Избранное",
+    "en": "Favorites",
+    "es": "Favoritos",
+    "de": "Favoriten",
+    "fr": "Favoris",
+    "pt": "Favoritos",
+    "uk": "Обране"
+  },
+  "appsRunning": {
+    "ru": "Запущенные приложения",
+    "en": "Running apps",
+    "es": "Aplicaciones en ejecución",
+    "de": "Laufende Apps",
+    "fr": "Applications en cours",
+    "pt": "Aplicativos em execução",
+    "uk": "Запущені програми"
+  },
+  "appsHint": {
+    "ru": "Для поиска введи /apps название, для запуска /open название. Нажми на звезду, чтобы добавить приложение в избранное или убрать его оттуда.",
+    "en": "Search with /apps name and launch with /open name. Tap the star to add or remove a favorite.",
+    "es": "Busca con /apps nombre y abre con /open nombre. Toca la estrella para añadir o quitar una aplicación de favoritos.",
+    "de": "Mit /apps Name suchst du eine App, mit /open Name startest du sie. Tippe auf den Stern, um sie zu den Favoriten hinzuzufügen oder daraus zu entfernen.",
+    "fr": "Utilise /apps nom pour rechercher une application et /open nom pour la lancer. Appuie sur l’étoile pour l’ajouter aux favoris ou la retirer.",
+    "pt": "Use /apps nome para pesquisar e /open nome para abrir. Toque na estrela para adicionar ou remover um favorito.",
+    "uk": "Для пошуку введи /apps назва, для запуску /open назва. Натисни на зірку, щоб додати програму до обраного або вилучити її звідти."
+  },
+  "appsNone": {
+    "ru": "Подходящих приложений нет.",
+    "en": "No matching apps.",
+    "es": "No hay aplicaciones que coincidan.",
+    "de": "Keine passenden Apps gefunden.",
+    "fr": "Aucune application ne correspond.",
+    "pt": "Nenhum aplicativo encontrado.",
+    "uk": "Відповідних програм немає."
+  },
+  "appsFavoritesEmpty": {
+    "ru": "В избранном пока пусто. Нажми на звезду в списке /apps.",
+    "en": "No favorites yet. Tap a star in /apps.",
+    "es": "Aún no tienes favoritos. Toca una estrella en /apps.",
+    "de": "Noch keine Favoriten. Tippe in /apps auf einen Stern.",
+    "fr": "Aucun favori pour le moment. Appuie sur une étoile dans /apps.",
+    "pt": "Ainda não há favoritos. Toque em uma estrela em /apps.",
+    "uk": "В обраному поки порожньо. Натисни на зірку в списку /apps."
+  },
+  "appsOpened": {
+    "ru": "Отправлен запрос на запуск «{0}».",
+    "en": "Launch requested for {0}.",
+    "es": "Se solicitó abrir «{0}».",
+    "de": "Start von „{0}“ angefordert.",
+    "fr": "Demande de lancement de « {0} » envoyée.",
+    "pt": "Solicitação enviada para abrir “{0}”.",
+    "uk": "Надіслано запит на запуск «{0}»."
+  },
+  "appsOff": {
+    "ru": "Управление приложениями отключено. Включи его на ПК.",
+    "en": "App controls are off. Enable them on your PC.",
+    "es": "El control de aplicaciones está desactivado. Actívalo en tu PC.",
+    "de": "Die App-Steuerung ist deaktiviert. Aktiviere sie am PC.",
+    "fr": "Le contrôle des applications est désactivé. Active-le sur ton PC.",
+    "pt": "O controle de aplicativos está desativado. Ative-o no PC.",
+    "uk": "Керування програмами вимкнено. Увімкни його на ПК."
+  },
+  "appsError": {
+    "ru": "Нет доступа к приложениям. Проверь сеанс Windows.",
+    "en": "Cannot access apps. Check your Windows session.",
+    "es": "No se puede acceder a las aplicaciones. Revisa tu sesión de Windows.",
+    "de": "Kein Zugriff auf die Apps. Prüfe deine Windows-Sitzung.",
+    "fr": "Impossible d’accéder aux applications. Vérifie ta session Windows.",
+    "pt": "Não foi possível acessar os aplicativos. Verifique sua sessão do Windows.",
+    "uk": "Немає доступу до програм. Перевір сеанс Windows."
+  },
+  "appsDenied": {
+    "ru": "Приложение недоступно или его запуск не разрешён.",
+    "en": "App unavailable or not permitted.",
+    "es": "La aplicación no está disponible o no tienes permiso para abrirla.",
+    "de": "Die App ist nicht verfügbar oder nicht zugelassen.",
+    "fr": "Application indisponible ou non autorisée.",
+    "pt": "Aplicativo indisponível ou não permitido.",
+    "uk": "Програма недоступна або її запуск не дозволено."
+  },
+  "appsExpired": {
+    "ru": "Список устарел. Введи /apps ещё раз.",
+    "en": "List expired. Use /apps again.",
+    "es": "La lista ha caducado. Vuelve a usar /apps.",
+    "de": "Die Liste ist abgelaufen. Rufe /apps erneut auf.",
+    "fr": "La liste a expiré. Relance /apps.",
+    "pt": "A lista expirou. Use /apps novamente.",
+    "uk": "Список застарів. Введи /apps ще раз."
+  },
+  "menuApps": {
+    "ru": "Список и поиск разрешённых приложений",
+    "en": "Browse or search allowed apps",
+    "es": "Ver o buscar aplicaciones permitidas",
+    "de": "Zugelassene Apps anzeigen oder suchen",
+    "fr": "Afficher ou rechercher les applications autorisées",
+    "pt": "Listar ou buscar aplicativos permitidos",
+    "uk": "Список і пошук дозволених програм"
+  },
+  "menuOpen": {
+    "ru": "Запустить по названию, например /open Chrome",
+    "en": "Launch by name, e.g. /open Chrome",
+    "es": "Abrir por nombre, por ejemplo /open Chrome",
+    "de": "Per Name starten, z. B. /open Chrome",
+    "fr": "Lancer par nom, par exemple /open Chrome",
+    "pt": "Abrir pelo nome, por exemplo /open Chrome",
+    "uk": "Запустити за назвою, наприклад /open Chrome"
+  },
+  "menuFavorites": {
+    "ru": "Избранные приложения",
+    "en": "Favorite apps",
+    "es": "Aplicaciones favoritas",
+    "de": "Favorisierte Apps",
+    "fr": "Applications favorites",
+    "pt": "Aplicativos favoritos",
+    "uk": "Обрані програми"
+  },
+  "menuRunning": {
+    "ru": "Запущенные приложения с видимыми окнами",
+    "en": "Running apps with visible windows",
+    "es": "Aplicaciones en ejecución con ventanas visibles",
+    "de": "Laufende Apps mit sichtbaren Fenstern",
+    "fr": "Applications en cours avec fenêtres visibles",
+    "pt": "Aplicativos em execução com janelas visíveis",
+    "uk": "Запущені програми з видимими вікнами"
+  },
+  "setupApps": {
+    "ru": "Удалённый запуск приложений и просмотр списка открытых приложений. Введите 0, чтобы отключить обе функции (по умолчанию), 1 для выбранных приложений или 2 для всех поддерживаемых приложений меню «Пуск», включая те, что появятся позже.",
+    "en": "Remote app launch and listing of open apps. Enter 0 to disable both features (default), 1 for selected apps or 2 for all supported Start menu apps, including future additions.",
+    "es": "Inicio remoto de aplicaciones y consulta de la lista de aplicaciones abiertas. Escribe 0 para desactivar ambas funciones (opción predeterminada), 1 para las aplicaciones seleccionadas o 2 para todas las aplicaciones compatibles del menú Inicio, incluidas las que se añadan en el futuro.",
+    "de": "Apps aus der Ferne starten und offene Apps auflisten. Gib 0 ein, um beide Funktionen zu deaktivieren (Standard), 1 für ausgewählte Apps oder 2 für alle unterstützten Apps im Startmenü, auch künftig hinzugefügte.",
+    "fr": "Lancement à distance et affichage de la liste des applications ouvertes. Saisis 0 pour désactiver les deux fonctions (par défaut), 1 pour les applications sélectionnées ou 2 pour toutes les applications compatibles du menu Démarrer, y compris les ajouts futurs.",
+    "pt": "Abertura remota e listagem de aplicativos abertos. Digite 0 para desativar as duas funções (padrão), 1 para os aplicativos selecionados ou 2 para todos os aplicativos compatíveis do menu Iniciar, inclusive os adicionados no futuro.",
+    "uk": "Віддалений запуск програм і перегляд списку відкритих програм. Введи 0, щоб вимкнути обидві функції (типово), 1 для вибраних програм або 2 для всіх підтримуваних програм у меню «Пуск», зокрема тих, що з’являться згодом."
+  },
+  "setupAppList": {
+    "ru": "Введите номера приложений через запятую. Оставьте поле пустым, чтобы отключить управление приложениями.",
+    "en": "Enter app numbers separated by commas. Leave blank to disable app controls.",
+    "es": "Escribe los números de las aplicaciones separados por comas. Deja el campo en blanco para desactivar el control de aplicaciones.",
+    "de": "Gib die Nummern der Apps durch Kommas getrennt ein. Lass das Feld leer, um die App-Steuerung zu deaktivieren.",
+    "fr": "Saisis les numéros des applications séparés par des virgules. Laisse le champ vide pour désactiver le contrôle des applications.",
+    "pt": "Digite os números dos aplicativos separados por vírgulas. Deixe em branco para desativar o controle de aplicativos.",
+    "uk": "Введи номери програм через кому. Залиш поле порожнім, щоб вимкнути керування програмами."
+  },
+  "setupAppInvalid": {
+    "ru": "Неверный выбор. Попробуйте ещё раз.",
+    "en": "Invalid selection. Try again.",
+    "es": "Selección no válida. Inténtalo de nuevo.",
+    "de": "Ungültige Auswahl. Versuche es erneut.",
+    "fr": "Sélection incorrecte. Réessaie.",
+    "pt": "Seleção inválida. Tente novamente.",
+    "uk": "Неправильний вибір. Спробуй ще раз."
+  },
+  "setupAppEmpty": {
+    "ru": "Поддерживаемых приложений нет. Управление приложениями отключено.",
+    "en": "No supported apps found. App controls are off.",
+    "es": "No se encontraron aplicaciones compatibles. El control de aplicaciones está desactivado.",
+    "de": "Keine unterstützten Apps gefunden. Die App-Steuerung ist deaktiviert.",
+    "fr": "Aucune application compatible trouvée. Le contrôle des applications est désactivé.",
+    "pt": "Nenhum aplicativo compatível encontrado. O controle de aplicativos está desativado.",
+    "uk": "Підтримуваних програм не знайдено. Керування програмами вимкнено."
   }
 }

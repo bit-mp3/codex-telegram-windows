@@ -36,6 +36,7 @@ function Get-BotCommands {
         start='menuStart'; help='menuHelp'; status='menuStatus'; language='language'; updates='menuUpdates'
         active='menuActive'; codex='menuRecent'; voice='voiceMenu'
         preview='menuPreview'; preview_on='menuAuto'; preview_off='menuManual'
+        apps='menuApps'; open='menuOpen'; favorites='menuFavorites'; running='menuRunning'
         screenshot='menuScreen'; shutdown='menuShutdown'; reboot='menuReboot'; cancel='menuCancel'
     }
     foreach ($item in $keys.GetEnumerator()) {
@@ -47,7 +48,7 @@ function Show-BotGuide($Owner, $Mode) {
     $lines = @('<b>Codex · Telegram</b>')
     if ($Mode -eq 'status') { $lines += [Net.WebUtility]::HtmlEncode((Get-StatusText)) }
     else { $lines += Get-Label 'guideIntro' }
-    $groups = @{start='guideBot';active='guideChats';preview='guideResults';screenshot='Windows'}
+    $groups = @{start='guideBot';active='guideChats';preview='guideResults';apps='appsTitle';screenshot='Windows'}
     foreach ($item in Get-BotCommands) {
         if ($groups.ContainsKey($item.command)) {
             $heading = if ($item.command -eq 'screenshot') { 'Windows' } else { Get-Label $groups[$item.command] }

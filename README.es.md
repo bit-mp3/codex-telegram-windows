@@ -31,6 +31,16 @@ Deja abierta la ventana. Prueba `/status` y `/active`. Responde a una notificaci
 
 Activa las respuestas y espera a que termine la tarea. Responde a un resultado con un archivo o foto. Escribe la tarea en el pie o responde después al aviso de recepción. Cada álbum se envía en una sola solicitud. Máximo 10 archivos de 20 MB cada uno. Las copias quedan en el PC hasta que las borres.
 
+## Aplicaciones permitidas
+
+Inicio remoto de aplicaciones y consulta de la lista de aplicaciones abiertas. Escribe 0 para desactivar ambas funciones (opción predeterminada), 1 para las aplicaciones seleccionadas o 2 para todas las aplicaciones compatibles del menú Inicio, incluidas las que se añadan en el futuro.
+
+Busca con /apps nombre y abre con /open nombre. Toca la estrella para añadir o quitar una aplicación de favoritos.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\ConfigureApps.ps1 -Language es
+```
+
 ## Comandos
 
 | Telegram | Comandos |
@@ -46,6 +56,10 @@ Activa las respuestas y espera a que termine la tarea. Responde a un resultado c
 | `/preview` | Ajustes de vista previa o capturas al responder al resultado |
 | `/preview_on` | Enviar vistas previas automáticamente |
 | `/preview_off` | Enviar vistas previas solo al solicitarlas |
+| `/apps` | Ver o buscar aplicaciones permitidas |
+| `/open` | Abrir por nombre, por ejemplo /open Chrome |
+| `/favorites` | Aplicaciones favoritas |
+| `/running` | Aplicaciones en ejecución con ventanas visibles |
 | `/screenshot` | Solicitar una captura con aprobación en el PC |
 | `/shutdown` | Apagar ahora o tras los minutos indicados |
 | `/reboot` | Reiniciar ahora o con temporizador |

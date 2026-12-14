@@ -19,6 +19,8 @@ jobs:
           if ($LASTEXITCODE) { throw 'Python tests failed' }
           python -B tests/test_upload.py .
           if ($LASTEXITCODE) { throw 'Upload tests failed' }
+          python -B tests/test_app_bridge.py .
+          if ($LASTEXITCODE) { throw 'App bridge tests failed' }
           foreach ($file in Get-ChildItem tests/*.ps1) {
             powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $file.FullName -Source $PWD.Path
             if ($LASTEXITCODE) { throw $file.Name }

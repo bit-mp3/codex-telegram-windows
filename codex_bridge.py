@@ -1234,6 +1234,49 @@ def run_job(job):
         pending.replace(job / "failure.json")
 
 
+def app_command(request):
+    """Only the local setup can grant access. Telegram supplies an action and an opaque ID."""
+    action = request.get("action")
+    app_id = request.get("id", "")
+    if action not in ("list", "running", "open") or not isinstance(app_id, str):
+        return {"error": "appsDenied"}
+    policy_file = JOBS.parent / "apps.json"
+    try:
+        if not policy_file.is_file():
+            return {"error": "appsOff"}
+        policy = json.loads(policy_file.read_text(encoding="utf-8-sig"))
+        if not isinstance(policy, dict) or policy.get("mode") not in ("all", "selected"):
+            return {"error": "appsOff"}
+        allowed = policy.get("allowed", [])
+        if not isinstance(allowed, list) or not all(
+            isinstance(i, str) and re.fullmatch("[a-f0-9]{24}", i) for i in allowed
+        ):
+            return {"error": "appsOff"}
+        if policy["mode"] == "selected" and not allowed:
+            return {"error": "appsOff"}
+        packet = {"mode": policy["mode"], "allowed": allowed, "action": action}
+        if action == "open":
+            if not re.fullmatch("[a-f0-9]{24}", app_id) or (
+                policy["mode"] == "selected" and app_id not in allowed
+            ):
+                return {"error": "appsDenied"}
+            packet["id"] = app_id
+        shell = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+        result = subprocess.run(
+            [str(shell), "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "RemoteSigned",
+             "-File", str(Path(__file__).with_name("AppCatalog.ps1"))],
+            input=json.dumps(packet).encode("utf-8"), stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW, timeout=15,
+        )
+        if result.returncode == 0:
+            response = json.loads(result.stdout.decode("utf-8-sig"))
+            if isinstance(response, dict):
+                return response
+    except (OSError, KeyError, ValueError, subprocess.TimeoutExpired):
+        pass
+    return {"error": "appsError"}
+
+
 def main():
     global LANGUAGE
     if sys.argv[1:2] == ["--wait-answer"]:
@@ -1251,6 +1294,7 @@ def main():
         if request.get("language") in LABELS["language"]:
             LANGUAGE = request["language"]
         handlers = {
+            "apps": lambda: app_command(request),
             "answer": lambda: answer_question(request),
             "upload": lambda: upload(request),
             "recent": recent,

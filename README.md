@@ -81,6 +81,20 @@ The bot groups an album into one request. Send up to 10 files, each up to 20 MB,
 
 Files remain under `%LOCALAPPDATA%\CodexTelegramWindows\codex-jobs\inbox` by chat and message. Codex receives verified local paths. Unknown and executable file types get a `.bin` suffix. There is no automatic cleanup. Send only files you may share with Telegram and Codex. The outgoing files option is independent.
 
+## Launch Windows apps from Telegram
+
+In setup choose **0** (default, disabled), **1** (select app numbers separated by commas) or **2** (all supported Start menu apps, including future additions). This allows the paired Telegram account to start apps on your PC without a second prompt. The selected mode also limits which running apps the bot can list. Use a short allowlist if you share the PC.
+
+Open `/apps`, search with `/apps chrome` and tap a name to launch. Tap a star to add or remove a favorite. Try `/open Chrome`, `/favorites` and `/running`. The running list shows matching apps with visible windows. Window titles and command lines stay on the PC.
+
+To change access locally, run this from the bot folder. Choose 0 to revoke it. The bot reads the local policy on each request. Telegram cannot change permissions.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\ConfigureApps.ps1 -Language en
+```
+
+Apps open in your signed-in Windows session. A launch request does not guarantee a visible window. The bot uses the local catalog and accepts no paths, URLs or command arguments. Some shortcuts, administrative tools and installers are excluded.
+
 ## Commands
 
 | Command | Action |
@@ -93,6 +107,10 @@ Files remain under `%LOCALAPPDATA%\CodexTelegramWindows\codex-jobs\inbox` by cha
 | `/voice` | Get voice instructions. Reply with a Telegram voice note up to 2 minutes and 5 MB. Review the transcript and target within five minutes before sending. |
 | `/preview` | Check settings or reply to a result to request its images. |
 | `/preview_on`, `/preview_off` | Switch between automatic delivery and previews on request. |
+| `/apps` | Browse or search allowed apps |
+| `/open` | Launch by name, e.g. /open Chrome |
+| `/favorites` | Favorite apps |
+| `/running` | Running apps with visible windows |
 | `/screenshot` | Select an area on the PC with Win+Shift+S, paste it into the bot window with Ctrl+V, review and send. |
 | `/shutdown 30`, `/reboot 10`, `/cancel` | Request a power action in minutes or cancel the timer. Omitting the delay requests immediate action after confirmation. |
 

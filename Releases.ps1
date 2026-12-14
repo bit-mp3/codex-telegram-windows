@@ -1,5 +1,5 @@
 ﻿# Set this to the stable version shipped with the source tree before tagging it.
-$script:botVersion = [version]'0.6.1'
+$script:botVersion = [version]'0.7.0'
 $script:nextReleaseCheck = [DateTime]::MinValue
 
 function Get-PublicRelease {

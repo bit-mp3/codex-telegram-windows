@@ -31,6 +31,16 @@ Gardez la fenêtre ouverte. Essayez `/status` et `/active`. Répondez à une not
 
 Activez les réponses et attendez la fin de la tâche. Répondez à un résultat avec un fichier ou une photo. Indiquez la tâche en légende ou répondez à l’accusé de réception plus tard. Chaque album forme une seule demande, avec 10 fichiers de 20 Mo chacun au maximum. Les copies restent sur le PC jusqu’à leur suppression.
 
+## Applications autorisées
+
+Lancement à distance et affichage de la liste des applications ouvertes. Saisis 0 pour désactiver les deux fonctions (par défaut), 1 pour les applications sélectionnées ou 2 pour toutes les applications compatibles du menu Démarrer, y compris les ajouts futurs.
+
+Utilise /apps nom pour rechercher une application et /open nom pour la lancer. Appuie sur l’étoile pour l’ajouter aux favoris ou la retirer.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\ConfigureApps.ps1 -Language fr
+```
+
 ## Commandes
 
 | Telegram | Commandes |
@@ -46,6 +56,10 @@ Activez les réponses et attendez la fin de la tâche. Répondez à un résultat
 | `/preview` | Régler les aperçus ou voir les captures en réponse à un résultat |
 | `/preview_on` | Envoyer les aperçus automatiquement |
 | `/preview_off` | Envoyer les aperçus uniquement sur demande |
+| `/apps` | Afficher ou rechercher les applications autorisées |
+| `/open` | Lancer par nom, par exemple /open Chrome |
+| `/favorites` | Applications favorites |
+| `/running` | Applications en cours avec fenêtres visibles |
 | `/screenshot` | Demander une capture d’écran à confirmer sur le PC |
 | `/shutdown` | Éteindre le PC maintenant ou dans quelques minutes |
 | `/reboot` | Redémarrer le PC maintenant ou programmer le redémarrage |

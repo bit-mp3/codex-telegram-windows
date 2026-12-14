@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $root = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString('N')))).FullName
 $env:LOCALAPPDATA = $root
 $env:CODEX_HOME = Join-Path $root 'empty'
-Copy-Item "$Source/Setup.ps1" $root
+Copy-Item "$Source/Setup.ps1","$Source/ConfigureApps.ps1" $root
 Copy-Item "$Source/Language.ps1","$Source/messages.json" $root
 @'
 function Invoke-Api($Method,$Body) {

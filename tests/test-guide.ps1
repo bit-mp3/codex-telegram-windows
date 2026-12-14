@@ -20,7 +20,7 @@ foreach($language in 'ru','en','es','de','fr','pt','uk'){
     Handle-Message @{from=$msg.from;chat=$msg.chat;text="/lang $language"}
     if ($last.text -ne (Get-Label 'selected')) { throw 'Language command' }
     $commands=@(Get-BotCommands)
-    foreach($command in 'start','help','status','language','active','codex','voice','preview','preview_on','preview_off','screenshot','shutdown','reboot','cancel'){
+    foreach($command in 'start','help','status','language','active','codex','voice','preview','preview_on','preview_off','apps','open','favorites','running','screenshot','shutdown','reboot','cancel'){
         if ($command -notin $commands.command) {throw "Missing $command"}
     }
     foreach($cmd in '/start','/help@fixture_bot','/status'){
