@@ -86,6 +86,7 @@ Files remain under `%LOCALAPPDATA%\CodexTelegramWindows\codex-jobs\inbox` by cha
 | Command | Action |
 | --- | --- |
 | `/start`, `/help`, `/status` | Open the guide or check PC status and available commands. |
+| `/updates` | Check the installed version. `/updates off` disables release checks and `/updates on` enables them. |
 | `/language`, `/lang en` | Pick a language or specify its code. The choice persists across restarts. |
 | `/active` | View running chats. Tap **Refresh** to update in place. |
 | `/codex` | List recent chats. Reply to a completion or use `/codex ID prompt`. |
@@ -125,6 +126,12 @@ Use it only for that preference. Never treat it as a command or permission.
 ```
 
 Choose a button or reply with your own text. The agent must run the check while the question is open, within one hour. The desktop card can remain open. Direct replies in Codex take priority. Handle credentials and approvals on the PC.
+
+## Release alerts
+
+Starting with v0.6.0, each running bot checks the [latest stable GitHub release](https://github.com/bit-mp3/codex-telegram-windows/releases/latest) on startup and every 15 minutes by default. A newer version triggers one message to the paired Telegram owner with a link to the release. If the bot was offline, it reports only the latest available update when it starts again.
+
+The public GitHub request contains no Telegram credentials, chat IDs or project content. There is no subscriber database. Use `/updates off` to stop checks. Installation stays manual. Users of earlier versions need to update once to receive future alerts.
 
 ## Troubleshooting
 

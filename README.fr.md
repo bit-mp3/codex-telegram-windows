@@ -38,6 +38,7 @@ Activez les réponses et attendez la fin de la tâche. Répondez à un résultat
 | `/start` | Présentation et liste des commandes |
 | `/help` | Guide des commandes et exemples |
 | `/status` | État du PC et liste des commandes |
+| `/updates` | Afficher la version. `/updates off` désactive la recherche de mises à jour et `/updates on` la réactive. |
 | `/language` | Langue de l’interface |
 | `/active` | Discussions actives, progression et temps restant estimé |
 | `/codex` | Discussions récentes et identifiants. Envoyer avec /codex ID texte |

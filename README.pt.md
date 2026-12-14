@@ -38,6 +38,7 @@ Ative as respostas e aguarde o fim da tarefa. Responda a um resultado com um arq
 | `/start` | Boas-vindas e lista de comandos |
 | `/help` | Guia de comandos e exemplos |
 | `/status` | Estado do PC e lista de comandos |
+| `/updates` | Ver a versão. `/updates off` desativa a verificação de atualizações e `/updates on` a reativa. |
 | `/language` | Idioma da interface |
 | `/active` | Chats ativos, progresso e previsão de término |
 | `/codex` | Chats recentes e IDs. Envie mensagens com /codex ID texto |

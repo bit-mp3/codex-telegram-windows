@@ -38,6 +38,7 @@ powershell.exe -NoProfile -STA -ExecutionPolicy RemoteSigned -File .\Bot.ps1
 | `/start` | Знайомство з ботом і всі команди |
 | `/help` | Довідка та приклади команд |
 | `/status` | Стан ПК і список команд |
+| `/updates` | Перевірити версію. `/updates off` вимикає перевірку оновлень, `/updates on` вмикає її. |
 | `/language` | Мова інтерфейсу |
 | `/active` | Активні чати, перебіг роботи й орієнтовний час |
 | `/codex` | Нещодавні чати та їхні ID. Формат /codex ID текст |

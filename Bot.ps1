@@ -10,6 +10,7 @@ Add-Type -Path (Join-Path $PSScriptRoot 'Sessions.cs')
 $script:config = Get-Content -LiteralPath (Join-Path $DataRoot 'config.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 . (Join-Path $PSScriptRoot 'Telegram.ps1')
 . (Join-Path $PSScriptRoot 'Language.ps1')
+. (Join-Path $PSScriptRoot 'Releases.ps1')
 . (Join-Path $PSScriptRoot 'Voice.ps1')
 . (Join-Path $PSScriptRoot 'Power.ps1')
 . (Join-Path $PSScriptRoot 'Share.ps1')
@@ -22,6 +23,8 @@ $script:state.lowUsage = @{}
 $script:state.incoming = @{}
 if (Test-Path -LiteralPath $script:statePath) {
     $saved = Get-Content -LiteralPath $script:statePath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $script:state.releaseMuted = [bool]$saved.releaseMuted
+    $script:state.releaseNotified = [string]$saved.releaseNotified
     $script:state.offset = [long]$saved.offset
     foreach ($entry in $saved.incoming.PSObject.Properties) { $script:state.incoming[$entry.Name] = $entry.Value }
     foreach ($entry in $saved.lowUsage.PSObject.Properties) { $script:state.lowUsage[$entry.Name] = $entry.Value }
@@ -70,6 +73,10 @@ function Handle-Message($Message) {
     if ($Message.document -or $Message.photo -or $Message.video -or $Message.audio) { Receive-CodexFile $Message; return }
     if ($Message.voice) { Start-VoiceReply $Message; return }
     if (-not $Message.text) { return }
+    if ($Message.text.Trim() -match '^/updates(?:@\w+)?(?:\s+(on|off))?$') {
+        Set-ReleaseAlerts $owner $Matches[1]
+        return
+    }
     if ($Message.text.Trim() -match '^/(start|help|status)(?:@\w+)?(?:\s+.*)?$') {
         Show-BotGuide $owner $Matches[1]
         return
@@ -180,6 +187,7 @@ try {
                 Save-State
             }
             if ($updates.Count -lt 20) { Flush-CodexFiles }
+            Update-ReleaseAlerts
         } catch { Write-Log $_.Exception.Message; Start-Sleep -Seconds 5 }
     }
 } finally { Stop-VoiceWorker; $mutex.ReleaseMutex(); $mutex.Dispose() }

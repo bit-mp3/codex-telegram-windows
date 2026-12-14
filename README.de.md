@@ -38,6 +38,7 @@ Aktiviere Chatantworten und warte, bis die Aufgabe abgeschlossen ist. Antworte a
 | `/start` | Einführung und alle Befehle |
 | `/help` | Befehlsübersicht mit Beispielen |
 | `/status` | PC-Status und Befehlsübersicht |
+| `/updates` | Version anzeigen. `/updates off` deaktiviert die Suche nach Updates, `/updates on` aktiviert sie. |
 | `/language` | Sprache der Benutzeroberfläche |
 | `/active` | Aktive Chats, Fortschritt und geschätzte Restzeit |
 | `/codex` | Letzte Chats und IDs. Nachricht mit /codex ID Text senden |

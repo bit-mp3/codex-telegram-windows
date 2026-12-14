@@ -38,6 +38,7 @@ Activa las respuestas y espera a que termine la tarea. Responde a un resultado c
 | `/start` | Bienvenida y todos los comandos |
 | `/help` | Guía y ejemplos |
 | `/status` | Estado del PC y lista de comandos |
+| `/updates` | Ver la versión. `/updates off` desactiva la búsqueda de actualizaciones y `/updates on` la reactiva. |
 | `/language` | Idioma de la interfaz |
 | `/active` | Chats activos, progreso y tiempo estimado |
 | `/codex` | Chats recientes e ID. Envía con /codex ID texto |

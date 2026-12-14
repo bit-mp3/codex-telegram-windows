@@ -1303,5 +1303,50 @@
     "fr": "« {0} » · Fichiers acceptés pour Codex : {1}. Vous pouvez répondre ici.",
     "pt": "“{0}” · Arquivos recebidos para o Codex: {1}. Você pode responder aqui.",
     "uk": "«{0}» · Прийнято файлів для Codex: {1}. Можеш відповісти на це повідомлення."
+  },
+  "menuUpdates": {
+    "ru": "Уведомления о новых версиях бота",
+    "en": "Bot release notifications",
+    "es": "Avisos de nuevas versiones del bot",
+    "de": "Hinweise auf neue Bot-Versionen",
+    "fr": "Alertes de mise à jour du bot",
+    "pt": "Avisos de novas versões do bot",
+    "uk": "Сповіщення про нові версії бота"
+  },
+  "updatesOn": {
+    "ru": "Установлена версия {0}. Уведомления включены. Отключить командой /updates off",
+    "en": "Installed version {0}. Notifications are on. Disable with /updates off",
+    "es": "Versión instalada {0}. Avisos activados. Desactívalos con /updates off",
+    "de": "Installierte Version {0}. Benachrichtigungen sind aktiv. Ausschalten mit /updates off",
+    "fr": "Version installée {0}. Alertes activées. Pour les désactiver, envoyez /updates off",
+    "pt": "Versão instalada {0}. Avisos ativados. Desative com /updates off",
+    "uk": "Встановлено версію {0}. Сповіщення ввімкнено. Щоб вимкнути, надішли /updates off"
+  },
+  "updatesOff": {
+    "ru": "Установлена версия {0}. Уведомления отключены. Включить командой /updates on",
+    "en": "Installed version {0}. Notifications are off. Enable with /updates on",
+    "es": "Versión instalada {0}. Avisos desactivados. Actívalos con /updates on",
+    "de": "Installierte Version {0}. Benachrichtigungen sind aus. Einschalten mit /updates on",
+    "fr": "Version installée {0}. Alertes désactivées. Pour les activer, envoyez /updates on",
+    "pt": "Versão instalada {0}. Avisos desativados. Ative com /updates on",
+    "uk": "Встановлено версію {0}. Сповіщення вимкнено. Щоб увімкнути, надішли /updates on"
+  },
+  "releaseNotice": {
+    "ru": "<b>Вышло обновление Codex в Telegram {0}</b>\n\nУ тебя установлена версия {1}. Посмотри, что изменилось, и скачай новую версию на GitHub.\n\nОтключить уведомления можно командой /updates off",
+    "en": "<b>Codex in Telegram {0} is available</b>\n\nYou have {1}. See what changed and download the update on GitHub.\n\nMute alerts with /updates off",
+    "es": "<b>Ya está disponible Codex en Telegram {0}</b>\n\nTienes la versión {1}. Consulta las novedades y descarga la actualización en GitHub.\n\nDesactiva los avisos con /updates off",
+    "de": "<b>Codex in Telegram {0} ist verfügbar</b>\n\nDu nutzt {1}. Auf GitHub findest du die Änderungen und den Download.\n\nMeldungen ausschalten mit /updates off",
+    "fr": "<b>Codex dans Telegram {0} est disponible</b>\n\nVous utilisez la version {1}. Consultez les nouveautés et téléchargez la mise à jour sur GitHub.\n\nDésactivez les alertes avec /updates off",
+    "pt": "<b>Codex no Telegram {0} disponível</b>\n\nVocê usa a versão {1}. Confira as novidades e baixe a atualização no GitHub.\n\nDesative os avisos com /updates off",
+    "uk": "<b>Вийшло оновлення Codex у Telegram {0}</b>\n\nУ тебе встановлено версію {1}. Переглянь зміни та завантаж оновлення на GitHub.\n\nЩоб вимкнути сповіщення, надішли /updates off"
+  },
+  "releaseLink": {
+    "ru": "Открыть на GitHub",
+    "en": "View on GitHub",
+    "es": "Ver en GitHub",
+    "de": "Auf GitHub öffnen",
+    "fr": "Voir sur GitHub",
+    "pt": "Abrir no GitHub",
+    "uk": "Відкрити на GitHub"
   }
 }
