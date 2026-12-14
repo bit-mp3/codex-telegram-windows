@@ -35,7 +35,7 @@
 ## What arrives in Telegram
 
 - **Finished tasks** include a summary, clickable links and formatted tables. A result can include a swipeable gallery and downloadable files. If Telegram rejects the combined format, the bot tries separate messages.
-- **Progress** includes elapsed time and the latest update. Refresh the same message. A percentage appears when Codex reports plan steps. Time estimates depend on available history.
+- **Progress** includes elapsed time and the latest update. Refresh the same message. With a plan, the percentage counts completed steps. Without one, ≈ marks an estimate from previous task durations. An empty bar means there is no timing history yet.
 - **Questions** can have two choices per row and a custom text reply. See [answering questions](#answering-questions) to connect this to a running task.
 - **Low context** and **account limits** trigger separate alerts below 5% when local usage data is available. If continuation is enabled, the context alert lets you start a fresh read-only session in the same folder. It carries excerpts from up to three requests and two results. It waits up to an hour for the current turn to finish.
 

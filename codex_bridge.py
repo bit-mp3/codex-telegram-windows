@@ -200,7 +200,7 @@ def update_activity(state, row, plain=False):
         current["steps"] = sum(step.get("status") == "completed" for step in plan), len(plan)
 
 
-def active_turn(path, now):
+def active_turn(path, now, baseline=None):
     state = {}
     with path.open("rb") as stream:
         for line in stream:
@@ -214,10 +214,35 @@ def active_turn(path, now):
                 continue
             update_activity(state, row)
     if not state.get("ended"):
-        return activity_detail(state, now)
+        return activity_detail(state, now, baseline)
 
 
-def activity_detail(state, now):
+def typical_duration(files):
+    # Only use aggregate durations. Never include another chat's text or title.
+    samples = [v for entry in files.values()
+               for v in (entry.get("activity") or {}).get("history", [])[-5:]
+               if 0 < v < 14400]
+    return statistics.median(samples) if samples else None
+
+
+def progress_estimate(elapsed, history, steps, baseline=None):
+    if steps:
+        done, total = steps
+        if done >= total:
+            return None, None
+        if done and elapsed:
+            return None, max(1, round(elapsed * (total - done) / done))
+    samples = [v for v in history[-30:] if 0 < v < 14400]
+    typical = statistics.median(samples) if samples else baseline
+    if not typical:
+        return None, None
+    # Beyond the typical duration keep a tail instead of claiming completion.
+    remaining = max(1, round(max(typical - elapsed, typical / 5)))
+    pct = min(99, int(100 * elapsed / (elapsed + remaining)))
+    return (None if steps else pct), remaining
+
+
+def activity_detail(state, now, baseline=None):
     current = state.get("current")
     history = state.get("history", [])
     if not current or not current["start"]:
@@ -231,21 +256,25 @@ def activity_detail(state, now):
         lines.append(current["note"])
     if idle > 600:
         return current["last"], "\n".join(lines)
-    if current.get("steps"):
-        done, total = current["steps"]
+    steps = current.get("steps")
+    pct, remaining = progress_estimate(int(elapsed), history, steps, baseline)
+    if steps:
+        done, total = steps
         lines.append(label("plan", done, total, int(100 * done / total)))
-        if 0 < done < total and elapsed >= 30:
-            lines.append(label("pace") + " " + duration(elapsed * (total - done) / done))
-    else:
-        longer = [value - elapsed for value in history[-30:] if elapsed < value < 14400]
-        if len(longer) >= 5:
-            lines.append(label("history") + " " + duration(statistics.median(longer)))
-        else:
-            lines.append(label("noEta"))
+    elif pct is not None:
+        lines.append("█" * (pct // 10) + "░" * (10 - pct // 10) + f" ≈{pct}%")
+    if remaining is not None:
+        lines.append(label("pace" if steps and steps[0] else "history") + " " + duration(remaining))
+    elif not steps:
+        lines.append(label("noEta"))
     return current["last"], "\n".join(lines)
 
 
 def active_chats():
+    try:
+        baseline = typical_duration(json.loads(SCAN_CACHE.read_text(encoding="utf-8")).get("files", {}))
+    except (OSError, ValueError):
+        baseline = None
     now = time.time()
     names = titles()
     entries = []
@@ -254,7 +283,7 @@ def active_chats():
             info = metadata(path)
             if not info:
                 continue
-            active = active_turn(path, now)
+            active = active_turn(path, now, baseline)
             if active:
                 last, detail = active
                 title = " ".join(brief_result(summary(info, names)["title"]).split())[:120]
@@ -334,25 +363,17 @@ def track_usage(latest, event, thread, at):
             latest[f"account/{minutes}"] = {"at": at, "minutes": minutes, "left": 100 - pct, "reset": reset}
 
 
-def live_fields(current, history, steps, now, fresh):
+def live_fields(current, history, steps, now, fresh, baseline=None):
     elapsed = max(0, int(now - current["start"]))
-    remaining = None
-    if steps:
-        done, total = steps
-        if 0 < done < total and elapsed >= 30:
-            remaining = elapsed * (total - done) / done
-    elif fresh:
-        samples = [v - elapsed for v in history[-30:] if elapsed < v < 14400]
-        if len(samples) >= 5:
-            remaining = statistics.median(samples)
+    pct, remaining = progress_estimate(elapsed, history, steps, baseline) if fresh else (None, None)
     edits = current.get("edits", {})
     return dict(model=current.get("model"), effort=current.get("effort"), elapsed=elapsed,
-                remaining=round(remaining) if remaining is not None else None,
+                remaining=remaining, estimate_pct=pct,
                 note=current.get("note", ""), fresh=fresh, files=len(edits),
                 added=sum(v[0] for v in edits.values()), removed=sum(v[1] for v in edits.values()))
 
 
-def forum_activity(state, since, now):
+def forum_activity(state, since, now, baseline=None):
     current = state.get("current")
     if not current or not current["id"] or not current["start"]:
         return None
@@ -361,14 +382,14 @@ def forum_activity(state, since, now):
             return None
         detail = ""
     else:
-        status = activity_detail(state, now)
+        status = activity_detail(state, now, baseline)
         if not status:
             return None
         detail = status[1]
     fresh = not state["ended"] and now - current["last"] <= 600
     steps = current.get("steps") if fresh else None
     return {**state["thread"], "turn": current["id"], "started": current["start"],
-            "steps": steps, "live": live_fields(current, state.get("history", []), steps, now, fresh),
+            "steps": steps, "live": live_fields(current, state.get("history", []), steps, now, fresh, baseline),
             "at": current["last"], "detail": detail, "ended": state["ended"]}
 
 
@@ -383,6 +404,7 @@ def scan(since, dialogs=False, forum=False):
     except (OSError, ValueError):
         previous = {}
     cached_files = previous.get("files", {}) if previous.get("since", since) <= since else {}
+    baseline = typical_duration(cached_files) if forum else None
     updated_files = {}
     for path in (CODEX_HOME / "sessions").glob("*/*/*/rollout-*.jsonl"):
         try:
@@ -406,7 +428,7 @@ def scan(since, dialogs=False, forum=False):
         if state is not None:
             updated_files[str(path)]["activity"] = state
             if forum:
-                entry = forum_activity(state, since, now)
+                entry = forum_activity(state, since, now, baseline)
                 if entry and not entry["ended"] and task_control.was_stopped(entry["id"], entry["turn"], JOBS):
                     entry.update(ended="aborted", detail="")
                 if entry and entry["at"] > activity.get(entry["id"], {}).get("at", 0):

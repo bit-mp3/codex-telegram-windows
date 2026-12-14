@@ -62,6 +62,13 @@ if ($kb.inline_keyboard.Count -ne 2 -or $kb.inline_keyboard[1].Count -ne 2) {thr
 $sample.steps=$null
 $sample.live.remaining=$null
 if ((Format-LiveCard $sample) -match '%|осталось') {throw 'invented progress'}
+$sample.live.estimate_pct=35
+$sample.live.remaining=42
+if ((Format-LiveCard $sample) -notlike '*███░░░░░░░*≈35%*осталось ~42 сек*') {throw 'Estimated progress'}
+$sample.ended='done'
+if ((Format-LiveCard $sample) -notlike '*██████████*100%*') {throw 'Final progress'}
+$sample.ended='aborted'
+if ((Format-LiveCard $sample) -like '*100%*') {throw 'Aborted progress'}
 $activity=@{id=$id;title='demo';turn='t1';at=100;detail='one'}
 Update-DirectActivity $activity
 $n=$sent.Count

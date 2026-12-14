@@ -114,6 +114,7 @@ function Format-LiveCard($Item) {
     if (!$title) {$title='Codex'}
     if ($Item.ended) {
         $status=if ($Item.ended -eq 'done') {Get-Label 'complete'} else {Get-Label 'forumStopped'}
+        if ($Item.ended -eq 'done') {return "✅ <b>$title</b>`n<code>██████████</code> <b>100%</b>`n$([Net.WebUtility]::HtmlEncode($status))"}
         return "<b>$title</b>`n$([Net.WebUtility]::HtmlEncode($status))"
     }
     $live=$Item.live
@@ -131,16 +132,25 @@ function Format-LiveCard($Item) {
         if ($live.effort) {$model+=' · '+$live.effort.Substring(0,1).ToUpperInvariant()+$live.effort.Substring(1)}
         $parts+=[Net.WebUtility]::HtmlEncode($model)
     }
+    $prefix=''
+    $percent=$null
     if ($Item.steps -and $Item.steps[1] -gt 0) {
         $percent=[int][math]::Floor(100*$Item.steps[0]/$Item.steps[1])
+    } elseif ($live.fresh -and $null -ne $live.estimate_pct) {
+        $prefix='≈'
+        $percent=[int]$live.estimate_pct
+    }
+    if ($null -ne $percent) {
         $filled=[int][math]::Floor($percent/10)
         $bar=('█'*$filled)+('░'*(10-$filled))
-        $parts+="`n<code>$bar</code> <b>$percent%</b>"
+        $parts+="`n<code>$bar</code> <b>$prefix$percent%</b>"
+    } elseif ($live.fresh) {
+        $parts+="`n<code>░░░░░░░░░░</code>  $(Get-Label 'noEta')"
     }
     $timer="⏱ $([math]::Floor($live.elapsed/60)) $minute $($live.elapsed%60) $seconds"
     if ($null -ne $live.remaining) {
-        $eta=[math]::Max(1,[int][math]::Round($live.remaining/60))
-        $timer+=" · $left ~$eta $minute"
+        $eta=if ($live.remaining -lt 60) {"$($live.remaining) $seconds"} else {"$([int][math]::Round($live.remaining/60)) $minute"}
+        $timer+=" · $left ~$eta"
     }
     if (!$live.fresh) {$timer=[Net.WebUtility]::HtmlEncode(($Item.detail -split "`n")[0])}
     $parts+=$timer
