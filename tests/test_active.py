@@ -1,0 +1,46 @@
+import sys, json, io
+from datetime import datetime, timezone
+sys.path.insert(0,sys.argv[1])
+import codex_bridge as b
+
+class Log:
+    data = b""
+    def open(self, mode):
+        return io.BytesIO(self.data)
+    def add(self,t,kind,**payload):
+        self.data += json.dumps(dict(timestamp=datetime.fromtimestamp(t,timezone.utc).isoformat(),
+            type="event_msg",payload=dict(type=kind,**payload))).encode()+b"\n"
+    def report(self,t):
+        return b.active_turn(self,t)
+
+p=Log()
+p.add(100,"task_started")
+p.add(120,"item_completed",item=dict(type="AgentMessage",phase="commentary",
+    content=[dict(type="Text",text="Готово 2 из 5 этапов. token=hidden")]))
+p.add(130,"item_completed",item=dict(type="Reasoning",text="hidden"))
+detail=p.report(220)[1]
+assert "40%" in detail and "3 мин" in detail and "hidden" not in detail
+assert "неизвестен" in p.report(800)[1]
+p.add(100000,"thread_settings_applied")
+assert not p.report(100001)
+p.add(100002,"turn_aborted")
+assert not p.report(100003)
+q=Log()
+for i in range(5):
+    q.add(1000+i*500,"task_started")
+    q.add(1300+i*500,"task_complete")
+assert not q.report(3500)
+q.add(3500,"task_started")
+assert "4 мин" in q.report(3560)[1]
+q.add(3560,"plan_update",plan=[dict(status="completed"),dict(status="pending")])
+q.data+=b'{"incomplete"'
+assert "50%" in q.report(3561)[1]
+b.titles=lambda:{}
+b.session_paths=lambda:[]
+assert "нет активных" in b.active_chats()["pages"][0]
+b.session_paths=lambda:[q]*50
+b.metadata=lambda path:dict(id="abc",cwd="chat")
+b.time.time=lambda:3561
+pages=b.active_chats()["pages"]
+assert len(pages)>1 and sum(page.count("50%") for page in pages)==50
+print("Active chat tests passed")

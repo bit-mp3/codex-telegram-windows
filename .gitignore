@@ -1,0 +1,16 @@
+*
+!/.gitignore
+!/.gitattributes
+!/*.ps1
+!/Sessions.cs
+!/codex_bridge.py
+!/README.md
+!/docs/
+!/docs/*.md
+!/docs/*.svg
+!/tests/
+!/tests/*.ps1
+!/tests/*.py
+!/.github/
+!/.github/workflows/
+!/.github/workflows/*.yml

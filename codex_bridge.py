@@ -1,0 +1,614 @@
+"""Local Codex operations. Run in the owner's Windows session, never as SYSTEM."""
+
+import base64
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import statistics
+import subprocess
+import sys
+import time
+from datetime import datetime
+from urllib.parse import unquote
+
+
+CODEX_HOME = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
+JOBS = Path(os.environ["LOCALAPPDATA"]) / "CodexTelegramWindows" / "codex-jobs"
+SCAN_CACHE = JOBS.parent / "codex-scan.json"
+UUID = re.compile(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}", re.I)
+
+
+def records(path):
+    with path.open(encoding="utf-8-sig") as stream:
+        for line in stream:
+            # A rollout may be written while it is being read.
+            if not line.endswith("\n"):
+                break
+            try:
+                yield json.loads(line)
+            except ValueError:
+                continue
+
+
+def timestamp(value):
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp()
+    except (AttributeError, ValueError):
+        return 0
+
+
+def session_paths(since=0):
+    paths = []
+    for path in (CODEX_HOME / "sessions").glob("*/*/*/rollout-*.jsonl"):
+        try:
+            modified = path.stat().st_mtime
+        except FileNotFoundError:
+            continue
+        if modified >= since:
+            paths.append((modified, path))
+    return [path for _, path in sorted(paths, reverse=True)]
+
+
+def metadata(path):
+    first = next(records(path), {})
+    if first.get("type") != "session_meta":
+        return None
+    info = first["payload"]
+    if (
+        info.get("parent_thread_id")
+        or isinstance(info.get("source"), dict)
+        or info.get("thread_source") not in (None, "user", "agent_created_thread")
+        or not UUID.fullmatch(info.get("id", ""))
+    ):
+        return None
+    return info
+
+
+def titles():
+    index = CODEX_HOME / "session_index.jsonl"
+    if not index.is_file():
+        return {}
+    return {row.get("id"): row["thread_name"] for row in records(index) if row.get("thread_name")}
+
+
+def summary(info, names):
+    cwd = Path(info["cwd"])
+    name = names.get(info["id"]) or cwd.name or info["id"]
+    return {"id": info["id"], "title": " ".join(brief_result(name).split())[:120] or "Codex"}
+
+
+def recent():
+    names = titles()
+    result = []
+    for path in session_paths():
+        info = metadata(path)
+        if info:
+            result.append(summary(info, names))
+        if len(result) >= 8:
+            break
+    return {"threads": result}
+
+
+def duration(seconds):
+    minutes = max(1, round(seconds / 60))
+    if seconds < 60:
+        return "меньше минуты"
+    if minutes < 60:
+        return f"{minutes} мин"
+    return f"{minutes // 60} ч {minutes % 60} мин"
+
+
+def active_turn(path, now):
+    history = []
+    current = None
+    with path.open("rb") as stream:
+        for line in stream:
+            if not line.endswith(b"\n") or b'"event_msg"' not in line[:140]:
+                continue
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if row.get("type") != "event_msg":
+                continue
+            event = row["payload"]
+            kind = event.get("type")
+            at = timestamp(row.get("timestamp"))
+            if kind == "task_started":
+                current = {"id": event.get("turn_id"), "start": at, "last": at}
+                continue
+            if not current or event.get("turn_id") not in (None, current["id"]):
+                continue
+            if kind in ("task_complete", "turn_aborted"):
+                if kind == "task_complete" and at > current["start"]:
+                    history.append(at - current["start"])
+                current = None
+                continue
+            if kind == "thread_settings_applied":
+                continue
+            current["last"] = max(at, current["last"])
+            item = event.get("item") or {}
+            if kind == "item_completed" and item.get("type") == "AgentMessage" and item.get("phase") == "commentary":
+                note = " ".join(part.get("text", "") for part in item.get("content", []) if part.get("type") == "Text")
+                current["note"] = " ".join(brief_result(note).split())[:260]
+                progress = re.search(r"(?i)\b(?:готово|выполнено|завершено)\s+(\d+)\s*(?:из|/)\s*(\d+)\s+(?:этап|шаг|пункт)", note)
+                if progress:
+                    done, total = map(int, progress.groups())
+                    if 0 <= done <= total and total:
+                        current["steps"] = done, total
+            if kind in ("plan_update", "turn_plan_updated") and event.get("plan"):
+                plan = event["plan"]
+                current["steps"] = sum(step.get("status") == "completed" for step in plan), len(plan)
+    if not current or not current["start"]:
+        return None
+    elapsed = max(0, now - current["start"])
+    idle = max(0, now - current["last"])
+    if idle > 86400:
+        return None
+    lines = [f"Нет обновлений {duration(idle)}. Статус неизвестен." if idle > 600 else f"В работе {duration(elapsed)}"]
+    if current.get("note"):
+        lines.append(current["note"])
+    if idle > 600:
+        return current["last"], "\n".join(lines)
+    if current.get("steps"):
+        done, total = current["steps"]
+        lines.append(f"По плану {done} из {total} ({int(100 * done / total)}%)")
+        if 0 < done < total and elapsed >= 30:
+            lines.append("По темпу этапов осталось примерно " + duration(elapsed * (total - done) / done))
+    else:
+        longer = [value - elapsed for value in history[-30:] if elapsed < value < 14400]
+        if len(longer) >= 5:
+            lines.append("По истории чата осталось примерно " + duration(statistics.median(longer)))
+        else:
+            lines.append("Пока мало данных для прогноза.")
+    return current["last"], "\n".join(lines)
+
+
+def active_chats():
+    now = time.time()
+    names = titles()
+    entries = []
+    for path in session_paths():
+        try:
+            info = metadata(path)
+            if not info:
+                continue
+            active = active_turn(path, now)
+            if active:
+                last, detail = active
+                title = " ".join(brief_result(summary(info, names)["title"]).split())[:120]
+                entries.append((last, f"{title}\n{detail}"))
+        except FileNotFoundError:
+            continue
+    pages = []
+    page = ""
+    for last, entry in sorted(entries, reverse=True):
+        if len(page) + len(entry) > 1900:
+            pages.append(page)
+            page = ""
+        page = (page + "\n\n" + entry).strip()
+    return {"pages": pages + [page or "Сейчас нет активных локальных чатов Codex."]}
+
+
+def dialog_windows():
+    """Only inspect window classes, standard control IDs and ownership on this desktop."""
+    import ctypes as c
+    from ctypes import wintypes as w
+    user = c.WinDLL("user32")
+    callback = c.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)
+    user.GetWindow.restype = user.GetDlgItem.restype = w.HWND
+    result = []
+
+    @callback
+    def visit(handle, unused):
+        hwnd = w.HWND(handle)
+        if not user.IsWindowVisible(hwnd) or not user.IsWindowEnabled(hwnd):
+            return True
+        name = c.create_unicode_buffer(128)
+        user.GetClassNameW(hwnd, name, len(name))
+        owner = user.GetWindow(hwnd, 4)  # GW_OWNER
+        modal = owner and not user.IsWindowEnabled(w.HWND(owner))
+        if name.value == '#32770':
+            # IDOK, IDCANCEL, IDABORT, IDRETRY, IDIGNORE, IDYES, IDNO
+            for control in range(1, 8):
+                button = user.GetDlgItem(hwnd, control)
+                if button and user.IsWindowVisible(w.HWND(button)):
+                    user.GetClassNameW(w.HWND(button), name, len(name))
+                    if name.value == 'Button':
+                        break
+            else:
+                if not modal:
+                    return True
+        elif not modal:
+            return True
+        pid = w.DWORD()
+        user.GetWindowThreadProcessId(hwnd, c.byref(pid))
+        if pid.value:
+            result.append({"pid": pid.value, "window": handle})
+        return True
+
+    if not user.EnumWindows(visit, 0):
+        raise OSError("Window enumeration unavailable")
+    return result
+
+
+def scan(since, dialogs=False):
+    names = titles()
+    events = []
+    try:
+        previous = json.loads(SCAN_CACHE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        previous = {}
+    cached_files = previous.get("files", {}) if previous.get("since", since) <= since else {}
+    updated_files = {}
+    for path in (CODEX_HOME / "sessions").glob("*/*/*/rollout-*.jsonl"):
+        try:
+            stat = path.stat()
+            # Windows can leave the modification timestamp unchanged while
+            # the rollout's writer handle remains open.
+            fingerprint = [4, stat.st_size, stat.st_mtime_ns]
+            cached = cached_files.get(str(path))
+            if cached and cached["fingerprint"] == fingerprint:
+                found = [event for event in cached["events"] if event["at"] >= since]
+            else:
+                found = read_completions(path, names, since)
+        except FileNotFoundError:
+            # A chat can be archived while we are scanning.
+            continue
+        updated_files[str(path)] = {"fingerprint": fingerprint, "events": found}
+        events.extend(found)
+    SCAN_CACHE.parent.mkdir(parents=True, exist_ok=True)
+    pending = SCAN_CACHE.with_suffix(f".{os.getpid()}.tmp")
+    pending.write_text(json.dumps({"since": since, "files": updated_files}), encoding="utf-8")
+    pending.replace(SCAN_CACHE)
+    # CLI can fail before writing a turn to the rollout.
+    for path in JOBS.glob("*/failure.json"):
+        with path.open(encoding="utf-8") as stream:
+            event = json.load(stream)
+        if event["at"] >= since:
+            events.append(event)
+    result = {"events": sorted(events, key=lambda event: (event["at"], event["key"]))}
+    try:
+        if dialogs:
+            result["dialogs"] = dialog_windows()
+    except (OSError, AttributeError):
+        pass
+    return result
+
+
+def brief_result(message):
+    text = re.sub(r"```.*?(?:```|$)", "", message, flags=re.S)
+    text = re.sub(r"^::.*$", "", text, flags=re.M)
+    text = re.sub(r"!?\[([^\]]*)\]\([^\n]*?\)", r"\1", text)
+    text = re.sub(r"(?im)^\s*#{1,6}\s+", "", text)
+    text = re.sub(r"(?i)\b(?:sk-[\w-]{15,}|\d{6,}:[\w-]{20,}|Bearer\s+\S+)", "[скрыто]", text)
+    text = re.sub(r"(?i)(пароль|токен|password|token|api[_ -]?key)\s*[:=]\s*\S+", r"\1 [скрыто]", text)
+    text = re.sub(r"\n{3,}", "\n\n", text.replace("**", "").replace("`", "")).strip()
+    if len(text) <= 600:
+        return text
+    boundary = max(text.rfind(mark, 250, 600) for mark in (". ", "! ", "? ", "\n"))
+    if boundary >= 0:
+        return text[:boundary + 1].strip()
+    return text[:599].rsplit(" ", 1)[0].rstrip() + "…"
+
+
+def output_documents(info, event, finished):
+    root = Path(info["cwd"]) / "outputs"
+    if not root.is_absolute() or not root.is_dir() or root.resolve() != root:
+        return []
+    started = event.get("started_at")
+    if not isinstance(started, (float, int)):
+        return []
+    documents = []
+    seen = set()
+    links = re.finditer(r"\]\(\s*(?:<([^>\n]+)>|([^\n]*?))\)(?=[\s.,;:!?)]|$)", event["last_agent_message"])
+    for link in links:
+        raw = unquote(link.group(1) or link.group(2)).strip()
+        raw = re.sub(r"^/(?:([a-zA-Z]:)/)", r"\1/", raw)
+        path = Path(raw)
+        if not path.is_absolute():
+            path = root.parent / path
+        if path in seen or not path.is_relative_to(root):
+            continue
+        parts = path.relative_to(root).parts
+        if any(part.startswith(".") or ":" in part for part in parts):
+            continue
+        if path.suffix.lower() in {".pem", ".key", ".pfx", ".p12", ".kdbx", ".session", ".dpapi"}:
+            continue
+        try:
+            if not path.is_file() or path.resolve(strict=True) != path:
+                continue
+            stat = path.stat()
+            if stat.st_nlink != 1 or not started <= max(stat.st_mtime, stat.st_ctime) <= finished + 1:
+                continue
+            seen.add(path)
+            documents.append({"path": str(path), "size": stat.st_size, "mtime": stat.st_mtime_ns,
+                              "id": hashlib.sha256(str(path).encode()).hexdigest()})
+        except OSError:
+            continue
+    return documents
+
+
+def document_chunk(request):
+    cache = json.loads(SCAN_CACHE.read_text(encoding="utf-8"))
+    for entry in cache["files"].values():
+        for event in entry["events"]:
+            if event["key"] != request["key"]:
+                continue
+            for doc in event.get("documents", []):
+                if doc["id"] != request["id"]:
+                    continue
+                path = Path(doc["path"])
+                offset = int(request["offset"])
+                if not 0 <= offset < doc["size"] <= 50_000_000 or path.resolve() != path:
+                    return {"unavailable": True}
+                try:
+                    with path.open("rb") as stream:
+                        stat = os.fstat(stream.fileno())
+                        if stat.st_nlink != 1 or stat.st_size != doc["size"] or stat.st_mtime_ns != doc["mtime"]:
+                            return {"unavailable": True}
+                        stream.seek(offset)
+                        return {"data": base64.b64encode(stream.read(2_800_000)).decode("ascii")}
+                except FileNotFoundError:
+                    return {"unavailable": True}
+    return {"unavailable": True}
+
+
+def read_completions(path, names, since):
+    info = metadata(path)
+    if not info:
+        return []
+    thread = summary(info, names)
+    events = []
+    questions = {}
+    for row in records(path):
+        if row.get("type") == "response_item":
+            item = row["payload"]
+            if item.get("name") in ("request_user_input_async", "request_user_input", "request_permissions"):
+                call = item.get("call_id")
+                at = timestamp(row.get("timestamp"))
+                if call and at >= max(since, time.time() - 3600):
+                    questions[call] = {**thread, "key": f'question/{thread["id"]}/{call}',
+                                       "at": at, "question": item["name"]}
+            elif questions and item.get("role") == "user":
+                for part in item.get("content", []):
+                    text = part.get("text", "")
+                    if text.lstrip().startswith("<send_user_message_question_reply>"):
+                        for call in list(questions):
+                            if call in text:
+                                del questions[call]
+            elif item.get("type") == "function_call_output" and item.get("call_id") in questions:
+                if questions[item["call_id"]]["question"] != "request_user_input_async":
+                    del questions[item["call_id"]]
+            continue
+        if row.get("type") != "event_msg":
+            continue
+        event = row["payload"]
+        if event.get("type") in ("task_started", "task_complete", "turn_aborted"):
+            questions.clear()
+        if event.get("type") != "task_complete" or not event.get("last_agent_message"):
+            continue
+        at = timestamp(row.get("timestamp"))
+        if at >= since and event.get("turn_id"):
+            try:
+                available = bool(preview_numbers(info, event["turn_id"]))
+            except (OSError, ValueError):
+                available = False
+            try:
+                documents = output_documents(info, event, at)
+            except (OSError, ValueError):
+                documents = []
+            events.append({**thread, "key": f'{thread["id"]}/{event["turn_id"]}', "at": at,
+                           "documents": documents,
+                           "preview": available, "brief": brief_result(event["last_agent_message"])})
+    return events + list(questions.values())
+
+
+def preview_path(info, turn, number=1):
+    if not UUID.fullmatch(turn) or not 1 <= number <= 10:
+        raise ValueError("Invalid turn")
+    root = Path(info["cwd"]).resolve(strict=True)
+    suffix = "" if number == 1 else f"-{number}"
+    target = root / "work" / "telegram-preview" / f'{info["id"]}-{turn}{suffix}.png'
+    if target.resolve() != target:
+        raise ValueError("Redirected preview path")
+    return target
+
+
+def preview_numbers(info, turn):
+    return [n for n in range(1, 11) if preview_path(info, turn, n).is_file()]
+
+
+def preview_destination(number=1):
+    thread = os.environ.get("CODEX_THREAD_ID", "")
+    if not UUID.fullmatch(thread):
+        return
+    path = next((p for p in session_paths() if p.stem.endswith(thread)), None)
+    info = metadata(path) if path else None
+    if not info or info["id"] != thread:
+        return
+    active = None
+    for row in records(path):
+        if row.get("type") == "event_msg":
+            event = row["payload"]
+            if event.get("type") == "task_started":
+                active = event.get("turn_id")
+            elif event.get("type") in ("task_complete", "turn_aborted") and event.get("turn_id") == active:
+                active = None
+    if active:
+        target = preview_path(info, active, number)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        print(target)
+
+
+def preview(key, number=1):
+    thread, turn = key.split("/")
+    if not UUID.fullmatch(thread) or not UUID.fullmatch(turn):
+        return {}
+    path = next((p for p in session_paths() if p.stem.endswith(thread)), None)
+    info = metadata(path) if path else None
+    if not info or info["id"] != thread:
+        return {}
+    if number == 0:
+        return {"numbers": preview_numbers(info, turn)}
+    target = preview_path(info, turn, number)
+    if not target.is_file() or target.stat().st_size > 32_000_000:
+        return {}
+    from PIL import Image
+    with Image.open(target, formats=["PNG"]) as image:
+        if image.width * image.height > 32_000_000:
+            return {}
+        image.thumbnail((1800, 2200))
+        picture = image.convert("RGB")
+        picture.info.clear()
+        while True:
+            buf = io.BytesIO()
+            picture.save(buf, format="PNG")
+            if buf.tell() < 2_900_000:
+                return {"png": base64.b64encode(buf.getvalue()).decode("ascii")}
+            picture.thumbnail((picture.width * 3 // 4, picture.height * 3 // 4))
+
+
+def find_codex():
+    codex = shutil.which("codex.exe")
+    if codex:
+        return codex
+    # A standard Windows session may not inherit Codex Desktop's PATH.
+    powershell = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+    result = subprocess.run(
+        [str(powershell), "-NoProfile", "-NonInteractive", "-Command",
+         "[Console]::OutputEncoding = [Text.Encoding]::UTF8; "
+         "(Get-AppxPackage -Name OpenAI.Codex | Select-Object -First 1).InstallLocation"],
+        capture_output=True, encoding="utf-8", errors="replace",
+        creationflags=subprocess.CREATE_NO_WINDOW, timeout=6,
+    )
+    location = result.stdout.strip()
+    if location:
+        exe = Path(location) / "app/resources/codex.exe"
+        if exe.is_file():
+            return str(exe)
+    return None
+
+
+def resume(request):
+    thread_id = request["thread"].lower()
+    prompt = request["prompt"]
+    message_id = str(request["message"])
+    if not UUID.fullmatch(thread_id) or not re.fullmatch(r"[1-9][0-9]{0,19}", message_id):
+        return {"error": "Неверный идентификатор чата или сообщения."}
+    if not prompt.strip() or len(prompt) > 4096:
+        return {"error": "Пришли текст следующего задания, до 4096 символов."}
+    path = next((path for path in session_paths() if path.stem.endswith(thread_id)), None)
+    info = metadata(path) if path else None
+    if not info or info["id"] != thread_id:
+        return {"error": "Этот локальный чат больше недоступен."}
+    # A new turn supersedes a stale start left behind by a crashed session.
+    active = None
+    context = {}
+    for row in records(path):
+        if row.get("type") == "turn_context":
+            context = row["payload"]
+        if row.get("type") != "event_msg":
+            continue
+        event = row["payload"]
+        if event.get("type") == "task_started":
+            active = event.get("turn_id") or "unknown"
+        if event.get("type") in ("task_complete", "turn_aborted") and (
+            not event.get("turn_id") or event["turn_id"] == active or active == "unknown"
+        ):
+            active = None
+    cwd = Path(context.get("cwd") or info["cwd"])
+    if not cwd.is_dir():
+        return {"error": "Рабочая папка чата недоступна на этом ПК."}
+    codex = find_codex()
+    if not codex:
+        return {"error": "В сеансе Windows не найден codex.exe."}
+    if active:
+        return {"error": "Дождитесь завершения задания и повторите запрос."}
+    sandbox = "read-only"
+    args = [
+        codex, "exec", "-C", str(cwd), "--sandbox", sandbox,
+        "-c", 'approval_policy="never"',
+        "-c", "sandbox_workspace_write.writable_roots=[]",
+        "-c", "sandbox_workspace_write.network_access=false",
+        "resume", "--skip-git-repo-check", thread_id, "-",
+    ]
+    title = summary(info, titles())["title"]
+    JOBS.mkdir(parents=True, exist_ok=True)
+    job = JOBS / message_id
+    try:
+        job.mkdir()
+    except FileExistsError:
+        return {"error": "Это сообщение уже было принято."}
+    data = json.dumps({"args": args, "prompt": prompt, "thread": thread_id, "title": title})
+    worker = subprocess.Popen(
+        [sys.executable, str(Path(__file__).resolve()), "--job", str(job)],
+        stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        creationflags=subprocess.CREATE_NO_WINDOW,
+    )
+    with worker.stdin:
+        worker.stdin.write(data.encode("utf-8"))
+    return {"accepted": True, "title": title}
+
+
+def deliver(data):
+    args = data["args"]
+    prompt = data["prompt"]
+    run = subprocess.run(
+        args, input=prompt.encode("utf-8"), stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW,
+    )
+    return run.returncode == 0
+
+
+def run_job(job):
+    import msvcrt
+
+    data = json.load(sys.stdin.buffer)
+    thread = data["thread"]
+    failed = False
+    with (JOBS / (thread + ".lock")).open("a+b") as lock:
+        try:
+            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            failed = not deliver(data)
+        except OSError:
+            failed = True
+    if failed:
+        event = {
+            "id": thread, "key": f"job/{job.name}", "at": time.time(),
+            "title": data["title"], "failed": True,
+        }
+        pending = job / "failure.tmp"
+        pending.write_text(json.dumps(event), encoding="utf-8")
+        pending.replace(job / "failure.json")
+
+
+def main():
+    if sys.argv[1:2] == ["--preview-path"]:
+        preview_destination(int(sys.argv[2]) if len(sys.argv) > 2 else 1)
+        return
+    if len(sys.argv) == 3 and sys.argv[1] == "--job":
+        run_job(Path(sys.argv[2]))
+        return
+    try:
+        request = json.load(sys.stdin.buffer)
+        handlers = {
+            "recent": recent,
+            "active": active_chats,
+            "document": lambda: document_chunk(request),
+            "preview": lambda: preview(request["key"], int(request.get("number", 1))),
+            "scan": lambda: scan(float(request["since"]), request.get("dialogs", False)),
+            "resume": lambda: resume(request),
+        }
+        result = handlers[request["op"]]()
+    except (OSError, KeyError, TypeError, ValueError, subprocess.TimeoutExpired):
+        result = {"error": "Не удалось прочитать данные Codex или запустить задачу."}
+    print(json.dumps(result))
+
+
+if __name__ == "__main__":
+    main()

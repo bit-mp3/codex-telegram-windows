@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="390" viewBox="0 0 1200 390" role="img" aria-labelledby="title desc">
+<title id="title">Codex в Telegram</title>
+<desc id="desc">Пример сводки задачи. Проверка мобильной версии сайта, выполнено три из пяти этапов.</desc>
+<defs>
+ <linearGradient id="bg" x2="1" y2=".6"><stop stop-color="#081925"/><stop offset="1" stop-color="#112e43"/></linearGradient>
+ <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.25" fill="#83d4fd" opacity=".19"/></pattern>
+</defs>
+<rect width="1200" height="390" rx="26" fill="url(#bg)"/>
+<rect x="554" width="646" height="390" fill="url(#grid)"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#f3f9ff">
+ <g fill="#72eed3"><path d="M66 70l13 11-13 11M87 92h15" stroke="#72eed3" stroke-width="4" fill="none" stroke-linecap="round"/><text x="121" y="88" font-size="18" letter-spacing="3.5" font-weight="700">WINDOWS  /  LOCAL</text></g>
+ <text x="60" y="184" font-size="74" font-weight="700" letter-spacing="-3">Codex</text>
+ <text x="60" y="263" font-size="74" font-weight="700" letter-spacing="-3">в Telegram</text>
+ <text x="65" y="325" font-size="24" fill="#b9d1e4">Следите за работой с телефона</text>
+ <rect x="600" y="45" width="535" height="300" rx="26" fill="#071927" stroke="#315368" stroke-width="2"/>
+ <circle cx="645" cy="90" r="7" fill="#72eed3"/>
+ <text x="665" y="97" font-size="21" fill="#72eed3" font-weight="600">В работе</text>
+ <text x="1092" y="97" text-anchor="end" font-family="Consolas,monospace" font-size="20" fill="#92bbd7">/active</text>
+ <text x="638" y="152" font-size="30" font-weight="600">Сайт студии</text>
+ <text x="638" y="191" font-size="22" fill="#b9d1e4">Проверяю мобильную версию</text>
+ <text x="638" y="235" font-size="21">3 из 5 этапов</text><text x="1095" y="235" font-size="22" text-anchor="end" fill="#72eed3">60%</text>
+ <rect x="638" y="250" width="457" height="7" rx="3.5" fill="#234354"/><rect x="638" y="250" width="274" height="7" rx="3.5" fill="#72eed3"/>
+ <rect x="638" y="276" width="457" height="48" rx="12" fill="#163952"/>
+ <text x="866" y="307" text-anchor="middle" fill="#85ceff" font-size="21" font-weight="600">Обновить</text>
+</g></svg>
