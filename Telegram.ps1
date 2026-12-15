@@ -47,7 +47,8 @@ function Invoke-TelegramTransport([string]$Method, [hashtable]$Body, [string]$Ph
             for ($i=0; $i -lt $Documents.Count; $i++) {
                 $path = $Documents[$i].path.Replace('\', '/')
                 $name = $Documents[$i].name -replace '[\x00-\x1f"\\/;,]', '_'
-                $lines += "form = `"doc$i=@$path;filename=$name;type=application/octet-stream`""
+                $mime = if ($name -match '\.mp3$') {'audio/mpeg'} elseif ($name -match '\.m4a$') {'audio/mp4'} else {'application/octet-stream'}
+                $lines += "form = `"doc$i=@$path;filename=$name;type=$mime`""
             }
             for ($i=0; $i -lt $AlbumPaths.Count; $i++) {
                 $path = $AlbumPaths[$i].Replace('\', '/')

@@ -411,7 +411,7 @@ def scan(since, dialogs=False, forum=False):
             stat = path.stat()
             # Windows can leave the modification timestamp unchanged while
             # the rollout's writer handle remains open.
-            fingerprint = [11, LANGUAGE, stat.st_size, stat.st_mtime_ns]
+            fingerprint = [12, LANGUAGE, stat.st_size, stat.st_mtime_ns]
             cached = cached_files.get(str(path))
             if cached and cached["fingerprint"] == fingerprint and (not forum or "activity" in cached):
                 state = cached.get("activity")
@@ -727,7 +727,7 @@ def output_documents(info, event, finished):
         return []
     documents = []
     seen = set()
-    links = re.finditer(r"\]\(\s*(?:<([^>\n]+)>|([^\n]*?))\)(?=[\s.,;:!?)]|$)", event["last_agent_message"])
+    links = re.finditer(r"\]\(\s*(?:<([^>\n]+)>|([^\n]*?))\)(?=[*_~]{0,3}(?:[\s.,;:!?)]|$))", event["last_agent_message"])
     for link in links:
         raw = unquote(link.group(1) or link.group(2)).strip()
         raw = re.sub(r"^/(?:([a-zA-Z]:)/)", r"\1/", raw)

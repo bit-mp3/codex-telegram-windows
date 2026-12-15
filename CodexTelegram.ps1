@@ -404,7 +404,11 @@ function Send-ResultBundle($Event, $Original, $ChatId, $Status, $Hint) {
                 foreach ($doc in $Event.documents) {
                     $i = $attachments.Count
                     $attachments += Send-CodexDocument $doc $Original $ChatId -Stage
-                    $blocks += @{type='document';document=@{type='document';media="attach://doc$i"}}
+                    if ($attachments[$i].name -match '\.(mp3|m4a)$') {
+                        $blocks += @{type='audio';audio=@{type='audio';media="attach://doc$i"}}
+                    } else {
+                        $blocks += @{type='document';document=@{type='document';media="attach://doc$i"}}
+                    }
                 }
             }
         } catch { return }
