@@ -21,6 +21,16 @@
 > [!IMPORTANT]
 > Use um bot exclusivo e comece em uma conversa privada. O bot consulta **todas as conversas locais compatíveis do seu perfil do Codex**. Títulos, trechos de respostas, perguntas e informações sobre o andamento das tarefas podem chegar ao Telegram. Se você trabalha com dados confidenciais, confira o que pode compartilhar e mantenha desativado o envio automático de arquivos. Nunca cole o token em conversas, comandos ou relatos de problemas no GitHub.
 
+## Pausa e atualizações
+
+Em um novo tópico, envie a primeira mensagem e escolha o modelo e o nível de raciocínio. ★ indica o padrão. /model altera os próximos pedidos.
+
+/pause interrompe uma tarefa iniciada pelo bot. /paused mostra as tarefas pausadas. /resume continua com um novo pedido no mesmo chat. Após uma falha, o bot avisa sobre a interrupção quando voltar a ficar online.
+
+Envie texto ou /add durante a tarefa. **Enviar agora** ajusta a tarefa atual. **Após a conclusão** coloca o texto na fila. Sem conexão direta, só a fila fica disponível.
+
+Atualize versões antigas manualmente uma vez. A partir da v0.13.0, use /updates e toque em Instalar. O bot verifica o SHA-256 do ZIP do GitHub, cria uma cópia, testa a inicialização e reinicia. Execute sem privilégios de administrador.
+
 ## O que você recebe
 
 - **Resultados.** Um resumo com links e tabelas. Quando há imagens ou arquivos, o bot tenta reuni-los na mesma mensagem com uma galeria que você pode deslizar. Se o Telegram recusar esse formato, o bot envia os itens separadamente.

@@ -1,0 +1,88 @@
+﻿param([string]$Source)
+$ErrorActionPreference='Stop'
+$data=(New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString('N')))).FullName
+@{codexChatId='123';chatIds=@('123');botToken='fixture';allowResume=$true;language='ru'} | ConvertTo-Json | Set-Content "$data/config.json" -Encoding UTF8
+. "$Source/Bot.ps1" -DataRoot $data -LibraryOnly
+$script:state.forumChat='-10042'
+$id='12345678-1234-1234-1234-123456789abc'
+$state.forumTopics["-10042/$id"]=@{group='-10042';topic=44;thread=$id;progress=11;turn='T'}
+$state.codexReplies["-10042/44/11"]=@{thread=$id}
+$state.codexReplies['11']=@{thread=$id}
+$script:sent=@()
+$script:reqs=@()
+$script:immediate=$true
+function Invoke-Api($Method,$Body){
+    switch($Method){
+        getChatMember {return @{status='administrator';can_manage_topics=$true}}
+        sendMessage {$script:sent+=@($Body);return @{message_id=100+$script:sent.Count}}
+        editMessageText {$script:lastEdit=$Body}
+    }
+}
+function Invoke-CodexBridge($Request){
+    $script:reqs+=@($Request)
+    if ($Request.op -eq 'resume' -or $Request.action -eq 'add') {
+        return @{chooseDelivery=$true;thread=$Request.thread;turn='T';immediate=$script:immediate}
+    }
+    if ($Request.action -notin 'after','steer') {throw 'Unexpected request'}
+    return @{ok=$true}
+}
+$m=@{chat=@{id=-10042;type='supergroup'};from=@{id=123};text='More';is_topic_message=$true;message_thread_id=44;message_id=81}
+function New-TestClick($Action){
+    $rows=$script:sent[-1].reply_markup.inline_keyboard
+    $button=@($rows | ForEach-Object {$_[0].callback_data} | Where-Object {$_ -like "dl:*/$Action"})
+    if ($button.Count -ne 1) {throw "Missing action $Action"}
+    return @{message=@{chat=$m.chat;is_topic_message=$m.is_topic_message;message_thread_id=$m.message_thread_id;message_id=100+$script:sent.Count};from=$m.from;id='1';data=$button[0]}
+}
+Handle-Message $m
+if ($reqs.Count -ne 1 -or $sent.Count -ne 1 -or $sent[0].message_thread_id -ne 44) {throw 'Direct'}
+$cb=New-TestClick 'steer'
+$cb.from=@{id=456}
+Handle-Callback $cb
+$cb.from=$m.from
+$cb.message.message_thread_id=45
+Handle-Callback $cb
+$cb.message.message_thread_id=44
+$cb.message.message_id=102
+Handle-Callback $cb
+if ($reqs.Count -ne 1) {throw 'Invalid callback accepted'}
+$cb.message.message_id=101
+Handle-Callback $cb
+Handle-Callback $cb
+if ($reqs.Count -ne 2 -or $reqs[-1].action -ne 'steer' -or $reqs[-1].message -ne $reqs[0].message -or $reqs[-1].prompt -ne 'More' -or $reqs[-1].turn -ne 'T') {throw 'Steer/replay'}
+$m.message_id=82
+$m.reply_to_message=@{message_id=11}
+$script:immediate=$false
+Handle-Message $m
+if ($sent[-1].reply_markup.inline_keyboard.Count -ne 2) {throw 'No instant option expected'}
+$cb=New-TestClick 'after'
+$original=$cb.data
+$cb.data=$original.Replace('/after','/steer')
+Handle-Callback $cb
+if ($reqs.Count -ne 3) {throw 'Fake steer'}
+$cb.data=$original
+Handle-Callback $cb
+if ($reqs[-1].action -ne 'after') {throw 'After'}
+$m.text='/add please'
+$m.message_id=83
+Handle-Message $m
+if ($reqs[-1].action -ne 'add' -or $reqs[-1].prompt -ne 'please') {throw 'Add command'}
+$cb=New-TestClick 'cancel'
+Handle-Callback $cb
+if ($reqs.Count -ne 5 -or $script:deliveryChoices.Count) {throw 'Cancel'}
+$m.chat=@{id=123;type='private'}
+$m.is_topic_message=$false
+$m.message_thread_id=$null
+$m.text='private'
+$m.message_id=84
+Handle-Message $m
+$cb=New-TestClick 'after'
+if ($sent[-1].chat_id -ne '123') {throw 'Wrong private route'}
+foreach ($pick in $script:deliveryChoices.Values) {$pick.until=[datetime]::UtcNow.AddMinutes(-1)}
+Handle-Callback $cb
+Clear-DeliveryChoices
+if ($reqs.Count -ne 6 -or $script:deliveryChoices.Count) {throw 'Expired'}
+$m.message_id=85
+Handle-Message $m
+Handle-Callback (New-TestClick 'after')
+if ($reqs[-1].action -ne 'after' -or $reqs[-1].message -ne '85') {throw 'Private'}
+'PASS active additions, routing, replay, expiry, cancellation and authorization'

@@ -48,13 +48,146 @@ function Show-Comparison($Thread) {
     } finally {foreach ($path in $files) {[IO.File]::Delete($path)}}
 }
 
+# Pauses survive restarts. Store the last announced turn separately from live cards.
+$script:pausedTasks=@{}
+$script:nextPauseCheck=[datetime]::MinValue
+
+function Get-PauseText($Entry) {
+    if ($Entry.reason -eq 'interrupted') {return Get-Label 'pausedInterrupted'}
+    return Get-Label 'pausedManual'
+}
+
+function Send-PauseCard($Entry) {
+    $title=[Net.WebUtility]::HtmlEncode([string]$Entry.title)
+    $row=@(@{text="▶️ $(Get-Label 'btnResume')";callback_data='pa:resume';style='success'})
+    $body=@{chat_id=$script:config.codexChatId;parse_mode='HTML';text="⏸ <b>$title</b>`n$(Get-PauseText $Entry)"
+        reply_markup=@{inline_keyboard=@(,$row)}}
+    $sent=Invoke-TopicApi 'sendMessage' $body
+    $script:state.codexReplies[(Get-RouteKey $sent.message_id)]=@{thread=$Entry.thread;turn=$Entry.turn
+        title=$Entry.title;pause=$true;at=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()}
+}
+
+# Hold unsent additions only in this process. Restarting invalidates old buttons.
+$script:deliveryChoices=@{}
+
+function Clear-DeliveryChoices {
+    foreach ($key in @($script:deliveryChoices.Keys)) {
+        if ($script:deliveryChoices[$key].until -le [datetime]::UtcNow) {$script:deliveryChoices.Remove($key)}
+    }
+}
+
+function Show-DeliveryChoice($Result,$Thread,$Prompt,$MessageId) {
+    Clear-DeliveryChoices
+    if (!$Result.turn -or !$Thread -or $Result.thread -ne $Thread -or !$Prompt -or
+        [string]$MessageId -notmatch '^[1-9][0-9]{0,19}$') {throw 'Invalid delivery choice'}
+    foreach ($pending in $script:deliveryChoices.Values) {
+        if ($pending.message -eq [string]$MessageId -and $pending.thread -eq $Thread) {return}
+    }
+    $nonce=[guid]::NewGuid().ToString('N')
+    $rows=@()
+    $text=Get-Label 'deliveryLaterOnly'
+    if ($Result.immediate) {
+        $text=Get-Label 'deliveryAsk'
+        $rows+=,@(@{text="⚡ $(Get-Label 'deliveryNow')";callback_data="dl:$nonce/steer";style='success'})
+    }
+    $rows+=,@(@{text="⏳ $(Get-Label 'deliveryLater')";callback_data="dl:$nonce/after";style='primary'})
+    $rows+=,@(@{text=(Get-Label 'deliveryCancel');callback_data="dl:$nonce/cancel"})
+    $body=@{chat_id=$script:config.codexChatId;text=$text;reply_markup=@{inline_keyboard=$rows}}
+    $sent=Invoke-TopicApi 'sendMessage' $body
+    if (!$sent.message_id) {throw 'Delivery choice was not sent'}
+    $script:deliveryChoices[$nonce]=@{key=(Get-RouteKey $sent.message_id);thread=$Thread;turn=$Result.turn
+        immediate=[bool]$Result.immediate;message=[string]$MessageId;prompt=$Prompt;until=[datetime]::UtcNow.AddMinutes(15)}
+}
+
+function Complete-DeliveryChoice($Callback,$Binding,$Nonce,$Mode) {
+    $msg=$Callback.message
+    $owner=[string]$script:config.codexChatId
+    $pick=$script:deliveryChoices[$Nonce]
+    $validRoute=if ($topicRoute) {
+        $msg.chat.type -eq 'supergroup' -and [string]$msg.chat.id -eq [string]$script:state.forumChat -and
+            $Binding.thread -eq $pick.thread -and $msg.message_thread_id -eq $topicRoute.topic
+    } else {$msg.chat.type -eq 'private' -and [string]$msg.chat.id -eq $owner}
+    $ack=@{callback_query_id=$Callback.id}
+    if (!$owner -or [string]$Callback.from.id -ne $owner -or $Callback.from.is_bot -or !$script:config.allowResume -or
+        !$pick -or !$validRoute -or $pick.until -le [datetime]::UtcNow -or $pick.key -ne (Get-RouteKey $msg.message_id) -or
+        ($Mode -eq 'steer' -and !$pick.immediate)) {
+        $ack.text=Get-Label 'expired'
+        Invoke-Api 'answerCallbackQuery' $ack | Out-Null
+        return
+    }
+    # Consume first. A timeout after submitting must not replay the same prompt.
+    $script:deliveryChoices.Remove($Nonce)
+    try {Invoke-Api 'answerCallbackQuery' $ack | Out-Null} catch {}
+    $status=Get-Label 'actionCancelled'
+    if ($Mode -ne 'cancel') {
+        $status=Get-Label 'unavailable'
+        try {
+            $r=Invoke-CodexBridge @{op='control';action=$Mode;thread=$pick.thread;turn=$pick.turn
+                prompt=$pick.prompt;message=$pick.message}
+            if ($r.ok) {
+                $status=if ($Mode -eq 'steer') {Get-Label 'deliverySent'} else {Get-Label 'addedQueue'}
+            } elseif ($r.error) {$status=$r.error}
+        } catch {Write-Log 'Addition status unknown'}
+    }
+    try {
+        Invoke-Api 'editMessageText' @{chat_id=$msg.chat.id;message_id=$msg.message_id;text=$status
+            reply_markup=@{inline_keyboard=@()}} | Out-Null
+    } catch {Send-TopicText $owner $status}
+}
+
+function Sync-PausedTasks([switch]$Force) {
+    Clear-DeliveryChoices
+    if (!$script:config.allowResume -or (!$Force -and [datetime]::UtcNow -lt $script:nextPauseCheck)) {return}
+    $script:nextPauseCheck=[datetime]::UtcNow.AddSeconds(15)
+    $result=Invoke-CodexBridge @{op='control';action='paused'}
+    if (!$result.ok) {throw 'Could not list paused tasks'}
+    $cache=@{}
+    foreach ($entry in $result.items) {$cache["$($entry.thread)/$($entry.turn)"]=$entry}
+    $script:pausedTasks=$cache
+    foreach ($entry in $result.items) {
+        $key="pause/$($entry.thread)"
+        if ($script:state.lowUsage[$key].turn -eq $entry.turn) {continue}
+        $topicRoute=$null
+        if ($script:state.forumChat) {
+            $topicRoute=$script:state.forumTopics["$($script:state.forumChat)/$($entry.thread)"]
+            if ($topicRoute) {Assert-ForumRights}
+        }
+        Send-PauseCard $entry
+        $script:state.lowUsage[$key]=@{turn=$entry.turn}
+        Save-State
+    }
+}
+
+function Show-PausedTasks {
+    $owner=$script:config.codexChatId
+    if (!$script:config.allowResume) {Send-TopicText $owner (Get-Label 'resumeOff');return}
+    $result=Invoke-CodexBridge @{op='control';action='paused'}
+    if (!$result.ok) {Send-TopicText $owner (Get-Label 'unavailable');return}
+    if (!$result.items) {Send-TopicText $owner (Get-Label 'pausedEmpty');return}
+    foreach ($entry in $result.items) {Send-PauseCard $entry}
+    Save-State
+}
+
 function Invoke-TaskControl($Request) {
     $owner=$script:config.codexChatId
     if (!$script:config.allowResume) {Send-TopicText $owner (Get-Label 'resumeOff');return}
     $result=Invoke-CodexBridge $Request
+    if ($Request.action -eq 'add' -and $result.chooseDelivery) {
+        Show-DeliveryChoice $result $Request.thread $Request.prompt $Request.message
+        return
+    }
     if (!$result.ok) {
-        $text=if ($Request.action -eq 'stop') {Get-Label 'stopLimit'} elseif ($result.error) {$result.error} else {Get-Label 'unavailable'}
+        $text=if ($Request.action -eq 'pause') {Get-Label 'pauseLimit'} elseif ($Request.action -eq 'stop') {Get-Label 'stopLimit'} elseif ($result.error) {$result.error} else {Get-Label 'unavailable'}
         Send-TopicText $owner $text
+        return
+    }
+    if ($Request.action -eq 'pause') {
+        try {Sync-PausedTasks -Force} catch {Send-TopicText $owner (Get-Label 'pausedManual')}
+        return
+    }
+    if ($Request.action -eq 'resume') {
+        $script:nextPauseCheck=[datetime]::MinValue
+        Send-TopicText $owner (Get-Label 'resumeSent')
         return
     }
     $text=if ($result.queued) {Get-Label 'addedQueue'} elseif ($result.model) {"✅ $($result.model) · $($result.effort)"} else {"✅ /$($Request.action)"}
@@ -74,7 +207,7 @@ function Update-DirectActivity($Item) {
     $text=Format-LiveCard $Item
     if ($old.text -eq $text) {return}
     $body=@{chat_id=$script:config.codexChatId;text=$text;parse_mode="HTML";disable_web_page_preview=$true}
-    if (!$Item.ended) {$body.reply_markup=Get-LiveKeyboard $Item}
+    if (!$Item.ended -or $script:pausedTasks["$($Item.id)/$($Item.turn)"]) {$body.reply_markup=Get-LiveKeyboard $Item}
     if ($old) {
         $body.message_id=$old.message
         Invoke-Api 'editMessageText' $body|Out-Null
@@ -84,7 +217,7 @@ function Update-DirectActivity($Item) {
         $script:state.lowUsage[$key]=@{text=$text;message=$sent.message_id}
         $script:state.codexReplies[[string]$sent.message_id]=@{thread=$Item.id;title=$Item.title;at=$Item.at;turn=$Item.turn}
     }
-    if ($Item.ended) {$script:state.lowUsage.Remove($key)}
+    if ($Item.ended -and !$script:pausedTasks["$($Item.id)/$($Item.turn)"]) {$script:state.lowUsage.Remove($key)}
     Save-State
 }
 
@@ -110,18 +243,25 @@ function Handle-TaskMessage($Message,$Binding) {
         }
         return $true
     }
-    if ($text -notmatch '(?is)^/(tasks|model|repeat|stop|add|archive|unarchive|queue|later|dequeue|compare)(?:@(\w+))?(?:\s+(.+))?$') {return $false}
+    if ($text -notmatch '(?is)^/(tasks|model|repeat|pause|paused|resume|stop|add|archive|unarchive|queue|later|dequeue|compare)(?:@(\w+))?(?:\s+(.+))?$') {return $false}
     $action=$Matches[1].ToLowerInvariant()
     $recipient=$Matches[2]
     $prompt=[string]$Matches[3]
     if ($recipient -and $recipient -ne (Get-ForumBotName)) {return $true}
+    if ($action -eq 'paused') {Show-PausedTasks;return $true}
     if ($action -eq 'tasks') {Send-TopicText $owner (Get-Label 'taskHelp');return $true}
     if (!$topicRoute -and $prompt -match '(?s)^([a-f0-9-]{36})(?:\s+(.+))?$') {$thread=$Matches[1];$prompt=[string]$Matches[2]}
+    if ($action -eq 'resume' -and !$thread) {Show-PausedTasks;return $true}
     if ($thread -notmatch '^[a-f0-9-]{36}$') {Send-TopicText $owner (Get-Label 'taskHelp');return $true}
     if ($action -eq 'compare') {Show-Comparison $thread;return $true}
     if (!$script:config.allowResume) {Send-TopicText $owner (Get-Label 'resumeOff');return $true}
     $req=@{op='control';thread=$thread;action=$action;message=(Get-TaskId $Message.message_id)}
     switch ($action) {
+        {$_ -in 'pause','resume'} {
+            if ($prompt) {Send-TopicText $owner (Get-Label 'taskHelp');return $true}
+            if (!$topicRoute -and $Binding.pause -and $Binding.thread -eq $thread) {$req.turn=$Binding.turn}
+            Invoke-TaskControl $req
+        }
         'model' {
             $r=Invoke-CodexBridge @{op='control';action='models'}
             $options=@(foreach($model in $r.models){@{label=$model.name;model=$model;action='effort'}})
@@ -167,7 +307,23 @@ function Handle-TaskCallback($Callback,$Binding) {
     if (Handle-LibraryCallback $Callback $Binding) {return $true}
     $msg=$Callback.message
     $owner=$script:config.codexChatId
-    if ($Callback.data -match '^live:(stop|stats|changes|add|preview)$') {
+    if ($Callback.data -match '^dl:([a-f0-9]{32})/(steer|after|cancel)$') {
+        Complete-DeliveryChoice $Callback $Binding $Matches[1] $Matches[2]
+        return $true
+    }
+    if ($Callback.data -eq 'pa:resume') {
+        $ref=$script:state.codexReplies[(Get-RouteKey $msg.message_id)]
+        $valid=$ref.pause -and $ref.turn -and $ref.thread -and $script:config.allowResume -and
+            [string]$Callback.from.id -eq [string]$owner
+        $ack=@{callback_query_id=$Callback.id}
+        if (!$valid) {$ack.text=Get-Label 'expired'}
+        try {Invoke-Api 'answerCallbackQuery' $ack |Out-Null} catch {}
+        if ($valid) {
+            Invoke-TaskControl @{op='control';action='resume';thread=$ref.thread;turn=$ref.turn;message=(Get-TaskId $msg.message_id)}
+        }
+        return $true
+    }
+    if ($Callback.data -match '^live:(pause|resume|stop|stats|changes|add|preview)$') {
         $action=$Matches[1]
         $destination=$owner
         if ($topicRoute) {$destination=$topicRoute.group}
@@ -181,7 +337,11 @@ function Handle-TaskCallback($Callback,$Binding) {
         if (!$valid) {$ack.text=Get-Label 'expired'}
         Invoke-Api 'answerCallbackQuery' $ack |Out-Null
         if (!$valid) {return $true}
-        if ($action -eq 'stop') {
+        if ($action -in 'pause','resume') {
+            if ($Binding.turn -and [string]$Callback.from.id -eq [string]$owner) {
+                Invoke-TaskControl @{op='control';action=$action;thread=$Binding.thread;turn=$Binding.turn;message=(Get-TaskId $msg.message_id)}
+            }
+        } elseif ($action -eq 'stop') {
             $req=@{op='control';action='stop';thread=$Binding.thread;turn=$Binding.turn}
             Show-TaskChoices $Binding.thread '/stop ?' @(@{label='/stop';action='stop';req=$req})
         } elseif ($action -eq 'add') {Send-TopicText $owner (Get-Label 'addTip')}

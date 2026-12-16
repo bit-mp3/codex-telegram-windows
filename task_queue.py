@@ -1,6 +1,7 @@
 """Per-conversation queue. All scheduling uses the Windows owner's clock."""
 import re
 import sqlite3
+import task_control
 import time
 from datetime import datetime
 from contextlib import closing
@@ -28,7 +29,7 @@ def due_time(value, now):
     return int(target)
 
 
-def command(req, b):
+def command(req, b, *, single=False):
     thread, action = req["thread"], req["action"]
     if not b.UUID.fullmatch(thread):
         return {"error": b.label("invalidId")}
@@ -44,7 +45,7 @@ def command(req, b):
                 due = due_time(req.get("when", ""), time.time())
             except (ValueError, OverflowError, OSError):
                 return {"error": b.label("scheduleHelp")}
-            prompts = req["prompt"].split("\n---\n")
+            prompts = [req["prompt"]] if single else req["prompt"].split("\n---\n")
             if len(prompts) > 10 or any(not p.strip() or len(p) > 4096 for p in prompts):
                 return {"error": b.label("invalidPrompt")}
             db.execute("BEGIN IMMEDIATE")
@@ -53,7 +54,7 @@ def command(req, b):
             for i, prompt in enumerate(prompts):
                 identifier = str(10**19 + int(b.hashlib.sha256(f"{job}:{i}".encode()).hexdigest()[:15], 16))
                 db.execute("INSERT OR IGNORE INTO tasks(thread,job,due,text) VALUES(?,?,?,?)",
-                           (thread, identifier, due, prompt.strip()))
+                           (thread, identifier, due, prompt if single else prompt.strip()))
             db.commit()
         return {"items": [dict(number=i, due=datetime.fromtimestamp(due).strftime("%d.%m %H:%M"),
                                started=bool(started), text=b.brief_result(text)[:75])
@@ -74,9 +75,16 @@ def tick(b):
                 continue
             seen.add(thread)
             folder = b.JOBS / job
+            paused = task_control.pause_info(thread.lower(), b)
             if started:
+                if paused and paused["reason"] == "interrupted" and not (folder / "finished").exists():
+                    # The crashed job has no worker left to mark it finished.
+                    db.execute("DELETE FROM tasks WHERE id=?", (number,))
+                    continue
                 if (folder / "finished").exists() or (folder / "failure.json").exists():
                     db.execute("DELETE FROM tasks WHERE id=?", (number,))
+                continue
+            if paused:
                 continue
             if folder.exists():
                 db.execute("UPDATE tasks SET started=? WHERE id=?", (now, number))

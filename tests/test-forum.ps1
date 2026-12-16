@@ -21,8 +21,9 @@ function Invoke-Api($Method,$Body,$PhotoPath,$AlbumPaths,$DocumentPath,$Document
     }
 }
 function Invoke-CodexBridge($Request) {
+    if ($Request.action -eq 'paused') {return @{ok=$true;items=@()}}
     if ($Request.op -eq 'scan') {return [pscustomobject]@{activity=$script:activity;events=$script:events}}
-    if ($Request.op -eq 'models') {return @{models=@(@{id='sample';name='Sample'})}}
+    if ($Request.op -eq 'models') {return @{models=@(@{id='sample';name='Sample';efforts=@('low','medium','high');default='high'})}}
     if ($Request.op -eq 'new_topic') {$script:received=$Request;return @{thread='created'}}
     $script:received=$Request
     return @{accepted=$true;title='demo'}
@@ -116,7 +117,13 @@ Handle-Callback $pick
 if ($received.op -eq 'new_topic') {throw 'Outsider created a chat'}
 $pick.from.id=123
 Handle-Callback $pick
-if ($received.model -ne 'sample' -or $received.prompt -ne 'start a new task' -or $state.forumTopics['-10042/created'].topic -ne 77) {throw 'Model selection'}
+if ($received.op -eq 'new_topic' -or $sent[-1].reply_markup.inline_keyboard[1][0].text -notlike '*High') {throw 'Expected effort picker'}
+$effortPick=$sent[-1].reply_markup.inline_keyboard[0][0].callback_data
+Handle-Callback $pick
+if ($received.op -eq 'new_topic') {throw 'Stale picker'}
+$pick.data=$effortPick
+Handle-Callback $pick
+if ($received.effort -ne 'low' -or $received.model -ne 'sample' -or $received.prompt -ne 'start a new task' -or $state.forumTopics['-10042/created'].topic -ne 77) {throw 'Model selection'}
 $direct.message_id++
 $direct.text='follow up'
 Handle-Message $direct

@@ -141,11 +141,21 @@ function Submit-CodexFiles($Items) {
     }
 }
 
-function Submit-CodexPrompt([string]$Thread, [string]$Prompt, [string]$MessageId) {
+function Send-CodexPrompt($ChatId,$Thread,$Prompt,$MessageId) {
+    $response=Submit-CodexPrompt $Thread $Prompt $MessageId -TextMessage
+    if ($response) {Send-TopicText $ChatId $response}
+}
+
+function Submit-CodexPrompt([string]$Thread, [string]$Prompt, [string]$MessageId, [switch]$TextMessage) {
     if (-not $script:config.allowResume) { return (Get-Label 'resumeOff') }
     try {
         $result = Invoke-CodexBridge @{op='resume'; thread=$Thread; prompt=$Prompt; message=$MessageId}
         if ($result.error) { return $result.error }
+        if ($result.chooseDelivery) {
+            Show-DeliveryChoice $result $Thread $Prompt $MessageId
+            if (!$TextMessage) {return (Get-Label 'deliveryPending')}
+            return
+        }
         if ($result.accepted) { return (Get-Label 'accepted' @($result.title)) }
     } catch { Write-Log 'Codex request failed.' }
     return (Get-Label 'unavailable')
@@ -219,7 +229,7 @@ function Handle-CodexMessage($Message, [string]$Text) {
     }
     if ($Message.reply_to_message) {
         $target = $script:state.codexReplies[[string]$Message.reply_to_message.message_id]
-        if ($target.qid) {
+        if ($target.qid -and !$Text.TrimStart().StartsWith('/')) {
             Submit-QuestionAnswer $chatId $Message.reply_to_message.message_id @{qid=$target.qid;answer=$Text} $null
             return $true
         }
@@ -267,7 +277,7 @@ function Handle-CodexMessage($Message, [string]$Text) {
     } else { return $false }
     try {
         if ($thread) {
-            Send-Text $chatId (Submit-CodexPrompt $thread $prompt $Message.message_id)
+            Send-CodexPrompt $chatId $thread $prompt $Message.message_id
         } else {
             $result = Invoke-CodexBridge @{ op = 'recent' }
             if ($result.error) { Send-Text $chatId $result.error; return $true }
@@ -557,6 +567,7 @@ function Send-CodexNotifications {
     $result = Invoke-CodexBridge @{ op = 'scan'; runQueue = [bool]$script:config.allowResume; forum = [bool]($script:state.forumChat -or $script:state.liveSince); since = $since; dialogs = [bool]$script:config.allowAlerts }
     if ($result.error -or -not $result.PSObject.Properties['events']) { throw 'Could not read Codex events.' }
     Sync-TopicStarts
+    try {Sync-PausedTasks} catch {Write-Log 'Pause scan failed.'}
     if ($result.usage) {
         try { Send-UsageWarnings $result.usage $chatId } catch { Write-Log 'Usage warning failed. Will retry.' }
     }

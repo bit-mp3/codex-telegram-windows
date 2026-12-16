@@ -7,6 +7,7 @@ $data=(New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid(
 $script:state.forumChat='-10042'
 $script:countMembers=2
 function Invoke-Api($Method,$Body){
+ if ($controlTopic) {$script:seenTopic=$controlTopic.topic}
  switch($Method){
  'getChat' {return @{is_forum=$true}}
  'getChatMemberCount' {return $script:countMembers}
@@ -34,6 +35,12 @@ $script:last=$null
 Handle-Callback $cb
 if ($last.message_id -ne 10 -or $last.chat_id -ne '-10042'){throw 'menu callback'}
 $m.text='/menu'
+$m.is_topic_message=$true
+$m.message_thread_id=42
+Handle-Message $m
+if ($script:seenTopic -ne 42) {throw 'Control command in topic'}
+$m.is_topic_message=$false
+$script:last=$null
 $m.from.id=987
 $script:last=$null
 Handle-Message $m

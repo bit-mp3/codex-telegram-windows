@@ -112,6 +112,8 @@ function Resolve-ForumRoute($Event) {
 function Format-LiveCard($Item) {
     $title=[Net.WebUtility]::HtmlEncode([string]$Item.title)
     if (!$title) {$title='Codex'}
+    $paused=$script:pausedTasks["$($Item.id)/$($Item.turn)"]
+    if ($paused) {return "⏸ <b>$title</b>`n$(Get-PauseText $paused)"}
     if ($Item.ended) {
         $status=if ($Item.ended -eq 'done') {Get-Label 'complete'} else {Get-Label 'forumStopped'}
         if ($Item.ended -eq 'done') {return "✅ <b>$title</b>`n<code>██████████</code> <b>100%</b>`n$([Net.WebUtility]::HtmlEncode($status))"}
@@ -166,8 +168,10 @@ function Format-LiveCard($Item) {
 
 function Get-LiveKeyboard($Item) {
     $rows=@()
-    if (!$Item.ended -and $script:config.allowResume) {
-        $rows+=,@(@{text="➕ $(Get-Label 'btnAdd')";callback_data='live:add';style='primary'},@{text="🛑 $(Get-Label 'btnStop')";callback_data='live:stop';style='danger'})
+    if ($script:pausedTasks["$($Item.id)/$($Item.turn)"] -and $script:config.allowResume) {
+        $rows+=,@(@{text="▶️ $(Get-Label 'btnResume')";callback_data='live:resume';style='success'})
+    } elseif (!$Item.ended -and $script:config.allowResume) {
+        $rows+=,@(@{text="➕ $(Get-Label 'btnAdd')";callback_data='live:add';style='primary'},@{text="⏸ $(Get-Label 'btnPause')";callback_data='live:pause'},@{text="🛑 $(Get-Label 'btnStop')";callback_data='live:stop';style='danger'})
     }
     $rows+=,@(@{text="📊 $(Get-Label 'btnStats')";callback_data='live:stats'},@{text="👁 $(Get-Label 'guideResults')";callback_data='live:preview'})
     return @{inline_keyboard=$rows}
@@ -257,15 +261,36 @@ function Select-TopicModel($Callback,$Nonce,$Choice) {
     }
     if ($Choice -ne 'cancel' -and [int]$Choice -ge $pick.models.Count) {return}
     try {Invoke-Api 'answerCallbackQuery' @{callback_query_id=$Callback.id}|Out-Null} catch {}
-    $script:modelPicks.Remove($key)
     if ($Choice -eq 'cancel') {
+        $script:modelPicks.Remove($key)
         Invoke-Api 'editMessageText' @{chat_id=$msg.chat.id;message_id=$msg.message_id;text=(Get-Label 'actionCancelled');reply_markup=@{inline_keyboard=@()}}|Out-Null
         return
     }
     $model=$pick.models[[int]$Choice]
+    $levels=@($model.efforts | Where-Object {$_})
+    if ($levels.Count) {
+        $next=[guid]::NewGuid().ToString('N')
+        $rows=@()
+        $options=@()
+        for ($i=0;$i -lt $levels.Count;$i++) {
+            $level=$levels[$i]
+            $label=$level.Substring(0,1).ToUpperInvariant()+$level.Substring(1)
+            $options+=@{id=$model.id;name="$($model.name) · $label";effort=$level}
+            $button=@{text=$label;callback_data="model:$next/$i"}
+            if ($level -eq $model.default) {$button.text="★ $label";$button.style='primary'}
+            if ($i % 2 -eq 0) {$rows+=,@($button)} else {$rows[-1]+=$button}
+        }
+        $rows+=,@(@{text=(Get-Label 'cancel');callback_data="model:$next/cancel";style='danger'})
+        Invoke-Api 'editMessageText' @{chat_id=$msg.chat.id;message_id=$msg.message_id
+            text=($model.name + "`n" + (Get-Label 'chooseEffort'));reply_markup=@{inline_keyboard=$rows}}|Out-Null
+        $pick.models=$options
+        $pick.nonce=$next
+        return
+    }
+    $script:modelPicks.Remove($key)
     $script:state.topicStarts[$key]=@{group=[string]$msg.chat.id;topic=$msg.message_thread_id;mid=$msg.message_id;model=$model.name;job=$pick.job}
     Save-State
-    $result=Invoke-CodexBridge @{op='new_topic';model=$model.id;prompt=$pick.prompt;message=$pick.job}
+    $result=Invoke-CodexBridge @{op='new_topic';model=$model.id;effort=[string]$model.effort;prompt=$pick.prompt;message=$pick.job}
     Complete-TopicStart $key $result
 }
 
@@ -333,7 +358,7 @@ function Invoke-ForumCommand($Command,$Parent,$Argument,$MessageId) {
             if ($Argument) {
                 if ($binding -and $Argument -match '(?s)^([a-f0-9-]{36})\s+(.+)$' -and $Matches[1] -eq $binding.thread) {
                     $prompt=$Matches[2]
-                    Send-TopicText $group (Submit-CodexPrompt $binding.thread $prompt (Get-ForumJobId $group $MessageId))
+                    Send-CodexPrompt $group $binding.thread $prompt (Get-ForumJobId $group $MessageId)
                 } else {Show-ForumGuide -PrivateOnly}
                 return
             }
@@ -397,7 +422,7 @@ function Handle-ForumMessage($Message) {
         $topicRoute=Get-CommandRoute $Message
         $binding=Get-TopicBinding $group $topicRoute.topic
         if ($Message.forum_topic_closed -or $Message.forum_topic_reopened -or
-            $text -match '^/(tasks|model|repeat|stop|add|archive|unarchive|queue|later|dequeue|compare|history|search|stats|changes|files|file|claude|gemini)\b' -or
+            $text -match '^/(tasks|model|repeat|pause|paused|resume|stop|add|archive|unarchive|queue|later|dequeue|compare|history|search|stats|changes|files|file|claude|gemini)\b' -or
             $binding.thread -match '^(claude|gemini)/') {
             $forumCheck=@{}
             Assert-ForumRights
@@ -411,6 +436,10 @@ function Handle-ForumMessage($Message) {
         if ($recipient -and $recipient -ne (Get-ForumBotName)) {return}
         $topicRoute=Get-CommandRoute $Message
         Assert-ForumRights
+        if ($topicRoute.general -and $command -in 'pause','resume','paused') {
+            $ref=$script:state.codexReplies[(Get-RouteKey $Message.reply_to_message.message_id)]
+            if (Handle-TaskMessage $Message $ref) {return}
+        }
         if ($topicRoute.general -and $command -eq 'tasks') {Send-TopicText $group (Get-Label 'taskHelp');return}
         Invoke-ForumCommand $command $Message.reply_to_message.message_id $argument $Message.message_id
         return
@@ -433,7 +462,7 @@ function Handle-ForumMessage($Message) {
         if (!$binding) {Show-TopicModels $Message $text;return}
         if ($binding.thread -like '*/*') {return}
         $job=Get-ForumJobId $group $Message.message_id
-        Send-TopicText $group (Submit-CodexPrompt $binding.thread $text $job)
+        Send-CodexPrompt $group $binding.thread $text $job
         return
     }
     if ($direct -and $binding -and $binding.thread -notlike '*/*' -and $media -and !($Message.media_group_id -and $script:state.incoming[(Get-RouteKey $Message.media_group_id)])) {
@@ -455,11 +484,11 @@ function Handle-ForumMessage($Message) {
     if (!$thread -or $script:state.forumTopics["$group/$thread"].topic -ne $topicRoute.topic) {return}
     Assert-ForumRights
     if ($Message.voice) { Start-VoiceReply $Message; return }
-    if ($ref.qid) {Submit-QuestionAnswer $group $id @{qid=$ref.qid;answer=$text} $null}
+    if ($ref.qid -and !$text.StartsWith('/')) {Submit-QuestionAnswer $group $id @{qid=$ref.qid;answer=$text} $null}
     elseif ($text -match '^(?:/preview(?:@\w+)?|/?превью|preview)$') {Send-CodexGallery $ref $group -Slideshow}
     elseif (!$text.StartsWith('/')) {
         $job = Get-ForumJobId $group $Message.message_id
-        Send-TopicText $group (Submit-CodexPrompt $thread $text $job)
+        Send-CodexPrompt $group $thread $text $job
     }
 }
 
@@ -472,7 +501,7 @@ function Handle-ForumCallback($Callback) {
     } elseif ($msg.chat.type -eq 'supergroup' -and [string]$msg.chat.id -eq $script:state.forumChat) {
         Assert-ForumRights
         $topicRoute=Get-CommandRoute $msg
-        if (!$topicRoute.general -and (Handle-TaskCallback $Callback (Get-TopicBinding $topicRoute.group $topicRoute.topic))) {return}
+        if ((!$topicRoute.general -or $Callback.data -eq 'pa:resume') -and (Handle-TaskCallback $Callback (Get-TopicBinding $topicRoute.group $topicRoute.topic))) {return}
         if ($Callback.data -eq 'fr:home') {
             Invoke-Api 'answerCallbackQuery' @{callback_query_id=$Callback.id}|Out-Null
             if ((Get-ControlDestination) -eq $topicRoute.group) {Show-ControlMenu $topicRoute.group}

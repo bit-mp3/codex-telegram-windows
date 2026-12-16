@@ -32,6 +32,16 @@
 > [!IMPORTANT]
 > Use a dedicated bot and a private Telegram chat. The bot reads **all supported local chats in your Codex profile**. Chat titles, excerpts, questions and requested progress can reach Telegram. Leave file delivery off if your projects contain material you cannot share. Never paste your bot token into a chat, a GitHub issue or a command line.
 
+## Pause, resume and update
+
+In a new topic, send the first task, pick a model, then choose its reasoning effort. ★ marks the default. Use /model to change future turns.
+
+/pause interrupts a bot-run task. /paused lists recoverable tasks. /resume continues in the same chat with a new turn. Check unfinished changes before resuming. After a crash or reboot the bot reports an interrupted task once it is online. Desktop-only tasks are outside its control.
+
+During a bot-run task, send a text or /add and choose **Send now** to steer the active turn or **After completion** to queue it. Only deferred delivery is available when the bot cannot reach the active turn.
+
+Upgrade older installations manually once. Starting with v0.13.0, use /updates and press Install on a newer stable release. The bot checks the GitHub ZIP against its SHA-256 digest, backs up files, checks startup and restarts. Run without elevation. A release without a verified ZIP has only a download link.
+
 ## What arrives in Telegram
 
 - **Finished tasks** include a summary, clickable links and formatted tables. A result can include a swipeable gallery and downloadable files. If Telegram rejects the combined format, the bot tries separate messages.
@@ -206,7 +216,7 @@ Choose a button or reply with your own text. The agent must run the check while 
 
 Starting with v0.6.0, each running bot checks the [latest stable GitHub release](https://github.com/bit-mp3/codex-telegram-windows/releases/latest) on startup and every 15 minutes by default. A newer version triggers one message to the paired Telegram owner with a link to the release. If the bot was offline, it reports only the latest available update when it starts again.
 
-The public GitHub request contains no Telegram credentials, chat IDs or project content. There is no subscriber database. Use `/updates off` to stop checks. Installation stays manual. Users of earlier versions need to update once to receive future alerts.
+The public GitHub request contains no Telegram credentials, chat IDs or project content. There is no subscriber database. Use `/updates off` to stop checks.
 
 ## Troubleshooting
 

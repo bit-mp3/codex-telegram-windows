@@ -1,4 +1,8 @@
 ﻿function Invoke-Api([string]$Method, [hashtable]$Body, [string]$PhotoPath, [string[]]$AlbumPaths, [string]$DocumentPath, [string]$DocumentName, [object[]]$Documents) {
+    if ($controlTopic -and $Method -like 'send*' -and !$Body.message_thread_id -and
+        [string]$Body.chat_id -eq $controlTopic.group) {
+        $Body.message_thread_id=$controlTopic.topic
+    }
     # Fail over only to an explicitly configured local SOCKS endpoint.
     $port=[int]$script:config.telegramSocksPort
     if ($port -lt 1 -or $port -gt 65535) {$port=0}

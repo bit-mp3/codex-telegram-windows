@@ -98,16 +98,20 @@ function Get-ControlDestination {
 
 function Test-ControlRoom($ChatMessage,$Sender) {
     if (!$script:state.forumChat -or $ChatMessage.chat.type -ne 'supergroup' -or
-        [string]$ChatMessage.chat.id -ne $script:state.forumChat -or ($ChatMessage.is_topic_message -and [long]$ChatMessage.message_thread_id -ne 1) -or
+        [string]$ChatMessage.chat.id -ne $script:state.forumChat -or ($ChatMessage.is_topic_message -and [long]$ChatMessage.message_thread_id -lt 1) -or
         $Sender.is_bot -or !$Sender.id -or [string]$Sender.id -ne [string]$script:config.codexChatId) {return $false}
     return (Get-ControlDestination) -eq $script:state.forumChat
 }
 
 function Handle-Message($Message) {
+    $controlTopic=$null
     $room=$false
     if (!$Message.sender_chat -and ([string]$Message.text).Trim() -match '^(?:меню|/(?:start|menu|help|status|lang|language|updates|apps|open|favorites|running|shutdown|reboot|cancel|screenshot|preview_on|preview_off)(?:@(\w+))?)(?:\s|$)' ) {
         $recipient=$Matches[1]
         $room=Test-ControlRoom $Message $Message.from
+        if ($room -and $Message.is_topic_message -and $Message.message_thread_id -gt 1) {
+            $controlTopic=Get-CommandRoute $Message
+        }
         if ($room -and $recipient -and $recipient -ne (Get-ForumBotName)) {return}
     }
     if ((!$room -and $Message.chat.type -ne 'private') -or $Message.text -match '^/forum(?:_off)?(?:@\w+)?\s*$') {
@@ -171,7 +175,12 @@ function Handle-Message($Message) {
     Show-BotGuide $owner 'status'
 }
 function Handle-Callback($Callback) {
+    if ($Callback.data -like 'update:*') { Invoke-ReleaseCallback $Callback; return }
     $room=$Callback.data -match '^(menu|app|power|guide|lang):' -and (Test-ControlRoom $Callback.message $Callback.from)
+    $controlTopic=$null
+    if ($room -and $Callback.message.is_topic_message -and $Callback.message.message_thread_id -gt 1) {
+        $controlTopic=Get-CommandRoute $Callback.message
+    }
     if (!$room -and ($Callback.message.chat.type -ne 'private' -or $Callback.data -like 'forum:*')) {
         Handle-ForumCallback $Callback
         return
@@ -219,9 +228,10 @@ if ($token -notmatch '^[0-9]+:[a-zA-Z0-9_-]+$' -or $script:config.codexChatId -n
 $script:config | Add-Member -NotePropertyName botToken -NotePropertyValue $token
 if ($Check) { Get-StatusText; return }
 $mutex = [System.Threading.Mutex]::new($false, 'Local\CodexTelegramWindows')
-if (-not $mutex.WaitOne(0)) { throw (Get-Label 'running') }
+if (-not $mutex.WaitOne(5000)) { throw (Get-Label 'running') }
 try {
     Write-Host (Get-Label 'started')
+    Confirm-ReleaseStartup
     $online = $false
     # Ignore notifications from past boots, keeping persistent state small.
     foreach ($key in @($script:state.notified.Keys)) {
@@ -264,6 +274,7 @@ try {
                 catch { Write-Log $_.Exception.Message }
                 $script:state.offset = [long]$update.update_id + 1
                 Save-State
+                if ($script:restartForUpdate) {return}
             }
             if ($updates.Count -lt 20) { Flush-CodexFiles }
             Update-ReleaseAlerts

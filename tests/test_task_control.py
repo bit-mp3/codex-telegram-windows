@@ -51,8 +51,9 @@ with tempfile.TemporaryDirectory() as tmp:
     assert "error" in command("repeat")
     with patch.object(b, "find_codex", return_value="codex.exe"), patch.object(c.subprocess, "run") as call:
         call.return_value.returncode = 0
-        assert command("add", prompt="more")["queued"]
-        assert call.call_args.args[0] == ["codex.exe", "queue", "--thread", THREAD, "--message=more"]
+        assert command("add", prompt="more") == dict(chooseDelivery=True, thread=THREAD,
+                                                     turn="first", immediate=False)
+        call.assert_not_called()
     process = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(20)"])
     try:
         tracker = c.track_process(process, THREAD, b.JOBS)

@@ -17,6 +17,8 @@ import statistics
 import subprocess
 import sys
 import time
+import threading
+import queue as packet_queue
 from datetime import datetime
 from urllib.parse import unquote, urlsplit
 
@@ -1279,6 +1281,8 @@ def resume(request):
     info = metadata(path) if path else None
     if not info or info["id"] != thread_id:
         return {"error": label("noChat")}
+    if not request.get("_unpause") and task_control.pause_info(thread_id, sys.modules[__name__], path=path):
+        return {"error": label("wait")}
     if "uploads" in request:
         if fresh:
             return {"error": label("invalidPrompt")}
@@ -1303,6 +1307,8 @@ def resume(request):
             active = None
     if active and task_control.was_stopped(thread_id, active, JOBS):
         active = None
+    if active and not fresh and "uploads" not in request and not request.get("scheduled"):
+        return task_control.delivery_choice(thread_id, active, JOBS)
     if active and request.get("scheduled"):
         return {"error": label("wait")}
     cwd = Path(context.get("cwd") or info["cwd"])
@@ -1348,25 +1354,31 @@ def deliver(data):
         return deliver_fresh(data)
     args = data["args"]
     prompt = data["prompt"]
-    run = task_control.run_tracked(data["thread"], JOBS,
-        args, input=prompt.encode("utf-8"), stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW,
-    )
-    return run.returncode == 0
+    thread = data["thread"]
+    config = {"sandbox_workspace_write": {"writable_roots": [], "network_access": False}}
+    options = dict(threadId=thread, cwd=args[args.index("-C")+1], excludeTurns=True,
+                   sandbox=args[args.index("--sandbox")+1], approvalPolicy="never", config=config)
+    if "-m" in args:
+        options["model"] = args[args.index("-m")+1]
+    for arg in args:
+        if arg.startswith("model_reasoning_effort="):
+            config["model_reasoning_effort"] = json.loads(arg.split("=", 1)[1])
+    return interactive_job([args[0], "app-server"], options, prompt, None)
 
 
 def topic_models():
-    data = json.loads((CODEX_HOME / "models_cache.json").read_text(encoding="utf-8-sig"))
-    return [{"id": m["slug"], "name": m.get("display_name") or m["slug"]}
-            for m in data["models"] if m.get("visibility") == "list"
-            and m.get("supported_in_api") and re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,62}", m.get("slug", ""))][:24]
+    return task_control._models(sys.modules[__name__])
 
 
 def launch_topic(request):
     message = str(request["message"])
     model, prompt = request["model"], request["prompt"]
+    choice = next((item for item in topic_models() if item["id"] == model), None)
+    effort = request.get("effort") or ""
+    if not choice or (effort and effort not in choice["efforts"]):
+        return {"error": label("invalidPrompt")}
     if (not re.fullmatch(r"[1-9][0-9]{0,19}", message) or not isinstance(prompt, str)
-            or not prompt.strip() or len(prompt) > 4096 or model not in {m["id"] for m in topic_models()}):
+            or not prompt.strip() or len(prompt) > 4096):
         return {"error": label("invalidPrompt")}
     job = JOBS / ("topic-" + message)
     codex = find_codex()
@@ -1378,17 +1390,14 @@ def launch_topic(request):
         return topic_status(message)
     cwd = Path.home() / "Documents" / "Codex" / "Telegram" / message
     cwd.mkdir(parents=True, exist_ok=True)
-    args = [codex, "exec", "--json", "--skip-git-repo-check", "-C", str(cwd), "-m", model,
-            "--sandbox", "workspace-write", "-c", 'approval_policy="never"',
-            "-c", "sandbox_workspace_write.writable_roots=[]",
-            "-c", "sandbox_workspace_write.network_access=false", "-"]
+    args = [codex, "app-server"]
     worker = subprocess.Popen(
         [sys.executable, str(Path(__file__).resolve()), "--topic-job", str(job)],
         stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         creationflags=subprocess.CREATE_NO_WINDOW,
     )
     with worker.stdin:
-        worker.stdin.write(json.dumps({"args": args, "prompt": prompt}).encode())
+        worker.stdin.write(json.dumps({"args": args, "prompt": prompt, "cwd": str(cwd), "model": model, "effort": effort}).encode())
     for _ in range(60):
         if (job / "status.json").exists():
             break
@@ -1414,38 +1423,148 @@ def run_topic_job(job):
         pending.write_text(json.dumps(value), encoding="utf-8")
         pending.replace(job / (name + ".json"))
 
+    data = json.load(sys.stdin.buffer)
+    options = {"cwd": data["cwd"], "model": data["model"], "sandbox": "workspace-write",
+               "approvalPolicy": "never", "config": {"sandbox_workspace_write": {
+                   "writable_roots": [], "network_access": False}}}
+    if data.get("effort"):
+        options["config"]["model_reasoning_effort"] = data["effort"]
+    interactive_job(data["args"], options, data["prompt"], save)
+
+
+def interactive_job(args, options, prompt, save, recovery=None):
     thread = None
     tracking = None
     failed = True
     try:
-        data = json.load(sys.stdin.buffer)
-        with subprocess.Popen(data["args"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        # Interactive app-server threads are included in Desktop history. Exec jobs are hidden.
+        with subprocess.Popen(args, cwd=options["cwd"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                               stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW) as run:
-            with run.stdin:
-                run.stdin.write(data["prompt"].encode("utf-8"))
-            for line in run.stdout:
-                if thread:
-                    continue
-                try:
-                    event = json.loads(line)
-                except ValueError:
-                    continue
-                if event.get("type") == "thread.started" and UUID.fullmatch(event.get("thread_id", "")):
-                    thread = event["thread_id"]
-                    tracking = task_control.track_process(run, thread, JOBS)
-                    save("status", {"thread": thread})
-            failed = run.wait() != 0
-            if tracking:
-                tracking.done.wait(1)
-                if tracking.stopped:
-                    failed = False
-    finally:
-        if not thread:
-            save("status", {"error": label("workerError")})
-        elif failed:
-            save("failure", {"id": thread, "key": "job/" + job.name, "at": time.time(),
-                             "title": "Codex", "failed": True})
+            # Bound initialization and the race where Desktop consumed the queue
+            # before this server could subscribe. Never time out an active turn.
+            startup = threading.Timer(45, run.terminate)
+            startup.daemon = True
+            startup.start()
+            try:
+                def send(packet):
+                    run.stdin.write((json.dumps(packet) + "\n").encode())
+                    run.stdin.flush()
 
+                packets = packet_queue.Queue(maxsize=128)
+                def read_packets():
+                    try:
+                        for line in run.stdout:
+                            packets.put(json.loads(line))
+                    finally:
+                        packets.put(None)
+
+                threading.Thread(target=read_packets, daemon=True).start()
+                pending = {}
+                observed_turn = None
+                def receive():
+                    nonlocal observed_turn
+                    next_check = 0
+                    while True:
+                        if tracking and time.monotonic() >= next_check:
+                            next_check = time.monotonic() + 0.2
+                            req = task_control.take_steer(tracking)
+                            if req and req["until"] > time.time():
+                                rid = "steer-" + req["nonce"]
+                                pending[rid] = req
+                                send({"id": rid, "method": "turn/steer", "params": {
+                                    "threadId": thread, "expectedTurnId": req["turn"],
+                                    "input": [{"type": "text", "text": req["prompt"], "text_elements": []}]}})
+                        try:
+                            packet = packets.get(timeout=0.2)
+                        except packet_queue.Empty:
+                            continue
+                        if packet is None:
+                            return
+                        if "method" not in packet and packet.get("id") in pending:
+                            req = pending.pop(packet["id"])
+                            task_control.ack_steer(tracking, req,
+                                (packet.get("result") or {}).get("turnId") == req["turn"])
+                            continue
+                        if (packet.get("method") == "turn/started" and
+                                packet.get("params", {}).get("threadId") == options.get("threadId")):
+                            startup.cancel()
+                            observed_turn = packet["params"]["turn"]["id"]
+                            if tracking:
+                                tracking.bind_turn(observed_turn)
+                        if "method" in packet and "id" in packet:
+                            send({"id": packet["id"], "error": {"code": -32601, "message": "Unsupported request"}})
+                            continue
+                        yield packet
+
+                def call(number, method, params):
+                    send({"id": number, "method": method, "params": params})
+                    for packet in receive():
+                        if packet.get("id") == number:
+                            if "error" in packet:
+                                raise ValueError(packet["error"].get("message", ""))
+                            return packet["result"]
+                    raise EOFError()
+
+                call(1, "initialize", {"clientInfo": {"name": "telegram_bridge", "version": "1.0"}})
+                send({"method": "initialized", "params": {}})
+                if prompt is None:
+                    # An idle session has no Desktop listener. Wake the queued turn only.
+                    try:
+                        resumed = call(2, "thread/resume", options)
+                        if resumed["thread"]["status"]["type"] == "active":
+                            startup.cancel()
+                    except ValueError as exc:
+                        return "already has an active writer" in str(exc)
+                    thread = options["threadId"]
+                    turn = None
+                else:
+                    result = call(2, "thread/resume" if "threadId" in options else "thread/start", options)
+                    candidate = result["thread"]["id"]
+                    if not UUID.fullmatch(candidate) or candidate != options.get("threadId", candidate):
+                        return False
+                    turn = call(3, "turn/start", {"threadId": candidate, "input": [
+                        {"type": "text", "text": prompt, "text_elements": []}]})["turn"]["id"]
+                    startup.cancel()
+                    thread = candidate
+                    effort = options["config"].get("model_reasoning_effort")
+                    if effort:
+                        task_control._write(task_control._base(JOBS, thread) / "model.json",
+                                            dict(model=options["model"], effort=effort))
+                    if save:
+                        save("status", {"thread": thread})
+                tracking = task_control.track_process(run, thread, JOBS, turn=turn or observed_turn, recovery=prompt or recovery, steer=True)
+                for packet in receive():
+                    if packet.get("method") != "turn/completed":
+                        continue
+                    params = packet["params"]
+                    if params["threadId"] == thread and (turn is None or params["turn"]["id"] == turn):
+                        failed = params["turn"]["status"] != "completed"
+                        break
+            finally:
+                startup.cancel()
+                for req in pending.values():
+                    task_control.ack_steer(tracking, req, False)
+                try:
+                    run.stdin.close()
+                except BrokenPipeError:
+                    pass
+                try:
+                    run.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    run.terminate()
+                if tracking:
+                    tracking.done.wait(1)
+                    if tracking.stopped:
+                        failed = False
+    except (OSError, ValueError, KeyError, EOFError):
+        failed = True
+    finally:
+        if save and not thread:
+            save("status", {"error": label("workerError")})
+        elif save and failed:
+            save("failure", {"id": thread, "key": "job/topic-" + thread, "at": time.time(),
+                             "title": "Codex", "failed": True})
+    return not failed
 
 
 def run_job(job):

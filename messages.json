@@ -1944,13 +1944,13 @@
     "uk": "Модель для наступних запусків бота"
   },
   "taskHelp": {
-    "ru": "В теме или ответом на итог Codex\n\n/model · /stop · /add … · /repeat\n/queue … · /later 30m … · /dequeue 1\n/history · /search … · /stats · /changes\n/files · /file · /compare\n/archive · /unarchive\n\n/claude … · /gemini …\n/live_on · /live_off",
-    "en": "In a topic or as a reply to a Codex result\n\n/model · /stop · /add … · /repeat\n/queue … · /later 30m … · /dequeue 1\n/history · /search … · /stats · /changes\n/files · /file · /compare\n/archive · /unarchive\n\n/claude … · /gemini …\n/live_on · /live_off",
-    "es": "En un tema o respondiendo al resultado\n\n/model · /stop · /add … · /repeat\n/queue … · /later 30m … · /dequeue 1\n/history · /search … · /stats · /changes\n/files · /file · /compare\n/archive · /unarchive\n\n/claude … · /gemini …\n/live_on · /live_off",
-    "de": "Im Thema oder als Antwort auf ein Ergebnis\n\n/model · /stop · /add … · /repeat\n/queue … · /later 30m … · /dequeue 1\n/history · /search … · /stats · /changes\n/files · /file · /compare\n/archive · /unarchive\n\n/claude … · /gemini …\n/live_on · /live_off",
-    "fr": "Dans le sujet ou en réponse au résultat\n\n/model · /stop · /add … · /repeat\n/queue … · /later 30m … · /dequeue 1\n/history · /search … · /stats · /changes\n/files · /file · /compare\n/archive · /unarchive\n\n/claude … · /gemini …\n/live_on · /live_off",
-    "pt": "No tópico ou em resposta ao resultado\n\n/model · /stop · /add … · /repeat\n/queue … · /later 30m … · /dequeue 1\n/history · /search … · /stats · /changes\n/files · /file · /compare\n/archive · /unarchive\n\n/claude … · /gemini …\n/live_on · /live_off",
-    "uk": "У темі або у відповідь на результат\n\n/model · /stop · /add … · /repeat\n/queue … · /later 30m … · /dequeue 1\n/history · /search … · /stats · /changes\n/files · /file · /compare\n/archive · /unarchive\n\n/claude … · /gemini …\n/live_on · /live_off"
+    "ru": "В теме или ответом на итог Codex\n\n/pause · /resume · /paused\n/model · /stop · /add … · /repeat\n/queue … · /later 30m … · /dequeue 1\n/history · /search … · /stats · /changes\n/files · /file · /compare\n/archive · /unarchive\n\n/claude … · /gemini …\n/live_on · /live_off",
+    "en": "In a topic or as a reply to a Codex result\n\n/pause · /resume · /paused\n/model · /stop · /add … · /repeat\n/queue … · /later 30m … · /dequeue 1\n/history · /search … · /stats · /changes\n/files · /file · /compare\n/archive · /unarchive\n\n/claude … · /gemini …\n/live_on · /live_off",
+    "es": "En un tema o respondiendo al resultado\n\n/pause · /resume · /paused\n/model · /stop · /add … · /repeat\n/queue … · /later 30m … · /dequeue 1\n/history · /search … · /stats · /changes\n/files · /file · /compare\n/archive · /unarchive\n\n/claude … · /gemini …\n/live_on · /live_off",
+    "de": "Im Thema oder als Antwort auf ein Ergebnis\n\n/pause · /resume · /paused\n/model · /stop · /add … · /repeat\n/queue … · /later 30m … · /dequeue 1\n/history · /search … · /stats · /changes\n/files · /file · /compare\n/archive · /unarchive\n\n/claude … · /gemini …\n/live_on · /live_off",
+    "fr": "Dans le sujet ou en réponse au résultat\n\n/pause · /resume · /paused\n/model · /stop · /add … · /repeat\n/queue … · /later 30m … · /dequeue 1\n/history · /search … · /stats · /changes\n/files · /file · /compare\n/archive · /unarchive\n\n/claude … · /gemini …\n/live_on · /live_off",
+    "pt": "No tópico ou em resposta ao resultado\n\n/pause · /resume · /paused\n/model · /stop · /add … · /repeat\n/queue … · /later 30m … · /dequeue 1\n/history · /search … · /stats · /changes\n/files · /file · /compare\n/archive · /unarchive\n\n/claude … · /gemini …\n/live_on · /live_off",
+    "uk": "У темі або у відповідь на результат\n\n/pause · /resume · /paused\n/model · /stop · /add … · /repeat\n/queue … · /later 30m … · /dequeue 1\n/history · /search … · /stats · /changes\n/files · /file · /compare\n/archive · /unarchive\n\n/claude … · /gemini …\n/live_on · /live_off"
   },
   "addTip": {
     "ru": "Дополнение для Codex\n/add …",
@@ -1969,5 +1969,149 @@
     "fr": "Heure du PC\n/later 30m …\n/later 2027-12-01 10:00 …\n/queue …\n/dequeue 1",
     "pt": "Hora do PC\n/later 30m …\n/later 2027-12-01 10:00 …\n/queue …\n/dequeue 1",
     "uk": "Час ПК\n/later 30m …\n/later 2027-12-01 10:00 …\n/queue …\n/dequeue 1"
+  },
+  "btnPause": {
+    "ru": "Пауза",
+    "en": "Pause",
+    "es": "Pausar",
+    "de": "Pausieren",
+    "fr": "Pause",
+    "pt": "Pausar",
+    "uk": "Пауза"
+  },
+  "btnResume": {
+    "ru": "Продолжить",
+    "en": "Resume",
+    "es": "Reanudar",
+    "de": "Fortsetzen",
+    "fr": "Reprendre",
+    "pt": "Retomar",
+    "uk": "Продовжити"
+  },
+  "pausedList": {
+    "ru": "Задачи на паузе",
+    "en": "Paused tasks",
+    "es": "Tareas en pausa",
+    "de": "Pausierte Aufgaben",
+    "fr": "Tâches en pause",
+    "pt": "Tarefas pausadas",
+    "uk": "Завдання на паузі"
+  },
+  "pausedManual": {
+    "ru": "На паузе. Продолжение запустит новый запрос в том же чате.",
+    "en": "Paused. Resuming starts a new turn in the same chat.",
+    "es": "En pausa. Al reanudar se inicia un nuevo turno en el mismo chat.",
+    "de": "Pausiert. Fortsetzen startet eine neue Anfrage im selben Chat.",
+    "fr": "En pause. La reprise lance une nouvelle requête dans la même discussion.",
+    "pt": "Em pausa. Retomar inicia um novo pedido na mesma conversa.",
+    "uk": "На паузі. Продовження запустить новий запит у тому самому чаті."
+  },
+  "pausedInterrupted": {
+    "ru": "Работа прервалась. Задача на паузе до твоего решения.",
+    "en": "Work was interrupted. The task is paused until you resume it.",
+    "es": "El trabajo se interrumpió. La tarea queda en pausa hasta que la reanudes.",
+    "de": "Die Arbeit wurde unterbrochen. Die Aufgabe bleibt bis zur Fortsetzung pausiert.",
+    "fr": "Travail interrompu. La tâche est en pause en attendant la reprise.",
+    "pt": "Trabalho interrompido. A tarefa aguarda a retomada.",
+    "uk": "Роботу перервано. Завдання на паузі до твого рішення."
+  },
+  "pausedEmpty": {
+    "ru": "На паузе нет задач.",
+    "en": "No paused tasks.",
+    "es": "No hay tareas en pausa.",
+    "de": "Keine pausierten Aufgaben.",
+    "fr": "Aucune tâche en pause.",
+    "pt": "Nenhuma tarefa em pausa.",
+    "uk": "Немає завдань на паузі."
+  },
+  "pauseLimit": {
+    "ru": "Пауза доступна только для текущей задачи, запущенной ботом.",
+    "en": "Only a running task started by the bot can be paused.",
+    "es": "Solo se puede pausar una tarea activa iniciada por el bot.",
+    "de": "Nur aktive, vom Bot gestartete Aufgaben können pausiert werden.",
+    "fr": "Seule une tâche active lancée par le bot peut être mise en pause.",
+    "pt": "Só é possível pausar uma tarefa ativa iniciada pelo bot.",
+    "uk": "Пауза доступна лише для поточного завдання, запущеного ботом."
+  },
+  "resumeSent": {
+    "ru": "▶️ Запрос на продолжение принят.",
+    "en": "▶️ Resume request accepted.",
+    "es": "▶️ Solicitud de reanudación aceptada.",
+    "de": "▶️ Fortsetzung angefordert.",
+    "fr": "▶️ Demande de reprise acceptée.",
+    "pt": "▶️ Solicitação de retomada aceita.",
+    "uk": "▶️ Запит на продовження прийнято."
+  },
+  "chooseEffort": {
+    "ru": "Выбери уровень рассуждения. ★ По умолчанию",
+    "en": "Choose reasoning effort. ★ Default",
+    "de": "Denkaufwand wählen. ★ Standard",
+    "fr": "Choisis le niveau de raisonnement. ★ Par défaut",
+    "es": "Elige el nivel de razonamiento. ★ Predeterminado",
+    "pt": "Escolha o nível de raciocínio. ★ Padrão",
+    "uk": "Вибери рівень міркування. ★ За замовчуванням"
+  },
+  "deliveryAsk": {
+    "ru": "Codex уже работает. Когда отправить дополнение? Выбери в течение 15 минут.",
+    "en": "Codex is working. When should I send the addition? Choose within 15 minutes.",
+    "es": "Codex está trabajando. ¿Cuándo envío el mensaje adicional? Elige en 15 minutos.",
+    "de": "Codex arbeitet bereits. Wann soll die Ergänzung gesendet werden? Bitte innerhalb von 15 Minuten wählen.",
+    "fr": "Codex travaille déjà. Quand envoyer le complément ? Choisis dans les 15 minutes.",
+    "pt": "O Codex já está trabalhando. Quando devo enviar o complemento? Escolha em até 15 minutos.",
+    "uk": "Codex уже працює. Коли надіслати доповнення? Вибери протягом 15 хвилин."
+  },
+  "deliveryLaterOnly": {
+    "ru": "Нет подключения к текущему заданию Codex. Можно поставить дополнение в очередь. Выбери в течение 15 минут.",
+    "en": "The active Codex task is not connected. You can queue the addition within 15 minutes.",
+    "es": "No hay conexión con la tarea activa de Codex. Puedes poner el mensaje en cola en los próximos 15 minutos.",
+    "de": "Keine Verbindung zur aktiven Codex-Aufgabe. Die Ergänzung kann innerhalb von 15 Minuten eingereiht werden.",
+    "fr": "La tâche Codex en cours est déconnectée. Tu as 15 minutes pour ajouter le complément à la file.",
+    "pt": "Sem conexão com a tarefa ativa do Codex. Você pode colocar o complemento na fila em até 15 minutos.",
+    "uk": "Немає зв’язку з поточним завданням Codex. Можна додати повідомлення до черги протягом 15 хвилин."
+  },
+  "deliveryNow": {
+    "ru": "Отправить сейчас",
+    "en": "Send now",
+    "es": "Enviar ahora",
+    "de": "Jetzt senden",
+    "fr": "Envoyer maintenant",
+    "pt": "Enviar agora",
+    "uk": "Надіслати зараз"
+  },
+  "deliveryLater": {
+    "ru": "После завершения",
+    "en": "After completion",
+    "es": "Al terminar",
+    "de": "Nach Abschluss",
+    "fr": "Après la tâche",
+    "pt": "Após a conclusão",
+    "uk": "Після завершення"
+  },
+  "deliveryCancel": {
+    "ru": "Отменить",
+    "en": "Cancel",
+    "es": "Cancelar",
+    "de": "Abbrechen",
+    "fr": "Annuler",
+    "pt": "Cancelar",
+    "uk": "Скасувати"
+  },
+  "deliverySent": {
+    "ru": "Дополнение отправлено в текущее задание.",
+    "en": "Addition sent to the current task.",
+    "es": "Mensaje enviado a la tarea actual.",
+    "de": "Ergänzung an die aktuelle Aufgabe gesendet.",
+    "fr": "Complément envoyé à la tâche en cours.",
+    "pt": "Complemento enviado para a tarefa atual.",
+    "uk": "Доповнення надіслано в поточне завдання."
+  },
+  "deliveryPending": {
+    "ru": "Выбери время отправки ниже.",
+    "en": "Choose when to send below.",
+    "es": "Elige cuándo enviar abajo.",
+    "de": "Bitte unten den Versandzeitpunkt wählen.",
+    "fr": "Choisis le moment de l’envoi ci-dessous.",
+    "pt": "Escolha abaixo quando enviar.",
+    "uk": "Вибери час надсилання нижче."
   }
 }

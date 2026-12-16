@@ -21,6 +21,16 @@
 > [!IMPORTANT]
 > Le bot lit **toutes les conversations locales compatibles de votre profil Codex**. Telegram peut recevoir les titres, des extraits, des questions et les fichiers autorisés. Utilisez un bot dédié et commencez en privé. Gardez le jeton du bot secret. Dans un groupe associé, tous les membres voient les nouvelles notifications.
 
+## Pause et mises à jour
+
+Dans un nouveau sujet, envoie le premier message puis choisis le modèle et le niveau de raisonnement. ★ indique la valeur par défaut. /model modifie les prochaines demandes.
+
+/pause interrompt une tâche lancée par le bot. /paused affiche les tâches en pause. /resume reprend avec une nouvelle demande dans la même discussion. Après une panne, le bot signale l’interruption dès sa reconnexion.
+
+Envoie un texte ou /add pendant une tâche. **Envoyer maintenant** complète la demande en cours. **Après la fin** place le texte en attente. Sans connexion directe, seule la file est disponible.
+
+Mets à jour les anciennes versions manuellement une fois. À partir de v0.13.0, utilise /updates puis Installer. Le bot vérifie le SHA-256 du ZIP GitHub, sauvegarde les fichiers, teste le démarrage et redémarre. Lance-le sans droits administrateur.
+
 ## Installation
 
 Prévoyez Windows 10 ou 11, Windows PowerShell 5.1, `curl.exe`, [Python 3.10 ou version ultérieure](https://www.python.org/downloads/windows/) et [Codex](https://developers.openai.com/codex/). Terminez une tâche locale avant de commencer. Pour poursuivre ou créer des conversations, connectez-vous à [Codex CLI](https://developers.openai.com/codex/cli/) avec le même compte.

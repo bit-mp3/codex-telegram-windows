@@ -1,5 +1,7 @@
 """Telegram task control. Only the worker holding a live Popen can stop it."""
 import json
+import os
+from contextlib import contextmanager
 import re
 import subprocess
 import threading
@@ -56,15 +58,46 @@ def apply_model(args, thread, jobs):
     return args[:2] + flags + args[2:]
 
 
+@contextmanager
+def _exclusive(path):
+    """The OS releases this lock even when Windows or the worker crashes."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a+b") as handle:
+        handle.seek(0)
+        try:
+            if os.name == "nt":
+                import msvcrt
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            yield False
+        else:
+            yield True
+
+
 class _Tracking:
-    def __init__(self, process, base):
+    def __init__(self, process, base, turn=None, recovery=None, steer=False):
         self.process = process
         self.base = base
         self.token = uuid.uuid4().hex
         self.stopped = False
         self.done = threading.Event()
-        _write(base / "worker.json", {"token": self.token})
+        self.lease = _exclusive(base / "worker.lock")
+        if not self.lease.__enter__():
+            self.lease.__exit__(None, None, None)
+            self.done.set()
+            return
+        _write(base / "worker.json", dict(token=self.token, started=time.time(), turn=turn, steer=steer))
+        if recovery:
+            _write(base / "pending.json", {"token": self.token, "prompt": recovery})
         threading.Thread(target=self._watch, daemon=True).start()
+
+    def bind_turn(self, turn):
+        worker = _read(self.base / "worker.json")
+        if turn and worker.get("token") == self.token and not worker.get("turn"):
+            _write(self.base / "worker.json", dict(worker, turn=turn))
 
     def _watch(self):
         try:
@@ -84,18 +117,21 @@ class _Tracking:
             self.stopped = False
         finally:
             try:
-                _write(self.base / "finished.json", {"token": self.token})
+                _write(self.base / "finished.json", dict(token=self.token, failed=bool(self.process.poll())))
+                if self.process.poll() == 0 or (self.stopped and request.get("reason") == "stop"):
+                    _write(self.base / "pending.json", {})
             finally:
+                self.lease.__exit__(None, None, None)
                 self.done.set()
 
 
-def track_process(process, thread, jobs):
-    return _Tracking(process, _base(jobs, thread))
+def track_process(process, thread, jobs, turn=None, recovery=None, steer=False):
+    return _Tracking(process, _base(jobs, thread), turn, recovery, steer)
 
 
 def run_tracked(thread, jobs, args, *, input, **options):
     with subprocess.Popen(args, stdin=subprocess.PIPE, **options) as process:
-        tracking = track_process(process, thread, jobs)
+        tracking = track_process(process, thread, jobs, recovery=input.decode("utf-8"))
         stdout, stderr = process.communicate(input)
         tracking.done.wait(1)
         return subprocess.CompletedProcess(args, 0 if tracking.stopped else process.returncode, stdout, stderr)
@@ -107,11 +143,14 @@ def was_stopped(thread, turn, jobs):
     return _read(_base(jobs, thread) / "stopped.json").get("turn") == turn
 
 
-def _stop(base, turn, bridge):
-    token = _read(base / "worker.json").get("token")
+def _stop(base, turn, bridge, pause=False):
+    worker = _read(base / "worker.json")
+    if worker.get("turn") and worker["turn"] != turn:
+        return {"error": bridge.label("unavailable")}
+    token = worker.get("token")
     if not token or not turn or turn == "unknown" or _read(base / "finished.json").get("token") == token:
         return {"error": bridge.label("unavailable")}
-    command = dict(token=token, turn=turn, until=time.time() + 3, nonce=uuid.uuid4().hex)
+    command = dict(token=token, turn=turn, reason="manual" if pause else "stop", until=time.time() + 3, nonce=uuid.uuid4().hex)
     _write(base / "stop.json", command)
     for _ in range(40):
         if _read(base / "stopped.json").get("nonce") == command["nonce"]:
@@ -154,8 +193,212 @@ def _cli(bridge, *args):
     return {"ok": True} if not result.returncode else {"error": bridge.label("workerError")}
 
 
+def _latest(bridge, path):
+    turn, started, end = None, 0, None
+    for row in bridge.records(path):
+        if row.get("type") != "event_msg":
+            continue
+        event = row.get("payload") or {}
+        kind = event.get("type")
+        if kind == "task_started":
+            turn = event.get("turn_id")
+            started = bridge.timestamp(row.get("timestamp")) or event.get("started_at", 0)
+            end = None
+        elif kind in ("task_complete", "turn_aborted") and (
+                not event.get("turn_id") or event["turn_id"] == turn):
+            end = kind
+    return turn, started, end
+
+
+def pause_info(thread, bridge, path=None):
+    """Report confirmed pauses only. Idle Desktop chats and long tools are not pauses."""
+    base = _base(bridge.JOBS, thread)
+    worker = _read(base / "worker.json")
+    if not worker.get("started"):
+        return {}
+    stopped = _read(base / "stopped.json")
+    finished = _read(base / "finished.json")
+    if stopped.get("token") != worker["token"]:
+        if finished.get("token") == worker["token"] and not finished.get("failed"):
+            return {}
+        with _exclusive(base / "worker.lock") as free:
+            if not free or _read(base / "worker.json") != worker:
+                return {}
+    elif stopped.get("reason") not in ("manual", "interrupted"):
+        return {}
+    path = path or bridge.session_path(thread)
+    if not path:
+        return {}
+    turn, started, end = _latest(bridge, path)
+    if not turn or turn == "unknown" or end == "task_complete":
+        return {}
+    if stopped.get("token") != worker["token"]:
+        if worker.get("turn"):
+            if turn != worker["turn"]:
+                return {}
+        elif not started or not worker["started"] - 3 <= started <= worker["started"] + 45:
+            return {}
+        # A later Desktop turn after an earlier crash must never be targeted.
+        if started and finished.get("token") == worker["token"] and started > (base / "finished.json").stat().st_mtime:
+            return {}
+        with _exclusive(base / "worker.lock") as free:
+            if not free or _read(base / "worker.json") != worker:
+                return {}
+            current = _read(base / "stopped.json")
+            if current.get("token") == worker["token"]:
+                return {}
+            stopped = dict(token=worker["token"], turn=turn, reason="interrupted")
+            _write(base / "stopped.json", stopped)
+    if stopped.get("turn") != turn:
+        return {}
+    resumed = _read(base / "resumed.json")
+    if resumed.get("token") == worker["token"]:
+        if not (bridge.JOBS / resumed["message"] / "failure.json").exists():
+            return {}
+    return dict(thread=thread, turn=turn, reason=stopped["reason"])
+
+
+def _paused(bridge):
+    items = []
+    names = bridge.titles()
+    for folder in (bridge.JOBS / "controls").glob("*"):
+        thread = folder.name
+        if not bridge.UUID.fullmatch(thread) or thread != thread.lower():
+            continue
+        state = pause_info(thread, bridge)
+        if state:
+            path = bridge.session_path(thread)
+            info = bridge.metadata(path) if path else None
+            if info and info["id"] == thread:
+                state["title"] = bridge.summary(info, names)["title"]
+                items.append(state)
+    return dict(ok=True, items=items)
+
+
+def _resume_paused(request, bridge, thread, path, base):
+    with _exclusive(base / "resume.lock") as free:
+        state = pause_info(thread, bridge, path) if free else {}
+        if not state or (request.get("turn") and request["turn"] != state["turn"]):
+            return {"error": bridge.label("unavailable")}
+        stopped = _read(base / "stopped.json")
+        message = str(request.get("message", ""))
+        if not re.fullmatch(r"[1-9][0-9]{0,19}", message):
+            return {"error": bridge.label("invalidId")}
+        prompt = ("Continue the interrupted task in the user's language. Check existing work and "
+                  "pending questions first. Do not repeat completed actions or assume any new permissions.")
+        # A very early pause can precede the first persisted user message.
+        pending = _read(base / "pending.json")
+        if pending.get("token") == stopped["token"] and pending.get("prompt"):
+            recorded = False
+            for row in bridge.records(path):
+                item = row.get("payload") or {}
+                if row.get("type") == "event_msg" and item.get("type") == "task_started":
+                    recorded = False
+                elif item.get("type") == "user_message" or (item.get("item") or {}).get("type") == "UserMessage":
+                    recorded = True
+                elif row.get("type") == "response_item" and item.get("role") == "user":
+                    if any(pending["prompt"].strip() in part.get("text", "") for part in item.get("content", [])):
+                        recorded = True
+                elif item.get("role") == "assistant" or item.get("type") in ("function_call", "custom_tool_call"):
+                    recorded = True
+            if not recorded:
+                prompt = pending["prompt"]
+        result = bridge.resume(dict(op="resume", thread=thread, prompt=prompt, message=message, _unpause=True))
+        if result.get("accepted"):
+            _write(base / "resumed.json", dict(token=stopped["token"], message=message))
+            result.update(ok=True, paused=False, turn=state["turn"])
+        return result
+
+
+def _live_steer_worker(base, turn):
+    if not turn or turn == "unknown":
+        return {}
+    worker = _read(base / "worker.json")
+    if not worker.get("steer") or worker.get("turn") != turn or not worker.get("token"):
+        return {}
+    if _read(base / "finished.json").get("token") == worker["token"]:
+        return {}
+    with _exclusive(base / "worker.lock") as free:
+        if free or _read(base / "worker.json") != worker:
+            return {}
+    return worker
+
+
+def delivery_choice(thread, turn, jobs):
+    return dict(chooseDelivery=True, thread=thread, turn=turn,
+                immediate=bool(_live_steer_worker(_base(jobs, thread), turn)))
+
+
+def take_steer(tracking):
+    """Claim a request once, and remove its text before sending it to the app server."""
+    if not tracking or tracking.done.is_set() or tracking.process.poll() is not None:
+        return None
+    base = tracking.base
+    path = base / "steer.json"
+    if not path.exists():
+        return None
+    with _exclusive(base / "steer-claim.lock") as free:
+        if not free:
+            return None
+        packet = _read(path)
+        if packet.get("token") != tracking.token:
+            return None
+        worker = _read(base / "worker.json")
+        _write(path, {})
+        if (worker.get("token") == tracking.token and worker.get("steer")
+                and worker.get("turn") == packet.get("turn") and packet.get("turn")
+                and packet.get("until", 0) > time.time() and packet.get("nonce")
+                and isinstance(packet.get("prompt"), str) and packet["prompt"].strip()):
+            return packet
+    return None
+
+
+def ack_steer(tracking, request, ok):
+    if tracking.token != request.get("token") or request["until"] < time.time():
+        return
+    _write(tracking.base / "steer-result.json", dict(nonce=request["nonce"], ok=bool(ok)))
+
+
+def _deliver_choice(action, base, thread, turn, message, prompt, bridge):
+    # Serialize both buttons. A timeout is ambiguous and must never implicitly queue a second copy.
+    error = {"error": bridge.label("unavailable")}
+    with _exclusive(base / "delivery.lock") as free:
+        if not free:
+            return error
+        receipts = base / "delivery-receipts.json"
+        seen = _read(receipts)
+        if message in seen:
+            return error
+        worker = _live_steer_worker(base, turn) if action == "steer" else {}
+        if action == "steer" and not worker:
+            return error
+        seen[message] = time.time()
+        _write(receipts, {key: value for key, value in seen.items() if value > time.time() - 86400})
+        if action == "after":
+            import task_queue
+            queued = task_queue.command(dict(action="queue", thread=thread, message=message, prompt=prompt),
+                                        bridge, single=True)
+            return queued if "error" in queued else {"ok": True, "queued": True}
+        nonce = uuid.uuid4().hex
+        path = base / "steer.json"
+        until = time.time() + 5
+        _write(path, dict(token=worker["token"], turn=turn, nonce=nonce, until=until, prompt=prompt))
+        try:
+            while time.time() < until:
+                result = _read(base / "steer-result.json")
+                if result.get("nonce") == nonce:
+                    return {"ok": True, "queued": False} if result.get("ok") else error
+                time.sleep(0.08)
+            return error
+        finally:
+            if _read(path).get("nonce") == nonce:
+                _write(path, {})
+
+
 def handle_control(request, bridge):
     action = request.get("action")
+    if action == "paused":
+        return _paused(bridge)
     if action == "models":
         return {"ok": True, "models": _models(bridge)}
     thread = str(request.get("thread", "")).lower()
@@ -183,13 +426,20 @@ def handle_control(request, bridge):
             return {"error": bridge.label("invalidPrompt")}
         _write(base / "model.json", dict(model=model, effort=effort))
         return {"ok": True, "model": model, "effort": effort}
+    if action == "resume":
+        return _resume_paused(request, bridge, thread, path, base)
+    if pause_info(thread, bridge, path):
+        return {"error": bridge.label("wait")}
     turn, last = _state(bridge, path)
     if was_stopped(thread, turn, bridge.JOBS):
         turn = None
-    if action == "stop":
+    if action in ("pause", "stop"):
         if request.get("turn") and request["turn"] != turn:
             return {"error": bridge.label("unavailable")}
-        return _stop(base, turn, bridge)
+        result = _stop(base, turn, bridge, pause=action == "pause")
+        if result.get("ok") and action == "pause":
+            result.update(paused=True, turn=turn)
+        return result
     if action == "archive":
         if turn:
             return {"error": bridge.label("wait")}
@@ -197,7 +447,7 @@ def handle_control(request, bridge):
         if result.get("ok"):
             _write(base / "archive.json", {"archived": True})
         return result
-    if action not in ("add", "repeat"):
+    if action not in ("add", "repeat", "steer", "after"):
         return {"error": bridge.label("invalidPrompt")}
     prompt = last if action == "repeat" else request.get("prompt")
     if (not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 4096
@@ -205,13 +455,17 @@ def handle_control(request, bridge):
                 prompt.startswith(("<", "# AGENTS.md", "Project handoff:"))
                 or "Telegram attachments in order." in prompt))):
         return {"error": bridge.label("invalidPrompt")}
+    if action in ("steer", "after"):
+        message = str(request.get("message", ""))
+        if not re.fullmatch(r"[1-9][0-9]{0,19}", message):
+            return {"error": bridge.label("invalidId")}
+        if not turn or request.get("turn") != turn:
+            return {"error": bridge.label("unavailable")}
+        return _deliver_choice(action, base, thread, turn, message, prompt, bridge)
     if turn:
         if action == "repeat":
             return {"error": bridge.label("wait")}
-        result = _cli(bridge, "queue", "--thread", thread, "--message=" + prompt)
-        if result.get("ok"):
-            result["queued"] = True
-        return result
+        return delivery_choice(thread, turn, bridge.JOBS)
     result = bridge.resume(dict(op="resume", thread=thread, prompt=prompt, message=request["message"]))
     if result.get("accepted"):
         result["ok"] = True
