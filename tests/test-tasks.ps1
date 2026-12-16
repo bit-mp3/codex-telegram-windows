@@ -56,17 +56,19 @@ if ($sent[-1].text -notmatch '/queue') {throw 'tasks'}
 $state.liveSince=1
 $sample=@{title='a & b';live=@{model='gpt-6.3-astra';effort='high';elapsed=272;fresh=$true;remaining=120;note='<test>';files=7;added=342;removed=128};steps=@(4,5)}
 $card=Format-LiveCard $sample
-if ($card -notlike '🟢 <b>a &amp; b</b>*GPT-6.3 Astra &#183; High*████████░░*80%*4 мин 32 сек · осталось ~2 мин*&lt;test&gt;*Изменено 7 файлов*+342 / −128*') {throw $card}
+if ($card -notlike '🟢 <b>a &amp; b</b>*GPT-6.3 Astra &#183; High*▰▰▰▰▰▰▰▰▱▱*80%*4 мин 32 сек · осталось ~2 мин*&lt;test&gt;*Изменено 7 файлов*+342 / −128*') {throw $card}
 $kb=Get-LiveKeyboard $sample
 if ($kb.inline_keyboard.Count -ne 2 -or $kb.inline_keyboard[1].Count -ne 2) {throw 'keyboard'}
 $sample.steps=$null
 $sample.live.remaining=$null
 if ((Format-LiveCard $sample) -match '%|осталось') {throw 'invented progress'}
+$sample.live.elapsed=15
+if ((Format-LiveCard $sample) -notlike '*▱▰▱▱▱▱▱▱▱▱*') {throw 'Activity indicator'}
 $sample.live.estimate_pct=35
 $sample.live.remaining=42
-if ((Format-LiveCard $sample) -notlike '*███░░░░░░░*≈35%*осталось ~42 сек*') {throw 'Estimated progress'}
+if ((Format-LiveCard $sample) -notlike '*▰▰▰▱▱▱▱▱▱▱*≈35%*осталось ~42 сек*') {throw 'Estimated progress'}
 $sample.ended='done'
-if ((Format-LiveCard $sample) -notlike '*██████████*100%*') {throw 'Final progress'}
+if ((Format-LiveCard $sample) -notlike '*▰▰▰▰▰▰▰▰▰▰*100%*') {throw 'Final progress'}
 $sample.ended='aborted'
 if ((Format-LiveCard $sample) -like '*100%*') {throw 'Aborted progress'}
 $activity=@{id=$id;title='demo';turn='t1';at=100;detail='one'}

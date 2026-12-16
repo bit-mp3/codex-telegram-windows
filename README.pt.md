@@ -9,7 +9,7 @@
 ### Exemplo de tarefa em andamento
 
 > 🟢 **Carrinho móvel** · GPT-6.3 Astra · High<br>
-> `████████░░` **80%** · 04:32 · ~2 min<br>
+> `▰▰▰▰▰▰▰▰▱▱` **80%** · 04:32 · ~2 min<br>
 > Estou testando o pagamento em uma tela pequena.<br>
 > 📁 7 arquivos alterados · `+342 / −128`
 >

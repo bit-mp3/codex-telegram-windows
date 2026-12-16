@@ -244,6 +244,14 @@ def progress_estimate(elapsed, history, steps, baseline=None):
     return (None if steps else pct), remaining
 
 
+def progress_bar(pct=None, elapsed=0):
+    if pct is None:
+        offset = 9 - abs(9 - int(elapsed // 15) % 18)
+        return "▱" * offset + "▰" + "▱" * (9 - offset)
+    filled = max(0, min(10, int(pct // 10)))
+    return "▰" * filled + "▱" * (10 - filled)
+
+
 def activity_detail(state, now, baseline=None):
     current = state.get("current")
     history = state.get("history", [])
@@ -262,9 +270,13 @@ def activity_detail(state, now, baseline=None):
     pct, remaining = progress_estimate(int(elapsed), history, steps, baseline)
     if steps:
         done, total = steps
-        lines.append(label("plan", done, total, int(100 * done / total)))
+        pct = int(100 * done / total)
+        lines.append(label("plan", done, total, pct).rsplit(" (", 1)[0])
+        lines.append(f"{progress_bar(pct)} {pct}%")
     elif pct is not None:
-        lines.append("█" * (pct // 10) + "░" * (10 - pct // 10) + f" ≈{pct}%")
+        lines.append(f"{progress_bar(pct)} ≈{pct}%")
+    else:
+        lines.append(progress_bar(elapsed=elapsed))
     if remaining is not None:
         lines.append(label("pace" if steps and steps[0] else "history") + " " + duration(remaining))
     elif not steps:

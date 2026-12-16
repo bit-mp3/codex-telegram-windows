@@ -9,7 +9,7 @@
 ### Ejemplo de tarea en curso
 
 > 🟢 **Carrito móvil** · GPT-6.3 Astra · High<br>
-> `████████░░` **80%** · 04:32 · ~2 min<br>
+> `▰▰▰▰▰▰▰▰▱▱` **80%** · 04:32 · ~2 min<br>
 > Estoy probando el pago en una pantalla pequeña.<br>
 > 📁 7 archivos modificados · `+342 / −128`
 >

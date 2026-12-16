@@ -116,7 +116,7 @@ function Format-LiveCard($Item) {
     if ($paused) {return "⏸ <b>$title</b>`n$(Get-PauseText $paused)"}
     if ($Item.ended) {
         $status=if ($Item.ended -eq 'done') {Get-Label 'complete'} else {Get-Label 'forumStopped'}
-        if ($Item.ended -eq 'done') {return "✅ <b>$title</b>`n<code>██████████</code> <b>100%</b>`n$([Net.WebUtility]::HtmlEncode($status))"}
+        if ($Item.ended -eq 'done') {return "✅ <b>$title</b>`n<code>▰▰▰▰▰▰▰▰▰▰</code> <b>100%</b>`n$([Net.WebUtility]::HtmlEncode($status))"}
         return "<b>$title</b>`n$([Net.WebUtility]::HtmlEncode($status))"
     }
     $live=$Item.live
@@ -143,11 +143,14 @@ function Format-LiveCard($Item) {
         $percent=[int]$live.estimate_pct
     }
     if ($null -ne $percent) {
+        $percent=[math]::Max(0,[math]::Min(100,$percent))
         $filled=[int][math]::Floor($percent/10)
-        $bar=('█'*$filled)+('░'*(10-$filled))
+        $bar=('▰'*$filled)+('▱'*(10-$filled))
         $parts+="`n<code>$bar</code> <b>$prefix$percent%</b>"
     } elseif ($live.fresh) {
-        $parts+="`n<code>░░░░░░░░░░</code>  $(Get-Label 'noEta')"
+        $offset=9-[math]::Abs(9-([int][math]::Floor($live.elapsed/15)%18))
+        $bar=('▱'*$offset)+'▰'+('▱'*(9-$offset))
+        $parts+="`n<code>$bar</code>`n$(Get-Label 'noEta')"
     }
     $timer="⏱ $([math]::Floor($live.elapsed/60)) $minute $($live.elapsed%60) $seconds"
     if ($null -ne $live.remaining) {

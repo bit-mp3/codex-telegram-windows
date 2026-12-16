@@ -9,7 +9,7 @@
 ### Beispiel einer laufenden Aufgabe
 
 > 🟢 **Mobiler Warenkorb** · GPT-6.3 Astra · High<br>
-> `████████░░` **80%** · 04:32 · ~2 Min.<br>
+> `▰▰▰▰▰▰▰▰▱▱` **80%** · 04:32 · ~2 Min.<br>
 > Ich prüfe die Kasse auf einem kleinen Bildschirm.<br>
 > 📁 7 Dateien geändert · `+342 / −128`
 >

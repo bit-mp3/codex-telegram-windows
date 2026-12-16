@@ -32,7 +32,7 @@ for i in range(5):
 assert not q.report(3500)
 q.add(3500,"task_started")
 assert "4 мин" in q.report(3560)[1]
-assert "≈20%" in q.report(3560)[1]
+assert "▰▰▱▱▱▱▱▱▱▱ ≈20%" in q.report(3560)[1]
 for seconds in (0, 60, 300, 3600):
     live=b.live_fields({"start":100}, [300], None, 100+seconds, True)
     assert 0 <= live["estimate_pct"] < 100 and live["remaining"] > 0
@@ -41,7 +41,7 @@ assert b.live_fields({"start":100}, [300], None, 160, False)["estimate_pct"] is 
 assert b.live_fields({"start":100}, [300], (0, 4), 160, True)["remaining"] == 240
 q.add(3560,"plan_update",plan=[dict(status="completed"),dict(status="pending")])
 q.data+=b'{"incomplete"'
-assert "50%" in q.report(3561)[1]
+assert "▰▰▰▰▰▱▱▱▱▱ 50%" in q.report(3561)[1]
 b.titles=lambda:{}
 b.session_paths=lambda:[]
 assert "нет активных" in b.active_chats()["pages"][0]

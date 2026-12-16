@@ -13,7 +13,7 @@
 ### Live task example
 
 > 🟢 **Mobile checkout** · GPT-6.3 Astra · High<br>
-> `████████░░` **80%** · 04:32 · ~2 min<br>
+> `▰▰▰▰▰▰▰▰▱▱` **80%** · 04:32 · ~2 min<br>
 > Checking the cart on a small screen.<br>
 > 📁 7 files changed · `+342 / −128`
 >

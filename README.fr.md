@@ -9,7 +9,7 @@
 ### Exemple de tâche en cours
 
 > 🟢 **Panier mobile** · GPT-6.3 Astra · High<br>
-> `████████░░` **80%** · 04:32 · ~2 min<br>
+> `▰▰▰▰▰▰▰▰▱▱` **80%** · 04:32 · ~2 min<br>
 > Je vérifie le paiement sur un petit écran.<br>
 > 📁 7 fichiers modifiés · `+342 / −128`
 >
