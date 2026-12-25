@@ -1,5 +1,5 @@
 ﻿# Set this to the stable version shipped with the source tree before tagging it.
-$script:botVersion = [version]'0.14.0'
+$script:botVersion = [version]'0.15.0'
 $script:nextReleaseCheck = [DateTime]::MinValue
 
 . (Join-Path $PSScriptRoot 'UpdateBot.ps1')
@@ -76,7 +76,7 @@ function Get-ReleaseButtons($Release,$Tag) {
     $link=@{text=(Get-Label 'releaseLink');url="https://github.com/bit-mp3/codex-telegram-windows/releases/tag/$Tag"}
     $row=@($link)
     $digest=Get-UpdateDigest $Release $Tag
-    if ($digest) {
+    if ($digest -and 'updates' -notin $script:state.disabledCommands) {
         $row+=@{text="$(Get-UpdateLabel 0) $Tag";style='success';callback_data="update:$Tag/$($digest.Substring(0,24))"}
     }
     return @{inline_keyboard=, $row}

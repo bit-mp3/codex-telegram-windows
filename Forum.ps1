@@ -177,7 +177,7 @@ function Get-LiveKeyboard($Item) {
         $rows+=,@(@{text="➕ $(Get-Label 'btnAdd')";callback_data='live:add';style='primary'},@{text="⏸ $(Get-Label 'btnPause')";callback_data='live:pause'},@{text="🛑 $(Get-Label 'btnStop')";callback_data='live:stop';style='danger'})
     }
     $rows+=,@(@{text="📊 $(Get-Label 'btnStats')";callback_data='live:stats'},@{text="👁 $(Get-Label 'guideResults')";callback_data='live:preview'})
-    return @{inline_keyboard=$rows}
+    return @{inline_keyboard=(Select-CommandRows $rows)}
 }
 
 function Update-ForumActivity($Item) {
@@ -332,7 +332,8 @@ function Show-ForumGuide([switch]$PrivateOnly) {
         $binding=Get-TopicBinding $topicRoute.group $topicRoute.topic
         $status=if ($topicRoute.general) {'General'} elseif ($binding) {Get-Label 'topicLinked'} else {Get-Label 'topicNew'}
         $text="🟢 Codex · $status`n`n$(Get-Label 'forumTips')"
-        $text+="`n/tasks · /history · /files · /queue · /model"
+        $tips=@('tasks','history','files','queue','model' | Where-Object {Test-BotCommand $_} | ForEach-Object {"/$_"})
+        if ($tips.Count) {$text+="`n"+($tips -join ' · ')}
         $rows+=,@(@{text=(Get-Label 'guideActive');callback_data='fr:active';style='success'},
                   @{text=(Get-Label 'recent').TrimEnd(':');callback_data='fr:codex';style='primary'})
         if (!$topicRoute.general) {
@@ -344,6 +345,7 @@ function Show-ForumGuide([switch]$PrivateOnly) {
         if ($PrivateOnly) {$text=Get-Label 'controlOn'}
         $rows+=,@(@{text=(Get-Label 'homeMenu');callback_data='fr:home';style='primary'})
     } else {$rows+=,@($private)}
+    $rows=Select-CommandRows $rows
     Invoke-TopicApi 'sendMessage' @{text=$text;reply_markup=@{inline_keyboard=$rows}}|Out-Null
 }
 
@@ -507,7 +509,7 @@ function Handle-ForumCallback($Callback) {
         if ((!$topicRoute.general -or $Callback.data -eq 'pa:resume') -and (Handle-TaskCallback $Callback (Get-TopicBinding $topicRoute.group $topicRoute.topic))) {return}
         if ($Callback.data -eq 'fr:home') {
             Invoke-Api 'answerCallbackQuery' @{callback_query_id=$Callback.id}|Out-Null
-            if ((Get-ControlDestination) -eq $topicRoute.group) {Show-ControlMenu $topicRoute.group}
+            if ((Get-ControlDestination) -eq $topicRoute.group) {$controlTopic=$topicRoute;Show-ControlMenu $topicRoute.group}
             return
         }
         if ($Callback.data -match '^fr:(active|codex|preview|voice)$') {

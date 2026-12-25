@@ -62,6 +62,7 @@ function Send-PauseCard($Entry) {
     $row=@(@{text="▶️ $(Get-Label 'btnResume')";callback_data='pa:resume';style='success'})
     $body=@{chat_id=$script:config.codexChatId;parse_mode='HTML';text="⏸ <b>$title</b>`n$(Get-PauseText $Entry)"
         reply_markup=@{inline_keyboard=@(,$row)}}
+    if (!(Test-BotCommand 'resume')) {$body.Remove('reply_markup')}
     $sent=Invoke-TopicApi 'sendMessage' $body
     $script:state.codexReplies[(Get-RouteKey $sent.message_id)]=@{thread=$Entry.thread;turn=$Entry.turn
         title=$Entry.title;pause=$true;at=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()}
@@ -169,6 +170,8 @@ function Show-PausedTasks {
 }
 
 function Invoke-TaskControl($Request) {
+    $cmd=if ($Request.action -eq 'setmodel') {'model'} else {$Request.action}
+    if (!(Test-BotCommand $cmd)) {Send-TopicText $script:config.codexChatId (Get-Label 'cmdOff');return}
     $owner=$script:config.codexChatId
     if (!$script:config.allowResume) {Send-TopicText $owner (Get-Label 'resumeOff');return}
     $result=Invoke-CodexBridge $Request
@@ -368,6 +371,7 @@ function Handle-TaskCallback($Callback,$Binding) {
     $option=$pick.options[[int]$choice]
     if (!$option) {return $true}
     if ($option.action -eq 'effort') {
+        if (!(Test-BotCommand 'model')) {return $true}
         $model=$option.model
         $levels=@($model.efforts|Where-Object {$_})
         if (!$levels.Count) {$levels=@('')}

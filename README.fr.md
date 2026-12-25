@@ -4,6 +4,8 @@
 
 > [Installation sur macOS](docs/macos.md#install) · Chaque utilisateur saisit son propre jeton BotFather à la première installation.
 
+> Au premier lancement, sélectionnez les commandes dans Telegram. Modifiez-les avec `/commands`. Les autorisations du système restent inchangées.
+
 [![macOS tests](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/macos.yml/badge.svg)](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/macos.yml)
 
 **Suivez les tâches de Codex depuis votre téléphone.** Le bot vous prévient dans Telegram quand une tâche se termine. Répondez à un résultat, envoyez un fichier ou consacrez un sujet de groupe à chaque conversation. Claude Code et Gemini CLI peuvent aussi envoyer un résumé en fin de tâche.
@@ -30,6 +32,8 @@
 Dans un nouveau sujet, envoie le premier message puis choisis le modèle et le niveau de raisonnement. ★ indique la valeur par défaut. /model modifie les prochaines demandes.
 
 /pause interrompt une tâche lancée par le bot. /paused affiche les tâches en pause. /resume reprend avec une nouvelle demande dans la même discussion. Après une panne, le bot signale l’interruption dès sa reconnexion.
+
+Progression en privé · `/live_on` · `/live_off`.
 
 Envoie un texte ou /add pendant une tâche. **Envoyer maintenant** complète la demande en cours. **Après la fin** place le texte en attente. Sans connexion directe, seule la file est disponible.
 

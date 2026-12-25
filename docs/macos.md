@@ -11,6 +11,10 @@
 5. Choose a language and paste your own token into the hidden BotFather prompt. Press Enter to detect your Telegram ID or enter the ID to restrict pairing. Send the exact `/start <code>` printed by Terminal **privately to your bot** within three minutes. Check the username and ID before confirming on the Mac.
 6. Enable only the options you need. Replies can start Codex tasks on this Mac. File delivery, local voice transcription, power requests, app launching and adding preview instructions to your Codex profile are optional. Send `/start` and `/status` to check the connection.
 
+### First launch in Telegram
+
+After pairing, the bot displays a command picker. Start with **Basic**, **All** or **Minimal**, then tap individual commands. Green checks mark enabled commands. Changes are saved immediately for this bot across chats. Reopen the picker with `/commands` or through **Menu > Settings**. The four navigation commands `/start`, `/help`, `/menu` and `/commands` always work. You can still cancel a pending power action or disconnect an existing group. Selecting commands does not grant system permissions or turn off automatic notifications.
+
 ### Using the bot
 
 - Try `/active` and reply to a finished result. For groups, follow the [topic guide](../README.md#telegram-topics). Everyone in the group can read its messages and files.
@@ -28,6 +32,10 @@
 4. Скачайте из релиза `CodexTelegram-macOS-*.zip` и распакуйте архив целиком. В Терминале перейдите в распакованную папку, где лежит каталог `macos`. Выполните `bash macos/Install.command` без sudo. Установщик создаст отдельное окружение Python с Pillow.
 5. Выберите `ru`. Вставьте свой токен в скрытое поле в Терминале. Нажмите Enter для определения Telegram ID или укажите свой числовой ID вручную. В течение трёх минут отправьте строку `/start <код>` из Терминала **в личку своему боту**. Проверьте имя бота и ID, затем подтвердите привязку на Mac.
 6. Выберите разрешения. Ответы позволяют запускать задания Codex на этом Mac. Отправка файлов, локальное распознавание голоса, управление питанием, запуск приложений и добавление правил превью в профиль Codex подключаются отдельно. Отправьте боту `/start` и `/status`.
+
+### Первый запуск в Telegram
+
+После привязки бот предложит выбрать набор **Основные**, **Все** или **Минимум**. Нажмите на отдельную команду, чтобы изменить её состояние. Зелёная галочка означает, что команда включена. Выбор сохраняется сразу для всех чатов этого бота. Чтобы изменить набор, отправьте `/commands` или откройте **Меню > Настройки**. Команды `/start`, `/help`, `/menu` и `/commands` доступны всегда. Отменить запланированное выключение или отключить уже привязанную группу можно даже при минимальном наборе. Выбор команд не меняет системные разрешения и автоматические уведомления.
 
 ### Работа и обслуживание
 

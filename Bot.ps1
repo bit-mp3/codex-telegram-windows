@@ -16,6 +16,7 @@ if ($IsMacOS) {$script:config | Add-Member -NotePropertyName allowAlerts -NotePr
 . (Join-Path $PSScriptRoot 'Telegram.ps1')
 . (Join-Path $PSScriptRoot 'Language.ps1')
 . (Join-Path $PSScriptRoot 'Apps.ps1')
+. (Join-Path $PSScriptRoot 'Commands.ps1')
 . (Join-Path $PSScriptRoot 'Menu.ps1')
 . (Join-Path $PSScriptRoot 'Forum.ps1')
 . (Join-Path $PSScriptRoot 'Library.ps1')
@@ -38,6 +39,11 @@ $script:state.forumTopics = @{}
 $script:state.topicStarts = @{}
 $script:modelPicks = @{}
 $script:state.appFavorites = @()
+$script:state.disabledCommands=@()
+$script:menuSet=$false
+$script:nextMenuSync=[datetime]::MinValue
+$script:nextWelcome=[datetime]::MinValue
+$script:online=$false
 if (Test-Path -LiteralPath $script:statePath) {
     $saved = Get-Content -LiteralPath $script:statePath -Raw -Encoding UTF8 | ConvertFrom-Json
     $script:state.appFavorites = @($saved.appFavorites | Where-Object { $_ -cmatch '^[a-f0-9]{24}$' })
@@ -45,6 +51,8 @@ if (Test-Path -LiteralPath $script:statePath) {
     $script:state.liveSince = [double]$saved.liveSince
     $script:state.forumChat = [string]$saved.forumChat
     $script:state.controlGroup=[string]$saved.controlGroup
+    $script:state.disabledCommands=@($script:optionalCommands | Where-Object {$_ -in $saved.disabledCommands})
+    $script:state.commandPickerShown=[bool]$saved.commandPickerShown
     $script:state.groupInviteShown=[bool]$saved.groupInviteShown
     $script:state.forumSince = [double]$saved.forumSince
     foreach ($entry in $saved.forumTopics.PSObject.Properties) { $script:state.forumTopics[$entry.Name] = $entry.Value }
@@ -114,13 +122,27 @@ function Test-ControlRoom($ChatMessage,$Sender) {
 function Handle-Message($Message) {
     $controlTopic=$null
     $room=$false
-    if (!$Message.sender_chat -and ([string]$Message.text).Trim() -match '^(?:меню|/(?:start|menu|help|status|lang|language|updates|apps|open|favorites|running|shutdown|reboot|cancel|screenshot|preview_on|preview_off)(?:@(\w+))?)(?:\s|$)' ) {
+    if (!$Message.sender_chat -and ([string]$Message.text).Trim() -match '^(?:меню|/(?:start|menu|help|commands|status|lang|language|updates|apps|open|favorites|running|shutdown|reboot|cancel|screenshot|preview_on|preview_off)(?:@(\w+))?)(?:\s|$)' ) {
         $recipient=$Matches[1]
         $room=Test-ControlRoom $Message $Message.from
         if ($room -and $Message.is_topic_message -and $Message.message_thread_id -gt 1) {
             $controlTopic=Get-CommandRoute $Message
         }
         if ($room -and $recipient -and $recipient -ne (Get-ForumBotName)) {return}
+    }
+    if (!(Test-BotCommand (Get-MessageCommand $Message))) {
+        $id=[string]$script:config.codexChatId
+        if (!$Message.sender_chat -and $id -and $id -eq [string]$Message.from.id) {
+            if ($room -or ($Message.chat.type -eq 'private' -and [string]$Message.chat.id -eq $id)) {
+                Send-Text $Message.chat.id (Get-Label 'cmdOff')
+            } elseif ($Message.chat.type -eq 'supergroup' -and [string]$Message.chat.id -eq $script:state.forumChat) {
+                if ($Message.text -match '^/\w+@(\w+)' -and $Matches[1] -ne (Get-ForumBotName)) {return}
+                Assert-ForumRights
+                $topicRoute=Get-CommandRoute $Message
+                Send-TopicText $Message.chat.id (Get-Label 'cmdOff')
+            }
+        }
+        return
     }
     if ((!$room -and $Message.chat.type -ne 'private') -or $Message.text -match '^/forum(?:_off)?(?:@\w+)?\s*$') {
         Handle-ForumMessage $Message
@@ -129,6 +151,7 @@ function Handle-Message($Message) {
     $owner=[string]$script:config.codexChatId
     if ($room) {$owner=[string]$Message.chat.id}
     elseif (!$owner -or $Message.chat.type -ne 'private' -or [string]$Message.chat.id -ne $owner -or [string]$Message.from.id -ne $owner) {return}
+    if (([string]$Message.text).Trim() -match '^/commands(?:@\w+)?$') {Show-CommandPicker $owner;return}
     if (!$room -and $Message.text -match '^/control_(on|off)$') {
         $script:state.controlGroup=if ($Matches[1] -eq 'on') {$script:state.forumChat} else {''}
         if (!$script:state.controlGroup -or (Get-ControlDestination) -ne $script:state.controlGroup) {
@@ -183,8 +206,14 @@ function Handle-Message($Message) {
     Show-BotGuide $owner 'status'
 }
 function Handle-Callback($Callback) {
+    if (!(Test-CommandButton $Callback.data)) {
+        if ([string]$Callback.from.id -eq [string]$script:config.codexChatId) {
+            Invoke-Api 'answerCallbackQuery' @{callback_query_id=$Callback.id;text=(Get-Label 'cmdOff')} | Out-Null
+        }
+        return
+    }
     if ($Callback.data -like 'update:*') { Invoke-ReleaseCallback $Callback; return }
-    $room=$Callback.data -match '^(menu|app|power|guide|lang):' -and (Test-ControlRoom $Callback.message $Callback.from)
+    $room=$Callback.data -match '^(menu|pick|app|power|guide|lang):' -and (Test-ControlRoom $Callback.message $Callback.from)
     $controlTopic=$null
     if ($room -and $Callback.message.is_topic_message -and $Callback.message.message_thread_id -gt 1) {
         $controlTopic=Get-CommandRoute $Callback.message
@@ -196,6 +225,7 @@ function Handle-Callback($Callback) {
     $owner=[string]$script:config.codexChatId
     if ($room) {$owner=[string]$Callback.message.chat.id}
     elseif (!$owner -or $Callback.message.chat.type -ne 'private' -or [string]$Callback.message.chat.id -ne $owner -or [string]$Callback.from.id -ne $owner) {return}
+    if ($Callback.data -like 'pick:*') {Invoke-CommandPicker $Callback;return}
     if ($Callback.data -like 'menu:*') { Invoke-MenuCallback $Callback; return }
     if (Handle-TaskCallback $Callback $null) {return}
     if (Handle-AppCallback $Callback) { return }
@@ -247,12 +277,10 @@ if (-not $mutex.WaitOne(5000)) { throw (Get-Label 'running') }
 try {
     Write-Host (Get-Label 'started')
     Confirm-ReleaseStartup
-    $online = $false
     # Ignore notifications from past boots, keeping persistent state small.
     foreach ($key in @($script:state.notified.Keys)) {
         if (-not $key.StartsWith("$script:boot/")) { $script:state.notified.Remove($key) }
     }
-    $menuSet = $false
     $nextCodexScan = [DateTime]::MinValue
     while ($true) {
         try {
@@ -267,19 +295,7 @@ try {
                     $nextCodexScan = [DateTime]::UtcNow.AddMinutes(1)
                 }
             }
-            if (-not $menuSet) {
-                Invoke-Api 'setMyCommands' @{commands=@(Get-BotCommands)} | Out-Null
-                if (!$online -and !$script:state.forumChat) {
-                    Show-BotGuide $script:config.codexChatId 'status'
-                    $online=$true
-                }
-                if (!$script:state.groupInviteShown -and $script:config.codexChatId) {
-                    Show-GroupInvite $script:config.codexChatId
-                    $script:state.groupInviteShown=$true
-                    Save-State
-                }
-                $menuSet = $true
-            }
+            Sync-BotMenu
             $updates = @(Invoke-Api 'getUpdates' @{ offset = $script:state.offset; timeout = 5; limit = 20; allowed_updates = @('message', 'callback_query') })
             foreach ($update in $updates) {
                 try {

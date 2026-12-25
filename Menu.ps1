@@ -13,7 +13,7 @@ function Show-ControlMenu($Owner, $View='home', $MessageId=$null) {
     $detail=''
     switch ($View) {
         'home' {
-            $detail=Get-Label 'menuIntro'
+            if (!$script:state.disabledCommands.Count) {$detail=Get-Label 'menuIntro'}
             $rows+=,@((New-MenuKey (Get-Label 'guideActive') 'active' 'success'))
             $rows+=,@((New-MenuKey (Get-Label 'navChats') 'chats'),(New-MenuKey (Get-Label 'navApps') 'programs'))
             $rows+=,@((New-MenuKey (Get-Label 'navComputer') 'computer'),(New-MenuKey (Get-Label 'navSettings') 'settings'))
@@ -54,14 +54,14 @@ function Show-ControlMenu($Owner, $View='home', $MessageId=$null) {
         }
         'programs' {
             $title=Get-Label 'navApps'
-            $detail=Get-Label 'appsHint'
+            if ((Test-BotCommand 'apps') -and (Test-BotCommand 'open')) {$detail=Get-Label 'appsHint'}
             $rows+=,@((New-MenuKey (Get-Label 'appsTitle') 'apps'))
             $rows+=,@((New-MenuKey ('★ '+(Get-Label 'appsFavorites')) 'favorites' 'success'))
             $rows+=,@((New-MenuKey (Get-Label 'appsRunning') 'running'))
         }
         'computer' {
             $title=Get-Label 'navComputer'
-            $detail=Get-StatusText
+            if (Test-BotCommand 'status') {$detail=Get-StatusText}
             $rows+=,@((New-MenuKey (Get-Label 'refresh') 'computer' 'success'),(New-MenuKey (Get-Label 'navScreen') 'screenshot'))
             $rows+=,@((New-MenuKey (Get-Label 'navPower') 'power' 'danger'))
         }
@@ -74,6 +74,7 @@ function Show-ControlMenu($Owner, $View='home', $MessageId=$null) {
         'settings' {
             $title=Get-Label 'navSettings'
             $detail="Codex · Telegram  v$script:botVersion"
+            $rows+=,@(New-MenuKey (Get-Label 'chooseCommands') 'commands' 'success')
             foreach ($setting in 'previews','updates') {
                 $enabled=if ($setting -eq 'previews') { [bool]$script:state.autoPreviews } else { !$script:state.releaseMuted }
                 $label=if ($setting -eq 'previews') { Get-Label 'navPreviews' } else { Get-Label 'navUpdates' }
@@ -113,6 +114,7 @@ function Show-ControlMenu($Owner, $View='home', $MessageId=$null) {
     }
     $text='<b>'+[Net.WebUtility]::HtmlEncode($title)+'</b>'
     if ($detail) { $text+="`n`n"+[Net.WebUtility]::HtmlEncode($detail) }
+    $rows=Select-CommandRows $rows
     $body=@{chat_id=$Owner;text=$text;parse_mode='HTML';disable_web_page_preview=$true;reply_markup=@{inline_keyboard=$rows}}
     if ($MessageId) {
         $body.message_id=$MessageId
@@ -126,9 +128,10 @@ function Invoke-MenuCallback($Callback) {
     $route=([string]$Callback.data).Substring(5)
     try { Invoke-Api 'answerCallbackQuery' @{callback_query_id=$Callback.id} | Out-Null } catch {}
     try {
+        if ($route -eq 'commands') {Show-CommandPicker $owner 0 $mid;return}
         if ($route -match '^(screenshot|shutdown|reboot|cancel)$') {
             # Reuse the normal command handlers, including their existing confirmation checks.
-            Handle-Message @{chat=$Callback.message.chat;from=$Callback.from;message_id=$mid;text="/$route"}
+            Handle-Message @{chat=$Callback.message.chat;from=$Callback.from;message_id=$mid;text="/$route";is_topic_message=$Callback.message.is_topic_message;message_thread_id=$Callback.message.message_thread_id}
             return
         }
         if ($route -match '^(apps|favorites|running)$') {

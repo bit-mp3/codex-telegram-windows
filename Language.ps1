@@ -10,6 +10,13 @@ function Get-Label([string]$Key, [object[]]$Values = @()) {
     $template = $script:labels.$Key.($script:uiLanguage)
     if ($IsMacOS) {$template=Get-MacLabel $Key $template}
     if (-not $template) { throw "Missing translation: $Key" }
+    if ($Key -eq 'taskHelp' -and $script:state.disabledCommands.Count) {
+        $lines=foreach ($line in $template.Split("`n")) {
+            $entries=@($line -split ' · ' | Where-Object {$_ -notmatch '^/([a-z_]+)' -or (Test-BotCommand $Matches[1])})
+            if ($entries.Count) {$entries -join ' · '}
+        }
+        $template=$lines -join "`n"
+    }
     return [string]::Format($template, $Values)
 }
 
@@ -18,6 +25,7 @@ function Set-BotLanguage([string]$Code) {
     $script:uiLanguage = $Code.ToLowerInvariant()
     $script:state.language = $script:uiLanguage
     $script:menuSet = $false
+    $script:nextMenuSync=[datetime]::MinValue
     Save-State
 }
 
@@ -32,21 +40,8 @@ function Show-Languages($Owner) {
     Invoke-Api 'sendMessage' @{chat_id=$Owner; text=(Get-Label 'language');reply_markup=@{inline_keyboard=$rows}} | Out-Null
 }
 
-function Get-BotCommands {
-    $keys = [ordered]@{
-        menu='homeMenu'; start='menuStart'; help='menuHelp'; status='menuStatus'; language='language'; updates='menuUpdates'
-        forum='menuForum'; forum_off='menuForumOff'; tasks='taskMenu'; pause='btnPause'; resume='btnResume'; paused='pausedList'; active='menuActive'; codex='menuRecent'; voice='voiceMenu'
-        preview='menuPreview'; preview_on='menuAuto'; preview_off='menuManual'
-        apps='menuApps'; open='menuOpen'; favorites='menuFavorites'; running='menuRunning'
-        screenshot='menuScreen'; shutdown='menuShutdown'; reboot='menuReboot'; cancel='menuCancel'
-    }
-    foreach ($item in $keys.GetEnumerator()) {
-        @{command=$item.Key; description=(Get-Label $item.Value)}
-    }
-}
-
 function Show-GroupInvite($Owner) {
-    if ($script:state.forumChat -or [string]$Owner -ne [string]$script:config.codexChatId) {return}
+    if (!(Test-BotCommand 'forum') -or $script:state.forumChat -or [string]$Owner -ne [string]$script:config.codexChatId) {return}
     $copy=@{
         ru='Хочешь отдельную тему для каждого чата Codex? Создай закрытую группу в Telegram. Все участники увидят результаты и файлы.|Добавить в группу|Остаться в личке'
         en='Want a topic for each Codex chat? Create a private group. Members will see results and files.|Add to group|Keep private chat'
@@ -71,19 +66,27 @@ function Show-BotGuide($Owner, $Mode) {
     $lines = @('<b>Codex · Telegram</b>')
     if ($Mode -eq 'status') { $lines += [Net.WebUtility]::HtmlEncode((Get-StatusText)) }
     else { $lines += Get-Label 'guideIntro' }
-    $groups = @{menu='guideBot';active='guideChats';preview='guideResults';apps='appsTitle';screenshot='Windows'}
+    $heading=-1
     foreach ($item in Get-BotCommands) {
-        if ($groups.ContainsKey($item.command)) {
-            $heading = if ($item.command -eq 'screenshot') { if ($IsMacOS) {'macOS'} else {'Windows'} } else { Get-Label $groups[$item.command] }
-            $lines += "`n<b>$heading</b>"
+        for ($i=0;$i -lt $script:commandPages.Count;$i++) {
+            if ($script:commandPages[$i].Contains($item.command)) {
+                if ($heading -ne $i) {
+                    $heading=$i
+                    $lines+="`n<b>$([Net.WebUtility]::HtmlEncode((Get-Label $script:pageTitles[$i])))</b>"
+                }
+                break
+            }
         }
         $lines += "/$($item.command) · $([Net.WebUtility]::HtmlEncode($item.description))"
     }
-    $lines += "`n$(Get-Label 'guideTips')"
-    $buttons = @((New-MenuKey (Get-Label 'homeMenu') 'home'),
-                 (New-MenuKey (Get-Label 'guideActive') 'active' 'success'))
+    if ((Test-BotCommand 'preview') -and (Test-BotCommand 'shutdown')) {$lines += "`n$(Get-Label 'guideTips')"}
+    $buttons = @((New-MenuKey (Get-Label 'homeMenu') 'home'))
+    if (Test-BotCommand 'active') {$buttons+=New-MenuKey (Get-Label 'guideActive') 'active' 'success'}
+    else {$buttons+=New-MenuKey (Get-Label 'chooseCommands') 'commands'}
+    $rows=, $buttons
+    if (Test-BotCommand 'active') {$rows+=,@(New-MenuKey (Get-Label 'chooseCommands') 'commands')}
     Invoke-Api 'sendMessage' @{chat_id=$Owner;text=($lines -join "`n");parse_mode='HTML'
-        disable_web_page_preview=$true;reply_markup=@{inline_keyboard=, $buttons}} | Out-Null
+        disable_web_page_preview=$true;reply_markup=@{inline_keyboard=$rows}} | Out-Null
 }
 
 function Invoke-GuideAction($Owner, $CallbackId, $Action) {

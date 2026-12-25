@@ -28,6 +28,7 @@ function Show-LibraryPage($Thread,$Action,$Query,[int]$Page,[long]$MessageId=0) 
         if ($r.page -gt 0) {$nav+=@{text=(Get-Label 'back');callback_data="lib:$id/back"}}
         if ($r.page+1 -lt $r.pages) {$nav+=@{text=(Get-Label 'next');callback_data="lib:$id/next"}}
         if ($nav.Count) {$rows+=,$nav}
+        $rows=Select-CommandRows $rows
         $body=@{chat_id=$owner;text=$r.text;disable_web_page_preview=$true}
         if ($rows.Count -or $MessageId) {$body.reply_markup=@{inline_keyboard=$rows}}
         if ($MessageId) {

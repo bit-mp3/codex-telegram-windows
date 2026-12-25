@@ -214,7 +214,7 @@ def stage_files(dest):
             if p.is_symlink() or not p.is_file():
                 raise SystemExit(f"Unexpected source file {p.name}")
             shutil.copyfile(p, dest / p.name)
-    for name in ("Bot.ps1", "codex_bridge.py", "messages.json", "MacApps.ps1", "MacPlatform.ps1"):
+    for name in ("Bot.ps1", "Commands.ps1", "codex_bridge.py", "messages.json", "MacApps.ps1", "MacPlatform.ps1"):
         if not (dest / name).is_file():
             raise SystemExit(f"Missing {name}. Extract the whole archive.")
 

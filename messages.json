@@ -2113,5 +2113,176 @@
     "fr": "Choisis le moment de l’envoi ci-dessous.",
     "pt": "Escolha abaixo quando enviar.",
     "uk": "Вибери час надсилання нижче."
+  },
+  "chooseCommands": {
+    "ru": "Выбрать команды",
+    "en": "Choose commands",
+    "es": "Elegir comandos",
+    "de": "Befehle auswählen",
+    "fr": "Choisir les commandes",
+    "pt": "Escolher comandos",
+    "uk": "Вибрати команди"
+  },
+  "chooseHint": {
+    "ru": "Нажми на команду, чтобы включить или выключить её. Выбор сохраняется сразу. Изменить его можно через /commands.",
+    "en": "Tap a command to turn it on or off. Changes are saved immediately. Use /commands to adjust them later.",
+    "es": "Toca un comando para activarlo o desactivarlo. Los cambios se guardan al instante. Usa /commands para editarlos.",
+    "de": "Tippe auf einen Befehl, um ihn ein- oder auszuschalten. Änderungen werden sofort gespeichert. Mit /commands kannst du sie anpassen.",
+    "fr": "Touchez une commande pour la basculer. Les modifications sont enregistrées immédiatement. Utilisez /commands pour les modifier.",
+    "pt": "Toque em um comando para ativar ou desativar. As mudanças são salvas na hora. Use /commands para ajustar depois.",
+    "uk": "Натисни на команду, щоб увімкнути чи вимкнути її. Вибір зберігається одразу. Зміни його через /commands."
+  },
+  "cmdFixed": {
+    "ru": "Всегда доступны",
+    "en": "Always available",
+    "es": "Siempre disponibles",
+    "de": "Immer verfügbar",
+    "fr": "Toujours disponibles",
+    "pt": "Sempre disponíveis",
+    "uk": "Завжди доступні"
+  },
+  "cmdOff": {
+    "ru": "Команда выключена. Изменить набор можно в /commands.",
+    "en": "Command disabled. Use /commands to change your selection.",
+    "es": "Comando desactivado. Cámbialo en /commands.",
+    "de": "Befehl deaktiviert. Ändere die Auswahl mit /commands.",
+    "fr": "Commande désactivée. Modifiez la sélection avec /commands.",
+    "pt": "Comando desativado. Altere em /commands.",
+    "uk": "Команду вимкнено. Змінити набір можна в /commands."
+  },
+  "cmdBasic": {
+    "ru": "Основные",
+    "en": "Basic",
+    "es": "Básicos",
+    "de": "Basis",
+    "fr": "Essentiel",
+    "pt": "Básicos",
+    "uk": "Основні"
+  },
+  "cmdAll": {
+    "ru": "Все",
+    "en": "All",
+    "es": "Todos",
+    "de": "Alle",
+    "fr": "Toutes",
+    "pt": "Todos",
+    "uk": "Усі"
+  },
+  "cmdNone": {
+    "ru": "Минимум",
+    "en": "Minimal",
+    "es": "Mínimo",
+    "de": "Minimal",
+    "fr": "Minimum",
+    "pt": "Mínimo",
+    "uk": "Мінімум"
+  },
+  "cmdDone": {
+    "ru": "Готово",
+    "en": "Done",
+    "es": "Listo",
+    "de": "Fertig",
+    "fr": "Terminé",
+    "pt": "Concluído",
+    "uk": "Готово"
+  },
+  "cmdRepeat": {
+    "ru": "Повторить задание",
+    "en": "Repeat task",
+    "es": "Repetir tarea",
+    "de": "Aufgabe wiederholen",
+    "fr": "Répéter la tâche",
+    "pt": "Repetir tarefa",
+    "uk": "Повторити завдання"
+  },
+  "cmdLater": {
+    "ru": "Отложить задание",
+    "en": "Schedule task",
+    "es": "Programar tarea",
+    "de": "Aufgabe planen",
+    "fr": "Planifier une tâche",
+    "pt": "Agendar tarefa",
+    "uk": "Відкласти завдання"
+  },
+  "cmdDequeue": {
+    "ru": "Убрать из очереди",
+    "en": "Remove from queue",
+    "es": "Quitar de la cola",
+    "de": "Aus Warteschlange nehmen",
+    "fr": "Retirer de la file",
+    "pt": "Remover da fila",
+    "uk": "Прибрати з черги"
+  },
+  "cmdArchive": {
+    "ru": "В архив",
+    "en": "Archive",
+    "es": "Archivar",
+    "de": "Archivieren",
+    "fr": "Archiver",
+    "pt": "Arquivar",
+    "uk": "В архів"
+  },
+  "cmdUnarchive": {
+    "ru": "Вернуть из архива",
+    "en": "Unarchive",
+    "es": "Desarchivar",
+    "de": "Wiederherstellen",
+    "fr": "Désarchiver",
+    "pt": "Desarquivar",
+    "uk": "З архіву"
+  },
+  "cmdCompare": {
+    "ru": "Сравнить превью",
+    "en": "Compare previews",
+    "es": "Comparar vistas",
+    "de": "Vorschau vergleichen",
+    "fr": "Comparer les aperçus",
+    "pt": "Comparar prévias",
+    "uk": "Порівняти прев’ю"
+  },
+  "cmdHistory": {
+    "ru": "История",
+    "en": "History",
+    "es": "Historial",
+    "de": "Verlauf",
+    "fr": "Historique",
+    "pt": "Histórico",
+    "uk": "Історія"
+  },
+  "cmdSearch": {
+    "ru": "Поиск",
+    "en": "Search",
+    "es": "Buscar",
+    "de": "Suchen",
+    "fr": "Rechercher",
+    "pt": "Pesquisar",
+    "uk": "Пошук"
+  },
+  "cmdFile": {
+    "ru": "Скачать файл",
+    "en": "Download file",
+    "es": "Descargar archivo",
+    "de": "Datei herunterladen",
+    "fr": "Télécharger un fichier",
+    "pt": "Baixar arquivo",
+    "uk": "Завантажити файл"
+  },
+  "cmdLive": {
+    "ru": "Прогресс в личке",
+    "en": "Private progress",
+    "es": "Progreso privado",
+    "de": "Fortschritt im Privatchat",
+    "fr": "Progression en privé",
+    "pt": "Progresso no privado",
+    "uk": "Прогрес в особистому чаті"
+  },
+  "cmdControl": {
+    "ru": "Управление в группе",
+    "en": "Group controls",
+    "es": "Control del grupo",
+    "de": "Gruppensteuerung",
+    "fr": "Contrôle du groupe",
+    "pt": "Controle no grupo",
+    "uk": "Керування в групі"
   }
 }

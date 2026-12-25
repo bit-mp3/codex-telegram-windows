@@ -20,7 +20,7 @@ function Expand-VerifiedRelease($Archive,$Stage,$Digest,$Tag) {
             }
         }
     } finally {$zip.Dispose()}
-    foreach ($name in 'Bot.ps1','Releases.ps1','UpdateBot.ps1','messages.json','Sessions.cs','codex_bridge.py','task_control.py') {
+    foreach ($name in 'Bot.ps1','Commands.ps1','Releases.ps1','UpdateBot.ps1','messages.json','Sessions.cs','codex_bridge.py','task_control.py') {
         if (!(Test-Path -LiteralPath (Join-Path $Stage $name) -PathType Leaf)) {throw 'Missing runtime file'}
     }
     if ($IsMacOS) {

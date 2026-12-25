@@ -61,12 +61,12 @@ function Show-AppList($Owner,$View,[int]$Page,[string]$Search,$MessageId,$Toggle
     if (!$list.Count) {
         $empty=if ($View -eq 'favorites') {'appsFavoritesEmpty'} else {'appsNone'}
         $text+="`n`n$(Get-Label $empty)"
-    } elseif ($View -ne 'running') { $text+="`n`n$(Get-Label 'appsHint')" }
+    } elseif ($View -ne 'running' -and (Test-BotCommand 'apps') -and (Test-BotCommand 'open') -and (Test-BotCommand 'favorites')) { $text+="`n`n$(Get-Label 'appsHint')" }
     if ($pages -gt 1) { $text+=Get-Label 'page' @(($Page+1),$pages) }
     $rows=@()
     $scope=if ($Search) {'query'} else {$View}
     foreach ($entry in @($list | Select-Object -Skip ($Page*$size) -First $size)) {
-        if ($View -eq 'running') {
+        if ($View -eq 'running' -or (!(Test-BotCommand 'open') -and !(Test-BotCommand 'favorites'))) {
             $text+="`n• $([Net.WebUtility]::HtmlEncode($entry.name))"
             continue
         }
@@ -80,6 +80,7 @@ function Show-AppList($Owner,$View,[int]$Page,[string]$Search,$MessageId,$Toggle
     if ($Page+1 -lt $pages) { $nav+=@{text=(Get-Label 'next');callback_data="app:page:$scope`:$($Page+1)"} }
     $rows+=,$nav
     if ($MessageId) { $rows+=,@(Get-HomeKey) }
+    $rows=Select-CommandRows $rows
     $body=@{chat_id=$Owner;text=$text;parse_mode='HTML';reply_markup=@{inline_keyboard=$rows}}
     if ($MessageId) {
         $body.message_id=$MessageId

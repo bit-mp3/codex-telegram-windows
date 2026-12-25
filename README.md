@@ -4,6 +4,8 @@
 
 > [Install on macOS](docs/macos.md#install) · Each user enters their own BotFather token at first setup. The Windows guide follows below.
 
+> At first launch, choose **Basic**, **All** or **Minimal** in Telegram. Adjust individual commands with `/commands`. This does not grant system permissions.
+
 [![macOS tests](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/macos.yml/badge.svg)](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/macos.yml)
 [![Windows tests](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/test.yml/badge.svg)](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/test.yml)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-326d96)](https://www.python.org/downloads/windows/)
@@ -40,6 +42,8 @@
 In a new topic, send the first task, pick a model, then choose its reasoning effort. ★ marks the default. Use /model to change future turns.
 
 /pause interrupts a bot-run task. /paused lists recoverable tasks. /resume continues in the same chat with a new turn. Check unfinished changes before resuming. After a crash or reboot the bot reports an interrupted task once it is online. Desktop-only tasks are outside its control.
+
+Progress in private chat · `/live_on` · `/live_off`.
 
 During a bot-run task, send a text or /add and choose **Send now** to steer the active turn or **After completion** to queue it. Only deferred delivery is available when the bot cannot reach the active turn.
 
