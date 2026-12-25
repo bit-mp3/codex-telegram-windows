@@ -5,7 +5,7 @@ $data=(New-Item -ItemType Directory -Path (Join-Path $env:TEMP ('Bot Test '+[gui
 $env:CODEX_HOME=$data
 $path=Join-Path $data 'config.json'
 $bot=Join-Path $Source 'Bot.ps1'
-$cfg=@{codexChatId='123';botId=777;language='ru';python=(Get-Command python3).Source}
+$cfg=@{codexChatId='123';botId=777;allowPower=$false;language='ru';python=(Get-Command python3).Source}
 function Test-Startup([bool]$Expected) {
     $out=& pwsh -NoLogo -NoProfile -NonInteractive -File $bot -DataRoot $data -Check 2>&1
     if (($LASTEXITCODE -eq 0) -ne $Expected -or ($out -join '') -match '777:fixture') {throw 'Unexpected startup result'}

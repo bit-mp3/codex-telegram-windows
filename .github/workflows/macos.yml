@@ -23,10 +23,15 @@ jobs:
         shell: bash
         run: |
           export TEMP="$RUNNER_TEMP"
+          failed=0
           for test in mac-runtime mac-apps update guide forum-commands menu tables documents; do
-            pwsh -NoLogo -NoProfile -File "./tests/test-$test.ps1" -Source "$PWD"
+            pwsh -NoLogo -NoProfile -File "./tests/test-$test.ps1" -Source "$PWD" || failed=1
           done
+          exit "$failed"
       - name: Check Codex integration
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
-          for test in tests/*.py; do python -B "$test" .; done
+          failed=0
+          for test in tests/*.py; do python -B "$test" . || failed=1; done
+          exit "$failed"
