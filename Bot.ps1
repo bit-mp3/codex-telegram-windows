@@ -1,13 +1,18 @@
 ﻿param(
-    [string]$DataRoot = (Join-Path $env:LOCALAPPDATA 'CodexTelegramWindows'),
+    [string]$DataRoot = $(if ($IsMacOS) {Join-Path $HOME 'Library/Application Support/CodexTelegram'} else {Join-Path $env:LOCALAPPDATA 'CodexTelegramWindows'}),
     [switch]$Check,
     [switch]$LibraryOnly
 )
 $ErrorActionPreference = 'Stop'
-Add-Type -Path (Join-Path $PSScriptRoot 'Sessions.cs')
+if ($IsMacOS) {
+    . (Join-Path $PSScriptRoot 'MacPlatform.ps1')
+} else {Add-Type -Path (Join-Path $PSScriptRoot 'Sessions.cs')}
 . (Join-Path $PSScriptRoot 'CodexBridge.ps1')
 . (Join-Path $PSScriptRoot 'CodexTelegram.ps1')
-$script:config = Get-Content -LiteralPath (Join-Path $DataRoot 'config.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+$configPath=Join-Path $DataRoot 'config.json'
+if ($IsMacOS -and !(Test-Path -LiteralPath $configPath -PathType Leaf)) {throw 'Open macos/Install.command first.'}
+$script:config = Get-Content -LiteralPath $configPath -Raw -Encoding UTF8 | ConvertFrom-Json
+if ($IsMacOS) {$script:config | Add-Member -NotePropertyName allowAlerts -NotePropertyValue $false -Force}
 . (Join-Path $PSScriptRoot 'Telegram.ps1')
 . (Join-Path $PSScriptRoot 'Language.ps1')
 . (Join-Path $PSScriptRoot 'Apps.ps1')
@@ -22,8 +27,10 @@ $script:config = Get-Content -LiteralPath (Join-Path $DataRoot 'config.json') -R
 . (Join-Path $PSScriptRoot 'Share.ps1')
 $script:statePath = Join-Path $DataRoot 'state.json'
 $script:state = @{ offset = 0L; notified = @{}; codexSince = 0L; codexReplayApplied = 0L; codexSent = @{}; codexReplies = @{} }
-$script:codexSessionId = [Diagnostics.Process]::GetCurrentProcess().SessionId
-$script:codexLogonTime = ([TelegramDesktopBot.Sessions]::Read() | Where-Object Id -eq $script:codexSessionId).LogonTime
+if (!$IsMacOS) {
+    $script:codexSessionId = [Diagnostics.Process]::GetCurrentProcess().SessionId
+    $script:codexLogonTime = ([TelegramDesktopBot.Sessions]::Read() | Where-Object Id -eq $script:codexSessionId).LogonTime
+}
 $script:state.autoPreviews = $false
 $script:state.lowUsage = @{}
 $script:state.incoming = @{}
@@ -63,7 +70,7 @@ $script:state.offset = [Math]::Max([long]$script:state.offset, [long]$script:con
 if (-not $script:state.language -and $script:config.language -in $script:languages.Keys) {
     $script:uiLanguage = $script:config.language
 }
-$script:boot = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToUniversalTime().Ticks
+$script:boot = if ($IsMacOS) {'macOS'} else {(Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToUniversalTime().Ticks}
 
 function Save-State {
     $temp = "$script:statePath.tmp"
@@ -80,6 +87,7 @@ function Write-Log([string]$Message) {
     Add-Content -LiteralPath $path -Value ("{0:yyyy-MM-dd HH:mm:ss zzz} {1}" -f (Get-Date), $safe) -Encoding UTF8
 }
 function Get-StatusText {
+    if ($IsMacOS) {return "macOS · v$script:botVersion · $(Get-Label 'online')"}
     $current = [TelegramDesktopBot.Sessions]::Read() | Where-Object Id -eq $script:codexSessionId
     $desktop = if ($current.State -ne 0) { (Get-Label 'offline') } elseif ($current.Flags -eq 0) { (Get-Label 'locked') } else { (Get-Label 'online') }
     return (Get-Label 'status' @($desktop))
@@ -222,12 +230,19 @@ function Handle-Callback($Callback) {
     }
 }
 if ($LibraryOnly) { return }
-$secret = ConvertTo-SecureString $script:config.protectedToken
-$token = [Net.NetworkCredential]::new('', $secret).Password
-if ($token -notmatch '^[0-9]+:[a-zA-Z0-9_-]+$' -or $script:config.codexChatId -notmatch '^[1-9][0-9]+$') { throw 'Run Setup.ps1 first.' }
-$script:config | Add-Member -NotePropertyName botToken -NotePropertyValue $token
+if ($IsMacOS) {
+    if (([int][IO.File]::GetUnixFileMode($configPath) -band 63) -ne 0) {throw 'config.json must be private (chmod 600).'}
+    $token=$script:config.botToken
+    if (!$script:config.botId -or ($token -split ':')[0] -ne [string]$script:config.botId) {throw 'Run macos/Install.command to pair your bot.'}
+} else {
+    $secret = ConvertTo-SecureString $script:config.protectedToken
+    $token = [Net.NetworkCredential]::new('', $secret).Password
+}
+if ($token -notmatch '^[0-9]+:[a-zA-Z0-9_-]+$' -or $script:config.codexChatId -notmatch '^[1-9][0-9]+$') { if ($IsMacOS) {throw 'Run macos/Install.command first.'}; throw 'Run Setup.ps1 first.' }
+if (!$IsMacOS) {$script:config | Add-Member -NotePropertyName botToken -NotePropertyValue $token}
 if ($Check) { Get-StatusText; return }
-$mutex = [System.Threading.Mutex]::new($false, 'Local\CodexTelegramWindows')
+$mutexName=if ($IsMacOS) {"CodexTelegramMac-$([Environment]::UserName)"} else {'Local\CodexTelegramWindows'}
+$mutex = [System.Threading.Mutex]::new($false, $mutexName)
 if (-not $mutex.WaitOne(5000)) { throw (Get-Label 'running') }
 try {
     Write-Host (Get-Label 'started')
@@ -274,7 +289,7 @@ try {
                 catch { Write-Log $_.Exception.Message }
                 $script:state.offset = [long]$update.update_id + 1
                 Save-State
-                if ($script:restartForUpdate) {return}
+                if ($script:restartForUpdate) {if ($IsMacOS) {exit 42}; return}
             }
             if ($updates.Count -lt 20) { Flush-CodexFiles }
             Update-ReleaseAlerts

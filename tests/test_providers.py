@@ -40,7 +40,8 @@ $m.text='/gemini status'
 if (!(Handle-ProviderMessage $m $null) -or $req.action -ne 'status' -or $req.source -ne 'gemini') {throw 'private'}
 """
     import os
-    subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "RemoteSigned", "-Command", script],
+    shell = ["powershell.exe", "-ExecutionPolicy", "RemoteSigned"] if os.name == "nt" else ["pwsh"]
+    subprocess.run([*shell, "-NoProfile", "-Command", script],
                    env=dict(os.environ, PROVIDER_TEST_ROOT=str(source.resolve())), check=True)
 
 

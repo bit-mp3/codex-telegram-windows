@@ -136,11 +136,12 @@ def check(bridge, runner, root):
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(sys.argv[1]).resolve()))
     with tempfile.TemporaryDirectory() as temp, patch.dict(
-        os.environ, LOCALAPPDATA=temp, CODEX_HOME=str(Path(temp) / "codex")
+        os.environ, LOCALAPPDATA=temp, HOME=temp, CODEX_HOME=str(Path(temp) / "codex")
     ):
         import codex_bridge as bridge
 
         assert bridge.JOBS.is_relative_to(Path(temp))
+        bridge.JOBS.parent.mkdir(parents=True, exist_ok=True)
         with patch.object(bridge, "find_codex", return_value="codex.exe"), patch.object(
             bridge.subprocess, "Popen"
         ) as runner:

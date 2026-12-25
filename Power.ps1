@@ -6,6 +6,7 @@ function Test-PowerTimer {
     $action = $script:powerTimer.action
     Stop-PowerTimer
     $label = if ($action -eq 'shutdown') { (Get-Label 'shutdown') } else { (Get-Label 'reboot') }
+    if ($IsMacOS) {Request-MacPower $action $label; return}
     $dialog = New-Object -ComObject WScript.Shell
     if ($dialog.Popup((Get-Label 'powerLocal' @($label)), 30, 'Codex Telegram', 292) -ne 6) {
         Send-Text (Get-ControlDestination) (Get-Label 'noConsent')
@@ -57,7 +58,7 @@ function Request-PowerAction($Message, [string]$Action, [int]$Minutes) {
         $row = @(); $row += ,$buttons
         Invoke-Api 'sendMessage' @{
             chat_id = $chatId
-            text = (Get-Label 'powerAsk' @($label, $env:COMPUTERNAME, $when))
+            text = (Get-Label 'powerAsk' @($label, [Environment]::MachineName, $when))
             reply_markup = @{ inline_keyboard = $row }
         } | Out-Null
     } catch { $script:powerConfirmations.Remove($nonce); throw }

@@ -56,6 +56,8 @@ def collect_events(root, since, render):
 
 
 if __name__ == "__main__":
+    if os.name == "posix":
+        os.umask(0o077)
     try:
         from codex_bridge import JOBS
         data = json.loads(sys.stdin.buffer.read(2_000_001).decode("utf-8-sig"))

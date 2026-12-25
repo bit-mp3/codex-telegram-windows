@@ -27,7 +27,7 @@ _ALLOWED = set(("txt md csv tsv pdf doc docx odt ppt pptx xls xlsx ods odp png j
                 "xml json yaml yml sql sh ps1 rb php kt swift vue scss toml").split())
 _REDACT = re.compile(
     r"(?i)(?:\b(?:github_pat_|gh[pousr]_|sk-|AIza|AKIA)[a-z0-9_\-]{12,}|"
-    r"(?:https?|ftp)://[^\s]+|[a-z]:[\\/][^\s]+|-----BEGIN [^-]+KEY-----.*|"
+    r"(?:https?|ftp)://[^\s]+|[a-z]:[\\/][^\s]+|/(?:Users|Volumes|private|home)/[^\s]+|-----BEGIN [^-]+KEY-----.*|"
     r"\b[a-z0-9_-]{35,}\b)", re.S)
 _INTERNAL = re.compile(
     r"(?is)^\s*(?:<|#\s*AGENTS\.md|Project handoff|Telegram attachments|Briefly acknowledge receipt|"
@@ -83,7 +83,10 @@ def _messages(path, bridge):
 
 def _safe_info(path, directory):
     s = path.lstat()
-    if getattr(s, "st_file_attributes", 0) & (stat.FILE_ATTRIBUTE_REPARSE_POINT | stat.FILE_ATTRIBUTE_HIDDEN):
+    if getattr(s, "st_file_attributes", 0) & (getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+                                             | getattr(stat, "FILE_ATTRIBUTE_HIDDEN", 0)):
+        return None
+    if getattr(s, "st_flags", 0) & getattr(stat, "UF_HIDDEN", 0):
         return None
     if not (stat.S_ISDIR(s.st_mode) if directory else (stat.S_ISREG(s.st_mode) and s.st_nlink == 1)):
         return None

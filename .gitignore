@@ -22,3 +22,7 @@
 !/task_queue.py
 !/library_tools.py
 !/providers.py
+!/macos/
+!/macos/*.command
+!/macos/setup.py
+!/tests/mac-install.sh

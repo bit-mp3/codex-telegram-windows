@@ -8,6 +8,7 @@ $script:languageCodes = $script:languages.Keys -join '|'
 
 function Get-Label([string]$Key, [object[]]$Values = @()) {
     $template = $script:labels.$Key.($script:uiLanguage)
+    if ($IsMacOS) {$template=Get-MacLabel $Key $template}
     if (-not $template) { throw "Missing translation: $Key" }
     return [string]::Format($template, $Values)
 }
@@ -73,7 +74,7 @@ function Show-BotGuide($Owner, $Mode) {
     $groups = @{menu='guideBot';active='guideChats';preview='guideResults';apps='appsTitle';screenshot='Windows'}
     foreach ($item in Get-BotCommands) {
         if ($groups.ContainsKey($item.command)) {
-            $heading = if ($item.command -eq 'screenshot') { 'Windows' } else { Get-Label $groups[$item.command] }
+            $heading = if ($item.command -eq 'screenshot') { if ($IsMacOS) {'macOS'} else {'Windows'} } else { Get-Label $groups[$item.command] }
             $lines += "`n<b>$heading</b>"
         }
         $lines += "/$($item.command) · $([Net.WebUtility]::HtmlEncode($item.description))"

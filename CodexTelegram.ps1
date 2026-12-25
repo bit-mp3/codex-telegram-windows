@@ -464,7 +464,7 @@ function Send-WindowAlerts([string]$Kind, $Items) {
 }
 
 function Send-ConsentAlerts {
-    if (-not $script:config.allowAlerts -or -not $script:codexSessionId) { return }
+    if ($IsMacOS -or -not $script:config.allowAlerts -or -not $script:codexSessionId) { return }
     $items = foreach ($proc in @(Get-Process -Name consent -ErrorAction SilentlyContinue)) {
         if ($proc.SessionId -ne $script:codexSessionId) { continue }
         $session = [TelegramDesktopBot.Sessions]::Read() | Where-Object Id -eq $script:codexSessionId

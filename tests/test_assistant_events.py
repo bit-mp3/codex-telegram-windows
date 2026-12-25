@@ -11,7 +11,7 @@ import assistant_events as hooks
 import codex_bridge as bridge
 
 with tempfile.TemporaryDirectory() as tmp:
-    env = dict(os.environ, LOCALAPPDATA=tmp, CODEX_HOME=tmp)
+    env = dict(os.environ, LOCALAPPDATA=tmp, HOME=tmp, CODEX_HOME=tmp)
     start = time.time() - 1
     for source, (kind, field, _) in hooks.SOURCES.items():
         payload = dict(session_id="same", cwd=tmp, hook_event_name=kind,
@@ -19,7 +19,7 @@ with tempfile.TemporaryDirectory() as tmp:
         run = subprocess.run([sys.executable, "-B", hooks.__file__, source], env=env,
                              input=json.dumps(payload).encode(), capture_output=True, check=True)
         assert json.loads(run.stdout) == {}
-    root = Path(tmp) / bridge.JOBS.parent.name
+    root = (Path(tmp) if os.name == "nt" else Path(tmp) / "Library/Application Support") / bridge.JOBS.parent.name
     hooks.record(root, "gemini", {"hook_event_name": "BeforeAgent"})
     events = hooks.collect_events(root, start, bridge.result_content)
     assert len(events) == len({e["id"] for e in events}) == 3

@@ -39,7 +39,7 @@ if ($starts -ne 2 -or $errors -ne 2) {throw 'Update replay or changed digest'}
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $dir=Join-Path $env:TEMP ([guid]::NewGuid().ToString('N'))
 foreach ($item in 'package','stage','runtime','backup') {[IO.Directory]::CreateDirectory((Join-Path $dir $item))|Out-Null}
-foreach ($name in 'Bot.ps1','Releases.ps1','UpdateBot.ps1','messages.json','Sessions.cs','codex_bridge.py','task_control.py') {
+foreach ($name in 'Bot.ps1','Releases.ps1','UpdateBot.ps1','messages.json','Sessions.cs','codex_bridge.py','task_control.py','MacPlatform.ps1','MacApps.ps1') {
     Copy-Item -LiteralPath (Join-Path $Source $name) -Destination "$dir/package"
 }
 'bad'|Set-Content "$dir/package/config.json"

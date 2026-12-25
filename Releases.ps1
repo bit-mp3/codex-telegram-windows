@@ -1,12 +1,13 @@
 ﻿# Set this to the stable version shipped with the source tree before tagging it.
-$script:botVersion = [version]'0.13.1'
+$script:botVersion = [version]'0.14.0'
 $script:nextReleaseCheck = [DateTime]::MinValue
 
 . (Join-Path $PSScriptRoot 'UpdateBot.ps1')
 
 function Get-PublicRelease {
     # No bot token, GitHub credentials, chat ID or local state goes to GitHub.
-    $json = & "$env:SystemRoot\System32\curl.exe" --disable --silent --fail --max-time 6 --max-filesize 1048576 --user-agent 'CodexTelegramWindows' 'https://api.github.com/repos/bit-mp3/codex-telegram-windows/releases/latest'
+    $curl=if ($IsMacOS) {'/usr/bin/curl'} else {"$env:SystemRoot\System32\curl.exe"}
+    $json = & $curl --disable --silent --fail --max-time 6 --max-filesize 1048576 --user-agent 'CodexTelegramWindows' 'https://api.github.com/repos/bit-mp3/codex-telegram-windows/releases/latest'
     if ($LASTEXITCODE -ne 0) { throw 'GitHub release check failed' }
     return ($json -join "`n") | ConvertFrom-Json
 }
@@ -104,6 +105,12 @@ function Invoke-ReleaseCallback($Callback) {
 }
 
 function Confirm-ReleaseStartup {
+    if ($IsMacOS) {
+        $marker=Join-Path (Split-Path -Parent $script:statePath) 'update-ready'
+        if (!(Test-Path -LiteralPath $marker -PathType Leaf) -or [IO.File]::ReadAllText($marker) -ne "v$script:botVersion") {return}
+        [IO.File]::Delete($marker)
+        $env:CODEX_TELEGRAM_UPGRADE="v$script:botVersion"
+    }
     if ($env:CODEX_TELEGRAM_UPGRADE -eq "v$script:botVersion") {
         $env:CODEX_TELEGRAM_UPGRADE=$null
         try {Send-Text (Get-ControlDestination) "$(Get-UpdateLabel 3) v$script:botVersion"} catch {Write-Log 'Update confirmation failed.'}

@@ -1,4 +1,4 @@
-"""Local Codex operations. Run in the owner's Windows session, never as SYSTEM."""
+"""Local Codex operations. Run as the signed-in owner, never as SYSTEM or root."""
 
 import task_control
 import task_queue
@@ -29,10 +29,27 @@ LANGUAGE = "ru"
 
 
 def label(key, *values):
-    return LABELS[key][LANGUAGE].format(*values)
+    template = LABELS[key][LANGUAGE]
+    if sys.platform == "darwin":
+        template = template.replace("Windows", "macOS").replace("codex.exe", "codex").replace("Setup.ps1", "macos/Install.command")
+    return template.format(*values)
 
 
-JOBS = Path(os.environ["LOCALAPPDATA"]) / "CodexTelegramWindows" / "codex-jobs"
+HIDDEN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
+def data_root():
+    if sys.platform == "win32":
+        return Path(os.environ["LOCALAPPDATA"]) / "CodexTelegramWindows"
+    return Path.home() / "Library" / "Application Support" / "CodexTelegram"
+
+
+def topic_root():
+    home = Path.home()
+    return (home / "Documents" if sys.platform == "win32" else home) / "Codex" / "Telegram"
+
+
+JOBS = data_root() / "codex-jobs"
 SCAN_CACHE = JOBS.parent / "codex-scan.json"
 UUID = re.compile(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}", re.I)
 
@@ -316,6 +333,8 @@ def active_chats():
 
 def dialog_windows():
     """Only inspect window classes, standard control IDs and ownership on this desktop."""
+    if sys.platform != "win32":
+        return []
     import ctypes as c
     from ctypes import wintypes as w
     user = c.WinDLL("user32")
@@ -1037,6 +1056,16 @@ def preview(key, number=1):
 
 
 def find_codex():
+    if sys.platform != "win32":
+        binary = shutil.which("codex")
+        if binary and Path(binary).is_absolute():
+            return binary
+        # GUI launch agents can have a smaller PATH than interactive shells.
+        for folder in (Path("/Applications"), Path.home() / "Applications"):
+            candidate = folder / "Codex.app/Contents/Resources/codex"
+            if candidate.is_file() and os.access(candidate, os.X_OK):
+                return str(candidate)
+        return None
     codex = shutil.which("codex.exe")
     if codex:
         return codex
@@ -1047,7 +1076,7 @@ def find_codex():
          "[Console]::OutputEncoding = [Text.Encoding]::UTF8; "
          "(Get-AppxPackage -Name OpenAI.Codex | Select-Object -First 1).InstallLocation"],
         capture_output=True, encoding="utf-8", errors="replace",
-        creationflags=subprocess.CREATE_NO_WINDOW, timeout=6,
+        creationflags=HIDDEN, timeout=6,
     )
     location = result.stdout.strip()
     if location:
@@ -1107,7 +1136,7 @@ def deliver_fresh(data):
                     return False
                 return subprocess.run(
                     data["args"], input=prompt.encode("utf-8"), stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW,
+                    stderr=subprocess.DEVNULL, creationflags=HIDDEN,
                 ).returncode == 0
         time.sleep(10)
     return False
@@ -1136,12 +1165,15 @@ def upload_name(name):
         name = name[:-len(suffix)]
     # Count UTF-16 code units, including surrogate pairs, for Windows path limits.
     stem = name.encode("utf-16-le")[:180].decode("utf-16-le", "ignore").rstrip(" .")
+    if sys.platform != "win32":
+        # Keep a complete UTF-8 component below NAME_MAX, including its extension.
+        stem = stem.encode("utf-8")[:240].decode("utf-8", "ignore").rstrip(" .")
     return stem + suffix
 
 
 def check_inbox_path(path, directory=False):
     entry = path.lstat()
-    if getattr(entry, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+    if getattr(entry, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0):
         raise ValueError("Unexpected reparse point")
     if directory:
         if not stat.S_ISDIR(entry.st_mode):
@@ -1195,6 +1227,26 @@ def verified_upload(thread, message):
     return path
 
 
+def lock_stream(stream):
+    """Non-blocking exclusive lock held until the stream is closed."""
+    if os.name == "nt":
+        import msvcrt
+        stream.seek(0)
+        msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+    else:
+        import fcntl
+        fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+def publish_upload(part, target):
+    # POSIX rename would replace an existing target. Publish without clobbering.
+    if os.name == "nt":
+        part.rename(target)
+    else:
+        os.link(part, target, follow_symlinks=False)
+        part.unlink()
+
+
 def upload(request):
     try:
         thread = request["thread"]
@@ -1240,9 +1292,7 @@ def upload(request):
         except FileNotFoundError:
             check_inbox_path(part)
             with part.open("a+b") as stream:
-                import msvcrt
-                stream.seek(0)
-                msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+                lock_stream(stream)
                 length = os.fstat(stream.fileno()).st_size
                 if offset == length:
                     if end == size and stream_digest(stream, data) != expected["sha256"]:
@@ -1256,8 +1306,7 @@ def upload(request):
             if end == size:
                 if check_inbox_path(part) != size or attachment_digest(part) != expected["sha256"]:
                     raise ValueError("Digest mismatch")
-                # On Windows rename fails if the destination already exists.
-                part.rename(target)
+                publish_upload(part, target)
         else:
             verified_upload(thread, message)
             with target.open("rb") as stream:
@@ -1354,7 +1403,7 @@ def resume(request):
     worker = subprocess.Popen(
         [sys.executable, str(Path(__file__).resolve()), "--job", str(job)],
         stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        creationflags=subprocess.CREATE_NO_WINDOW,
+        creationflags=HIDDEN,
     )
     with worker.stdin:
         worker.stdin.write(data.encode("utf-8"))
@@ -1400,13 +1449,13 @@ def launch_topic(request):
         job.mkdir(parents=True)
     except FileExistsError:
         return topic_status(message)
-    cwd = Path.home() / "Documents" / "Codex" / "Telegram" / message
+    cwd = topic_root() / message
     cwd.mkdir(parents=True, exist_ok=True)
     args = [codex, "app-server"]
     worker = subprocess.Popen(
         [sys.executable, str(Path(__file__).resolve()), "--topic-job", str(job)],
         stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        creationflags=subprocess.CREATE_NO_WINDOW,
+        creationflags=HIDDEN,
     )
     with worker.stdin:
         worker.stdin.write(json.dumps({"args": args, "prompt": prompt, "cwd": str(cwd), "model": model, "effort": effort}).encode())
@@ -1451,7 +1500,7 @@ def interactive_job(args, options, prompt, save, recovery=None):
     try:
         # Interactive app-server threads are included in Desktop history. Exec jobs are hidden.
         with subprocess.Popen(args, cwd=options["cwd"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                              stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW) as run:
+                              stderr=subprocess.DEVNULL, creationflags=HIDDEN) as run:
             # Bound initialization and the race where Desktop consumed the queue
             # before this server could subscribe. Never time out an active turn.
             startup = threading.Timer(45, run.terminate)
@@ -1580,15 +1629,13 @@ def interactive_job(args, options, prompt, save, recovery=None):
 
 
 def run_job(job):
-    import msvcrt
-
     data = json.load(sys.stdin.buffer)
     thread = data["thread"]
     failed = False
     lock_name = thread + (".fresh.lock" if data.get("source") else ".lock")
     with (JOBS / lock_name).open("a+b") as lock:
         try:
-            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            lock_stream(lock)
             failed = not deliver(data)
         except OSError:
             failed = True
@@ -1630,12 +1677,16 @@ def app_command(request):
             ):
                 return {"error": "appsDenied"}
             packet["id"] = app_id
-        shell = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+        if sys.platform == "win32":
+            shell = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+            args = [str(shell), "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "RemoteSigned",
+                    "-File", str(Path(__file__).with_name("AppCatalog.ps1"))]
+        else:
+            args = ["pwsh", "-NoProfile", "-NonInteractive", "-File", str(Path(__file__).with_name("MacApps.ps1"))]
         result = subprocess.run(
-            [str(shell), "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "RemoteSigned",
-             "-File", str(Path(__file__).with_name("AppCatalog.ps1"))],
+            args,
             input=json.dumps(packet).encode("utf-8"), stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW, timeout=15,
+            stderr=subprocess.DEVNULL, creationflags=HIDDEN, timeout=15,
         )
         if result.returncode == 0:
             response = json.loads(result.stdout.decode("utf-8-sig"))
@@ -1648,6 +1699,8 @@ def app_command(request):
 
 def main():
     global LANGUAGE
+    if os.name == "posix":
+        os.umask(0o077)
     if sys.argv[1:2] == ["--wait-answer"]:
         result = wait_answer(int(sys.argv[2]) if len(sys.argv) > 2 else 15)
         sys.stdout.buffer.write((json.dumps(result, ensure_ascii=False) + "\n").encode("utf-8"))

@@ -17,6 +17,11 @@ TTL = 3600
 
 
 def command(source):
+    if source not in NAMES:
+        return None
+    if sys.platform != "win32":
+        exe = shutil.which(source)
+        return [exe] if exe and Path(exe).is_absolute() else None
     # Never invoke a shell or put the prompt on a command line. npm on Windows
     # supplies .cmd shims, so invoke the installed Node entry point directly.
     exe = shutil.which(source + ".exe")
@@ -159,7 +164,7 @@ def execute(run, prompt, stop):
 
 
 def run_worker(job):
-    from codex_bridge import JOBS, brief_result
+    from codex_bridge import JOBS, brief_result, topic_root
     folder = job.parent
     source = folder.parent.name
     if (source not in NAMES or not re.fullmatch(r"[0-9a-f]{32}", folder.name)
@@ -171,7 +176,7 @@ def run_worker(job):
         return
     outcome, summary = "failed", ""
     try:
-        work = Path.home() / "Documents" / "Codex" / "Telegram" / source / folder.name
+        work = topic_root() / source / folder.name
         work.mkdir(parents=True, exist_ok=True)
         args = command(source) + arguments(source, state["session"])
         env = dict(os.environ, CODEX_TELEGRAM_PROVIDER_JOB="1")

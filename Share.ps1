@@ -1,5 +1,6 @@
 ﻿# The person at the keyboard chooses the pixels to share and approves the image.
 function Request-ScreenShare([string]$Owner) {
+    if ($IsMacOS) {Request-MacScreenshot $Owner; return}
     Add-Type -AssemblyName System.Windows.Forms
     Add-Type -AssemblyName System.Drawing
     Send-Text $Owner (Get-Label 'shareHelp')

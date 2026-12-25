@@ -23,11 +23,17 @@ function Expand-VerifiedRelease($Archive,$Stage,$Digest,$Tag) {
     foreach ($name in 'Bot.ps1','Releases.ps1','UpdateBot.ps1','messages.json','Sessions.cs','codex_bridge.py','task_control.py') {
         if (!(Test-Path -LiteralPath (Join-Path $Stage $name) -PathType Leaf)) {throw 'Missing runtime file'}
     }
+    if ($IsMacOS) {
+        foreach ($name in 'MacPlatform.ps1','MacApps.ps1') {
+            if (!(Test-Path -LiteralPath (Join-Path $Stage $name) -PathType Leaf)) {throw 'Missing macOS runtime file'}
+        }
+    }
     $scriptText=Get-Content -LiteralPath (Join-Path $Stage 'Releases.ps1') -Raw -Encoding UTF8
     if (!$scriptText.Contains("`$script:botVersion = [version]'$($Tag.Substring(1))'")) {throw 'Wrong release version'}
 }
 
 function Get-UpdateShell {
+    if ($IsMacOS) {return (Join-Path $PSHOME 'pwsh')}
     if ($PSVersionTable.PSEdition -eq 'Core') {return (Join-Path $PSHOME 'pwsh.exe')}
     return (Join-Path $PSHOME 'powershell.exe')
 }
@@ -61,23 +67,35 @@ function Install-BotRuntime($Root,$Stage,$Backup,[scriptblock]$Check) {
 function Start-BotUpdate($Tag,$Digest) {
     if ($Tag -cnotmatch '\Av[0-9]{1,9}\.[0-9]{1,9}\.[0-9]{1,9}\z' -or
         $Digest -cnotmatch '\A[a-f0-9]{64}\z') {throw 'Invalid release'}
-    $identity=[Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
-    if ($identity.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {throw 'Run the public bot without elevation'}
+    if ($IsMacOS) {
+        if ($env:CODEX_TELEGRAM_AGENT -ne '1' -or (& /usr/bin/id -u) -notmatch '^[1-9][0-9]*$') {throw 'Run using the user LaunchAgent'}
+    } else {
+        $identity=[Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
+        if ($identity.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {throw 'Run the public bot without elevation'}
+    }
     $dataDir=Split-Path -Parent $script:statePath
-    $batch=Join-Path $dataDir ('updates\'+$Tag+'-'+[guid]::NewGuid().ToString('N'))
+    $batch=Join-Path $dataDir ('updates/'+$Tag+'-'+[guid]::NewGuid().ToString('N'))
     $stage=Join-Path $batch 'stage'
     $backup=Join-Path $batch 'backup'
     $archive=Join-Path $batch 'release.zip'
     [IO.Directory]::CreateDirectory($stage)|Out-Null
     [IO.Directory]::CreateDirectory($backup)|Out-Null
     $url="https://github.com/bit-mp3/codex-telegram-windows/releases/download/$Tag/codex-telegram-windows-$Tag.zip"
-    & "$env:SystemRoot\System32\curl.exe" --disable --silent --fail --location --proto '=https' --proto-redir '=https' --max-redirs 3 --max-time 60 --max-filesize 33554432 --output $archive $url
+    $curl=if ($IsMacOS) {'/usr/bin/curl'} else {"$env:SystemRoot\System32\curl.exe"}
+    & $curl --disable --silent --fail --location --proto '=https' --proto-redir '=https' --max-redirs 3 --max-time 60 --max-filesize 33554432 --output $archive $url
     if ($LASTEXITCODE -ne 0) {throw 'Download failed'}
     Expand-VerifiedRelease $archive $stage $Digest $Tag
     $shell=Get-UpdateShell
     $bot=Join-Path $PSScriptRoot 'Bot.ps1'
     $arguments='-NoProfile -STA -ExecutionPolicy RemoteSigned -File "{0}" -DataRoot "{1}"' -f $bot,$dataDir
     Install-BotRuntime $PSScriptRoot $stage $backup {
+        if ($IsMacOS) {
+            & $shell -NoLogo -NoProfile -NonInteractive -File $bot -DataRoot $dataDir -Check | Out-Null
+            if ($LASTEXITCODE -ne 0) {throw 'Startup check failed'}
+            [IO.File]::WriteAllText((Join-Path $dataDir 'update-ready'),$Tag)
+            $script:restartForUpdate=$true
+            return
+        }
         $probe=Start-Process -FilePath $shell -ArgumentList "$arguments -Check" -WindowStyle Hidden -PassThru -Wait
         if ($probe.ExitCode -ne 0) {throw 'Startup check failed'}
         $env:CODEX_TELEGRAM_UPGRADE=$Tag

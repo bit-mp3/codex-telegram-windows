@@ -37,6 +37,11 @@ function Invoke-TelegramTransport([string]$Method, [hashtable]$Body, [string]$Ph
     }
     if ($Method -eq 'downloadAttachment') { $lines += 'max-time = 120' }
     if ($PhotoPath -or $AlbumPaths -or $DocumentPath -or $Documents) {
+        if ($IsMacOS) {
+            foreach ($upload in (@($PhotoPath,$DocumentPath)+@($AlbumPaths)+@($Documents.path))) {
+                if ($upload -match '[\x00-\x1f"\\;,]') {throw 'Unsupported upload path'}
+            }
+        }
         foreach ($key in $Body.Keys) {
             $value = ([string]$Body[$key]).Replace('\', '\\').Replace('"', '\"').Replace("`n", '\n')
             $lines += "form-string = `"$key=$value`""
@@ -69,7 +74,7 @@ function Invoke-TelegramTransport([string]$Method, [hashtable]$Body, [string]$Ph
         $lines += "data = `"$json`""
     }
     $start = [System.Diagnostics.ProcessStartInfo]::new()
-    $start.FileName = "$env:SystemRoot\System32\curl.exe"
+    $start.FileName = if ($IsMacOS) {'/usr/bin/curl'} else {"$env:SystemRoot\System32\curl.exe"}
     $start.Arguments = '--disable --config -'
     $start.UseShellExecute = $false
     $start.CreateNoWindow = $true
