@@ -108,6 +108,7 @@ $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$false
 if ($Configure) {
     if (!(Test-MacUserSession)) {throw 'Run in your active Mac session.'}
+    . (Join-Path $PSScriptRoot 'MacPlatform.ps1')
     . (Join-Path $PSScriptRoot 'Language.ps1')
     $script:uiLanguage=$Language.ToLowerInvariant()
     $instructions=@{

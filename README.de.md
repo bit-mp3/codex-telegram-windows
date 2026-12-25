@@ -2,6 +2,10 @@
 
 [English](README.md) · [Русский](README.ru.md) · [Español](README.es.md) · **Deutsch** · [Français](README.fr.md) · [Português (BR)](README.pt.md) · [Українська](README.uk.md)
 
+> [Installation für macOS](docs/macos.md#install) · Bei der ersten Einrichtung gibt jeder Nutzer seinen eigenen BotFather-Token ein.
+
+[![macOS tests](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/macos.yml/badge.svg)](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/macos.yml)
+
 **Verfolge Codex-Aufgaben vom Handy aus.** Der Bot meldet fertige Aufgaben in Telegram. Antworte direkt auf ein Ergebnis, sende eine Datei oder nutze für jeden Chat ein eigenes Gruppenthema. Für Claude Code und Gemini CLI sind kurze Abschlussmeldungen verfügbar.
 
 [Einrichtung](#einrichtung) · [Befehle](#befehle) · [Gruppenthemen](#gruppenthemen) · [Claude und Gemini](#claude-code-und-gemini-cli) · [Fehlerhilfe](#fehlerhilfe)

@@ -2,6 +2,9 @@
 
 [English](README.md) · **Русский** · [Español](README.es.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Português (BR)](README.pt.md) · [Українська](README.uk.md)
 
+> [Установка на Mac](docs/macos.md#установка) · При первом запуске каждый пользователь вводит свой токен от BotFather. Ниже приведена инструкция для Windows.
+
+[![macOS tests](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/macos.yml/badge.svg)](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/macos.yml)
 [![Windows tests](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/test.yml/badge.svg)](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/test.yml)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-326d96)](https://www.python.org/downloads/windows/)
 [![Telegram](https://img.shields.io/badge/Telegram-BotFather-228bcc)](https://t.me/BotFather)

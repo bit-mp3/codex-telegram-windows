@@ -2,6 +2,10 @@
 
 [English](README.md) · [Русский](README.ru.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Português (BR)](README.pt.md) · **Українська**
 
+> [Встановлення на Mac](docs/macos.md#установка) · Під час першого запуску кожен користувач вводить власний токен від BotFather.
+
+[![macOS tests](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/macos.yml/badge.svg)](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/macos.yml)
+
 **Стежте за роботою Codex із телефона.** Коли завдання завершиться, бот надішле назву чату, короткий підсумок і підготовлені матеріали. Щоб продовжити роботу, дайте відповідь у Telegram текстом, голосом або файлом.
 
 [Встановлення](#встановлення) · [Команди](#команди) · [Теми групи](#теми-групи) · [Claude Code та Gemini CLI](#claude-code-та-gemini-cli) · [Допомога](#допомога)

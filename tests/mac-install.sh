@@ -8,6 +8,7 @@ import importlib.util
 import io
 import json
 import os
+import sys
 from pathlib import Path
 import plistlib
 import subprocess as sp
@@ -111,5 +112,26 @@ with TemporaryDirectory(dir=Path.cwd()) as temp:
             pass
     assert agent_calls[-1]=='bootstrap' and json.loads(m.CONFIG.read_bytes())==cfg
     assert (m.APP/'Bot.ps1').is_file() and plistlib.loads(m.PLIST.read_bytes())==job
+if sys.platform == 'darwin':
+    # Real venv, dependency install, generated property list and pwsh startup.
+    # Do not register a login job or talk to Telegram in CI.
+    with TemporaryDirectory() as temp:
+        root = Path(temp)/'Application Support'/'CodexTelegram'
+        m.ROOT, m.APP, m.PYTHON, m.CONFIG = root, root/'app', root/'venv/bin/python', root/'config.json'
+        m.CODEX, m.PLIST = root/'profile', root/'Agents/test.plist'
+        agent_calls.clear()
+        responses = [{'id':777, 'username':'sample'}, {}, [{'update_id':5, 'message':chat}]]
+        with patch.object(m,'agent',agent), patch.object(m,'loaded',return_value=False), \
+             patch.object(m,'api',side_effect=responses), patch.object(m.secrets,'token_hex',return_value='demo'), \
+             patch.object(m.getpass,'getpass',return_value='777:fixture') as prompt, \
+             patch.object(m.sys.stdin,'isatty',return_value=True), patch('builtins.input',side_effect=['en','']), \
+             patch.object(m,'confirm',side_effect=[True,True,True,False,False,False,False,False]):
+            m.install()
+        prompt.assert_called_once()
+        assert agent_calls == ['bootstrap','print']
+        assert json.loads(m.CONFIG.read_bytes())['codexChatId']=='123'
+        assert (m.CONFIG.stat().st_mode & 0o777)==0o600
+        sp.run(['/usr/bin/plutil','-lint',str(m.PLIST)],check=True)
+        assert not any(b'777:fixture' in p.read_bytes() for p in m.APP.iterdir() if p.is_file())
 print('PASS macOS installer pairing, LaunchAgent, private data, AGENTS, rollback')
 PY

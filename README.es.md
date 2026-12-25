@@ -2,6 +2,10 @@
 
 [English](README.md) · [Русский](README.ru.md) · **Español** · [Deutsch](README.de.md) · [Français](README.fr.md) · [Português (BR)](README.pt.md) · [Українська](README.uk.md)
 
+> [Instalar en macOS](docs/macos.md#install) · Cada usuario introduce su propio token de BotFather en la primera instalación.
+
+[![macOS tests](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/macos.yml/badge.svg)](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/macos.yml)
+
 **Sigue tus tareas de Codex desde Telegram.** Recibe el resultado en el móvil, consulta el progreso y responde para continuar en el mismo chat. Si prefieres separar proyectos, usa un tema de Telegram por conversación. Claude Code y Gemini CLI pueden enviarte resúmenes al terminar.
 
 [Instalación](#instalación) · [Comandos](#comandos) · [Temas](#temas-de-telegram) · [Claude y Gemini](#claude-code-y-gemini-cli) · [Ayuda](#solución-de-problemas) · [Versiones](https://github.com/bit-mp3/codex-telegram-windows/releases)
