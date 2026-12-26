@@ -25,19 +25,21 @@ Add-Record 'response_item' @{type='function_call_output';call_id='call_1';output
 . "$Source/Bot.ps1" -DataRoot $data -LibraryOnly
 $script:state.codexSince=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()-10
 $script:messages=@()
+$script:cards=@{}
 function Invoke-Api($Method,$Body){
     if ($Method -eq 'sendMessage') {
         $script:messages+=$Body
         return @{message_id=$script:messages.Count}
     }
     if ($Method -eq 'answerCallbackQuery') { $script:lastAnswer=$Body.text }
+    if ($Method -eq 'editMessageText') {$script:cards[[string]$Body.message_id]=$Body.text}
 }
 Send-CodexNotifications
 Send-CodexNotifications
 if ($messages.Count -ne 4 -or $messages[3].reply_markup -or $messages[3].text -match 'Password') {throw 'Secret or duplicate'}
 $buttons=($messages[0] | ConvertTo-Json -Depth 8 | ConvertFrom-Json).reply_markup.inline_keyboard[0]
 if ($buttons.Count -ne 2 -or $buttons[1].text -ne 'Red' -or $messages[0].text -notlike '*&lt;A&gt;*') {throw 'Choice display'}
-if ($messages[1].reply_markup.inline_keyboard[0][0].text -ne '1') {throw 'Long options'}
+if ($messages[1].reply_markup.inline_keyboard[0][0].text -notlike '1 · Long option*' -or $messages[1].reply_markup.inline_keyboard.Count -ne 2) {throw 'Long options'}
 $mock=(Get-Item function:Invoke-Api).ScriptBlock
 . "$Source/Bot.ps1" -DataRoot $data -LibraryOnly
 Set-Item function:Invoke-Api $mock
@@ -51,6 +53,7 @@ Handle-Callback $cb
 if ($lastAnswer -ne (Get-Label 'questionClosed')) {throw 'Wrong message'}
 $cb.message.message_id=1
 Handle-Callback $cb
+if ($cards['1'] -notlike '*Red*' -or !$state.codexReplies['1'].awaitingReceipt) {throw 'Missing selection or pending state'}
 if ($lastAnswer -ne (Get-Label 'answerSaved')) {throw "Not accepted $lastAnswer"}
 Handle-Callback $cb
 if ($lastAnswer -ne (Get-Label 'questionClosed')) {throw 'Duplicate'}
@@ -58,6 +61,8 @@ Handle-Message @{chat=$chat;from=@{id=123};text='Custom reply';reply_to_message=
 $answer= & $python -B "$Source/codex_bridge.py" --wait-answer 0 | ConvertFrom-Json
 if ($answer.replies.Count -ne 2 -or $answer.replies[0].answer -ne 'Red' -or $answer.replies[1].answer -ne 'Custom reply') {throw 'Routing'}
 $again= & $python -B "$Source/codex_bridge.py" --wait-answer 0 | ConvertFrom-Json
+Sync-QuestionAnswers
+if (!$cards['1'].Contains((Get-Label 'answerDelivered')) -or $state.codexReplies['1'].awaitingReceipt -or $cards['2'].Contains('Custom reply')) {throw 'Missing receipt or free text exposed'}
 if ($again.status -eq 'answered') {throw 'Repeated answer'}
 Add-Record 'event_msg' @{type='task_complete';turn_id='turn1'}
 Handle-Message @{chat=$chat;from=@{id=123};text='late';reply_to_message=@{message_id=3}}

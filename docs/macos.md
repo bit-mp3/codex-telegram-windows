@@ -15,6 +15,10 @@
 
 After pairing, the bot displays a command picker. Start with **Basic**, **All** or **Minimal**, then tap individual commands. Green checks mark enabled commands. Changes are saved immediately for this bot across chats. Reopen the picker with `/commands` or through **Menu > Settings**. The four navigation commands `/start`, `/help`, `/menu` and `/commands` always work. You can still cancel a pending power action or disconnect an existing group. Selecting commands does not grant system permissions or turn off automatic notifications.
 
+### Answering questions
+
+For ordinary preferences, tap an option or reply to the question in Telegram. A saved answer is pending until Codex receives it. An active bot-managed task can receive it directly. Desktop chats need the optional Codex instructions and a running `--wait-answer` check. This does not press the button in the Codex window. Approvals stay on the computer.
+
 ### Using the bot
 
 - Try `/active` and reply to a finished result. For groups, follow the [topic guide](../README.md#telegram-topics). Everyone in the group can read its messages and files.
@@ -36,6 +40,10 @@ After pairing, the bot displays a command picker. Start with **Basic**, **All** 
 ### Первый запуск в Telegram
 
 После привязки бот предложит выбрать набор **Основные**, **Все** или **Минимум**. Нажмите на отдельную команду, чтобы изменить её состояние. Зелёная галочка означает, что команда включена. Выбор сохраняется сразу для всех чатов этого бота. Чтобы изменить набор, отправьте `/commands` или откройте **Меню > Настройки**. Команды `/start`, `/help`, `/menu` и `/commands` доступны всегда. Отменить запланированное выключение или отключить уже привязанную группу можно даже при минимальном наборе. Выбор команд не меняет системные разрешения и автоматические уведомления.
+
+### Ответы на вопросы
+
+Выберите вариант кнопкой или ответьте текстом в Telegram. Галочка появится после передачи ответа. Для чатов, открытых на компьютере, включите при установке добавление правил Codex. Чат должен проверять ответы командой `--wait-answer`. Вопрос в самом окне Codex может остаться видимым. Подтверждения доступа остаются на компьютере.
 
 ### Работа и обслуживание
 

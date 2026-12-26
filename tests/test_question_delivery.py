@@ -1,0 +1,83 @@
+"""Exercise the Telegram answer relay without network access or a Codex account."""
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+from unittest.mock import patch
+
+sys.path.insert(0, sys.argv[1])
+import codex_bridge as b
+import task_control as control
+
+
+def record(kind, **payload):
+    with log.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(dict(timestamp=datetime.now(timezone.utc).isoformat(), type=kind, payload=payload)) + "\n")
+
+
+def ask(number):
+    record("event_msg", type="task_started", turn_id=str(number))
+    record("response_item", type="function_call", call_id=f"q{number}", name="request_user_input_async",
+           arguments=dict(questions=[dict(title="Which color?", options=["Синий", "Blue"])]))
+    qid, = b.current_questions(thread)
+    return dict(thread=thread, qid=qid, choice=0)
+
+
+thread = "11111111-2222-4333-8444-555555555555"
+with tempfile.TemporaryDirectory(dir=Path.cwd()) as temp:
+    root = Path(temp)
+    b.CODEX_HOME = root
+    os.environ["CODEX_THREAD_ID"] = thread
+    log = root / "sessions/2026/01/01" / f"rollout-{thread}.jsonl"
+    log.parent.mkdir(parents=True)
+    b.JOBS = root / "AppData/Local/TestBot/codex-jobs"
+    record("session_meta", id=thread, cwd=temp)
+    req = ask(1)
+    assert b.wait_answer(0)["status"] == "waiting"
+    result = b.answer_question(req)
+    assert result["accepted"] and not result["delivered"]
+    assert b.answer_question(req)["closed"]
+    batch = {"pending": [req]}
+    assert not b.answer_status(batch)["states"]
+    with patch.object(Path, "home", return_value=root), patch.object(sys, "platform", "win32"), \
+            patch.object(b, "JOBS", root / "Packages/OpenAI.Codex/AC/#!sandbox.123/TestBot/codex-jobs"):
+        assert not b.JOBS.exists()
+        answer = b.wait_answer(0)
+        assert answer["replies"][0]["answer"] == "Синий"
+        record("response_item", type="custom_tool_call_output", output=[
+            dict(type="input_text", text="Exit 0"), dict(type="input_text", text=json.dumps(answer))])
+        assert b.wait_answer(0)["status"] != "answered"
+        assert not b.JOBS.exists()
+    assert b.answer_status(batch)["states"][req["qid"]] == "delivered"
+    assert b.wait_answer(0)["status"] != "answered"
+    req = ask(2)
+    assert b.answer_question(req)["accepted"]
+    record("event_msg", type="task_complete", turn_id="2")
+    assert b.answer_status({"pending": [req]})["states"][req["qid"]] == "closed"
+    req = ask(3)
+    with subprocess.Popen([sys.executable, "-c", "import time;time.sleep(20)"]) as process:
+        tracker = control.track_process(process, thread, b.JOBS, turn="3", steer=True)
+        try:
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                job = pool.submit(b.answer_question, req)
+                packet = None
+                for _ in range(80):
+                    packet = control.take_steer(tracker)
+                    if packet:
+                        break
+                    time.sleep(.025)
+                assert packet and packet["turn"] == "3" and "Синий" in packet["prompt"]
+                control.ack_steer(tracker, packet, True)
+                assert job.result()["delivered"]
+                assert b.wait_answer(0)["status"] != "answered"
+                assert b.answer_question(req)["closed"]
+        finally:
+            process.terminate()
+            process.wait()
+            assert tracker.done.wait(2)
+print("PASS redirected answer store, read receipts, late closure and active turn delivery")

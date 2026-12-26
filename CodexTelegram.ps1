@@ -176,10 +176,12 @@ function Send-CodexQuestion($Event, $ChatId, $Now) {
         if ($numbered) {
             $optionHtml = if ($Event.option_html -and $Event.option_html[$i]) { $Event.option_html[$i] } else { [Net.WebUtility]::HtmlEncode($name) }
             $html += "`n$($i+1). $optionHtml"
-            $name = [string]($i+1)
+            $short=[Globalization.StringInfo]::new($name)
+            if ($short.LengthInTextElements -gt 32) {$name=$short.SubstringByTextElements(0,31)+'…'}
+            $name = "$($i+1) · $name"
         }
-        $row += @{text=$name; callback_data="qa:$($Event.qid):$i"}
-        if ($row.Count -eq 2) { $rows += ,$row; $row = @() }
+        $row += @{text=$name;style="primary";callback_data="qa:$($Event.qid):$i"}
+        if ($numbered -or $row.Count -eq 2) { $rows += ,$row; $row = @() }
     }
     if ($row.Count) { $rows += ,$row }
     $body = @{chat_id=$ChatId; parse_mode='HTML';disable_web_page_preview=$true
@@ -191,34 +193,88 @@ function Send-CodexQuestion($Event, $ChatId, $Now) {
     }
 }
 
-function Submit-QuestionAnswer($ChatId, $MessageId, $InputData, $CallbackId) {
-    $result = $null
-    $ref = $script:state.codexReplies[(Get-RouteKey $MessageId)]
-    $status = Get-Label 'questionClosed'
-    if ($script:config.allowResume -and $ref.qid -and -not $ref.answered -and $ref.qid -eq $InputData.qid) {
-        $InputData.op = 'answer'
-        $InputData.thread = $ref.questionThread
-        try {
-            $result = Invoke-CodexBridge $InputData
-            if ($result.accepted) {
-                $status = Get-Label 'answerSaved'
-                $ref.answered = $true
-                $script:state.codexReplies[(Get-RouteKey $MessageId)] = $ref
-                Save-State
-            } elseif (-not $result.closed) { $status = Get-Label 'answerFailed' }
-        } catch { $status = Get-Label 'answerFailed' }
+function Set-QuestionCard($Ref,$ChatId,$MessageId,$Status) {
+    $prompt=if ($Ref.promptHtml) {$Ref.promptHtml} else {[Net.WebUtility]::HtmlEncode($Ref.prompt)}
+    $text="<b>$([Net.WebUtility]::HtmlEncode($Ref.title))</b>`n`n$prompt"
+    if ($Ref.selected) {$text+="`n`n<b>› $([Net.WebUtility]::HtmlEncode($Ref.selected))</b>"}
+    $text+="`n`n<i>$([Net.WebUtility]::HtmlEncode($Status))</i>"
+    try {
+        Invoke-Api 'editMessageText' @{chat_id=$ChatId;message_id=[long]$MessageId;text=$text;parse_mode='HTML'
+            disable_web_page_preview=$true;reply_markup=@{inline_keyboard=@()}} | Out-Null
+    } catch {if ($_.Exception.Message -notlike '*message is not modified*') {throw}}
+}
+
+function Sync-QuestionAnswers {
+    $pending=@()
+    $keys=@{}
+    foreach ($key in $script:state.codexReplies.Keys) {
+        $ref=$script:state.codexReplies[$key]
+        if (!$ref.awaitingReceipt -or !$ref.qid) {continue}
+        $pending+=@{qid=$ref.qid;thread=$ref.questionThread}
+        $keys[$ref.qid]=$key
+        if ($pending.Count -ge 20) {break}
     }
+    if (!$pending.Count) {return}
+    $result=Invoke-CodexBridge @{op='answer_status';pending=$pending}
+    foreach ($qid in $keys.Keys) {
+        $status=$result.states.$qid
+        if ($status -notin 'delivered','closed') {continue}
+        $key=$keys[$qid]
+        $ref=$script:state.codexReplies[$key]
+        $chat=[string]$script:config.codexChatId
+        $mid=$key
+        if ($key -match '^(-\d+)/(\d+)/(\d+)$') {
+            $chat=$Matches[1];$topic=$Matches[2];$mid=$Matches[3]
+            if ($chat -ne $script:state.forumChat -or $script:state.forumTopics["$chat/$($ref.questionThread)"].topic -ne $topic) {
+                $ref.awaitingReceipt=$false
+                Save-State
+                continue
+            }
+        }
+        $label=if ($status -eq 'delivered') {'answerDelivered'} else {'answerExpired'}
+        try {Set-QuestionCard $ref $chat $mid (Get-Label $label)}
+        catch {
+            if ($_.Exception.Message -notmatch 'message to edit not found|message can.t be edited' -and
+                [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()-$ref.at -lt 3700) {continue}
+        }
+        $ref.awaitingReceipt=$false
+        Save-State
+    }
+}
+
+function Submit-QuestionAnswer($ChatId, $MessageId, $InputData, $CallbackId) {
+    $result=$null
+    $key=Get-RouteKey $MessageId
+    $ref=$script:state.codexReplies[$key]
+    $status=Get-Label 'questionClosed'
+    if ($script:config.allowResume -and $ref.qid -and !$ref.answered -and $ref.qid -eq $InputData.qid) {
+        $InputData.op='answer'
+        $InputData.thread=$ref.questionThread
+        try {
+            $result=Invoke-CodexBridge $InputData
+            if ($result.accepted) {
+                $status=if ($result.delivered) {Get-Label 'answerDelivered'} else {Get-Label 'answerSaved'}
+                # Keep the option label for the receipt. Do not copy free-form replies into state.json.
+                $selected=if ($InputData.ContainsKey('choice')) {$result.answer} else {Get-Label 'customAnswer'}
+                $ref=@{at=$ref.at;qid=$ref.qid;questionThread=$ref.questionThread;title=$ref.title
+                    prompt=$ref.prompt;promptHtml=$ref.promptHtml;answered=$true;selected=$selected
+                    awaitingReceipt=(!$result.delivered)}
+                $script:state.codexReplies[$key]=$ref
+                Save-State
+            } elseif (!$result.closed) {$status=Get-Label 'answerFailed'}
+        } catch {$status=Get-Label 'answerFailed'}
+    }
+    $acknowledged=$false
     if ($CallbackId) {
-        try { Invoke-Api 'answerCallbackQuery' @{callback_query_id=$CallbackId;text=$status} | Out-Null } catch {}
+        try {
+            Invoke-Api 'answerCallbackQuery' @{callback_query_id=$CallbackId;text=$status} | Out-Null
+            $acknowledged=$true
+        } catch {}
     }
     if ($result.accepted) {
-        $promptHtml = if ($ref.promptHtml) { $ref.promptHtml } else { [Net.WebUtility]::HtmlEncode($ref.prompt) }
-        $text = "<b>$([Net.WebUtility]::HtmlEncode($ref.title))</b>`n`n$promptHtml`n`n✓ $status"
-        try {
-            Invoke-Api 'editMessageText' @{chat_id=$ChatId;message_id=$MessageId;text=$text;parse_mode='HTML'
-                disable_web_page_preview=$true;reply_markup=@{inline_keyboard=@()}} | Out-Null
-        } catch { if (-not $CallbackId) { Send-TopicText $ChatId $status } }
-    } elseif (-not $CallbackId) { Send-TopicText $ChatId $status }
+        try {Set-QuestionCard $ref $ChatId $MessageId $status}
+        catch {Send-TopicText $ChatId $status}
+    } elseif (!$acknowledged) {Send-TopicText $ChatId $status}
 }
 
 function Handle-CodexMessage($Message, [string]$Text) {
@@ -566,6 +622,7 @@ function Send-CodexNotifications {
     $since = [Math]::Max([double]$script:state.codexSince, $now - 604800)
     $result = Invoke-CodexBridge @{ op = 'scan'; runQueue = [bool]$script:config.allowResume; forum = [bool]($script:state.forumChat -or $script:state.liveSince); since = $since; dialogs = [bool]$script:config.allowAlerts }
     if ($result.error -or -not $result.PSObject.Properties['events']) { throw 'Could not read Codex events.' }
+    try {Sync-QuestionAnswers} catch {Write-Log 'Question receipt check failed.'}
     Sync-TopicStarts
     try {Sync-PausedTasks} catch {Write-Log 'Pause scan failed.'}
     if ($result.usage) {

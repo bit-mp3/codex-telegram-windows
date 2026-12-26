@@ -99,13 +99,40 @@
     "uk": "Маєш інший варіант? Напиши його у відповідь на це повідомлення."
   },
   "answerSaved": {
-    "ru": "Ответ сохранён для Codex.",
-    "en": "Answer saved for Codex.",
-    "es": "Respuesta guardada para Codex.",
-    "de": "Antwort für Codex gespeichert.",
-    "fr": "Réponse enregistrée pour Codex.",
-    "pt": "Resposta salva para o Codex.",
-    "uk": "Відповідь збережено для Codex."
+    "ru": "⏳ Выбор сохранён. Жду, когда Codex прочитает ответ.",
+    "en": "⏳ Saved. Waiting for Codex to read your answer.",
+    "es": "⏳ Guardado. Esperando que Codex lea la respuesta.",
+    "de": "⏳ Gespeichert. Warte, bis Codex die Antwort liest.",
+    "fr": "⏳ Réponse enregistrée. En attente de lecture par Codex.",
+    "pt": "⏳ Salvo. Aguardando a leitura pelo Codex.",
+    "uk": "⏳ Збережено. Чекаю, поки Codex прочитає відповідь."
+  },
+  "answerDelivered": {
+    "ru": "✓ Ответ передан в чат Codex.",
+    "en": "✓ Answer delivered to Codex.",
+    "es": "✓ Respuesta entregada a Codex.",
+    "de": "✓ Antwort an Codex übermittelt.",
+    "fr": "✓ Réponse transmise à Codex.",
+    "pt": "✓ Resposta entregue ao Codex.",
+    "uk": "✓ Відповідь передано в чат Codex."
+  },
+  "answerExpired": {
+    "ru": "Вопрос закрыт. Доставка ответа не подтверждена.",
+    "en": "Question closed. Delivery was not confirmed.",
+    "es": "Pregunta cerrada. Entrega sin confirmar.",
+    "de": "Frage geschlossen. Zustellung nicht bestätigt.",
+    "fr": "Question fermée. Envoi non confirmé.",
+    "pt": "Pergunta encerrada. Entrega não confirmada.",
+    "uk": "Питання закрито. Доставку не підтверджено."
+  },
+  "customAnswer": {
+    "ru": "Свой ответ",
+    "en": "Custom answer",
+    "es": "Otra respuesta",
+    "de": "Eigene Antwort",
+    "fr": "Autre réponse",
+    "pt": "Outra resposta",
+    "uk": "Власна відповідь"
   },
   "questionClosed": {
     "ru": "Вопрос закрыт или ответ уже принят.",
