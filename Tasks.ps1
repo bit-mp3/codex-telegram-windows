@@ -98,13 +98,10 @@ function Show-HookStatus($ChatId,$Thread) {
 
 function New-DeliveryBody($Result,$Nonce) {
     $rows=@()
-    $text=if ($Result.state) {Get-HookStatusText $Result} else {Get-Label 'deliveryLaterOnly'}
-    if ($Result.immediate) {
-        $text=if ($Result.desktop) {Get-Label 'desktopAsk'} else {Get-Label 'deliveryAsk'}
-        $rows+=,@(@{text="⚡ $(Get-Label 'deliveryNow')";callback_data="dl:$nonce/steer";style='success'})
-    } else {
-        $rows+=,@(@{text="🔄 $(Get-Label 'checkConnection')";callback_data="dl:$nonce/check"})
-    }
+    $text=if ($Result.notSent) {
+        "$(Get-HookStatusText $Result)`n`n$(Get-Label 'deliveryLaterOnly')"
+    } elseif ($Result.desktop) {Get-Label 'desktopAsk'} else {Get-Label 'deliveryAsk'}
+    $rows+=,@(@{text="⚡ $(Get-Label 'deliveryNow')";callback_data="dl:$nonce/steer";style='success'})
     $rows+=,@(@{text="⏳ $(Get-Label 'deliveryLater')";callback_data="dl:$nonce/after";style='primary'})
     $rows+=,@(@{text=(Get-Label 'deliveryCancel');callback_data="dl:$nonce/cancel"})
     $body=@{chat_id=$script:config.codexChatId;text=$text;reply_markup=@{inline_keyboard=$rows}}
@@ -123,7 +120,7 @@ function Show-DeliveryChoice($Result,$Thread,$Prompt,$MessageId) {
     $sent=Invoke-TopicApi 'sendMessage' $body
     if (!$sent.message_id) {throw 'Delivery choice was not sent'}
     $script:deliveryChoices[$nonce]=@{key=(Get-RouteKey $sent.message_id);thread=$Thread;turn=$Result.turn
-        immediate=[bool]$Result.immediate;message=[string]$MessageId;prompt=$Prompt;until=[datetime]::UtcNow.AddMinutes(15)}
+        message=[string]$MessageId;prompt=$Prompt;until=[datetime]::UtcNow.AddMinutes(15)}
 }
 
 function Complete-DeliveryChoice($Callback,$Binding,$Nonce,$Mode) {
@@ -137,7 +134,7 @@ function Complete-DeliveryChoice($Callback,$Binding,$Nonce,$Mode) {
     $ack=@{callback_query_id=$Callback.id}
     if (!$owner -or [string]$Callback.from.id -ne $owner -or $Callback.from.is_bot -or !$script:config.allowResume -or
         !$pick -or !$validRoute -or $pick.until -le [datetime]::UtcNow -or $pick.key -ne (Get-RouteKey $msg.message_id) -or
-        ($Mode -eq 'steer' -and !$pick.immediate)) {
+        $Mode -notin 'steer','after','cancel','check') {
         $ack.text=Get-Label 'expired'
         Invoke-Api 'answerCallbackQuery' $ack | Out-Null
         return
@@ -152,7 +149,6 @@ function Complete-DeliveryChoice($Callback,$Binding,$Nonce,$Mode) {
                 $script:deliveryChoices.Remove($Nonce)
             } else {
                 $body=New-DeliveryBody $r $Nonce
-                $pick.immediate=[bool]$r.immediate
             }
             $body.chat_id=$msg.chat.id
             $body.message_id=$msg.message_id
@@ -171,6 +167,17 @@ function Complete-DeliveryChoice($Callback,$Binding,$Nonce,$Mode) {
         try {
             $r=Invoke-CodexBridge @{op='control';action=$Mode;thread=$pick.thread;turn=$pick.turn
                 prompt=$pick.prompt;message=$pick.message}
+            if ($Mode -eq 'steer' -and $r.notSent -and !$r.ok) {
+                # Only a definite refusal before the bridge claimed the draft is retryable.
+                $script:deliveryChoices[$Nonce]=$pick
+                $body=New-DeliveryBody $r $Nonce
+                $body.chat_id=$msg.chat.id
+                $body.message_id=$msg.message_id
+                try {Invoke-Api 'editMessageText' $body | Out-Null} catch {
+                    if ($_.Exception.Message -notlike '*message is not modified*') {Send-TopicText $owner $body.text}
+                }
+                return
+            }
             if ($r.ok -and $r.pending) {
                 $status=Get-Label 'desktopPending'
                 $script:state.codexReplies[$pick.key]=@{at=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()

@@ -1,19 +1,24 @@
-# ![Codex and Telegram for Windows](docs/wordmark.svg)
+# ![Codex ⇄ Telegram for Windows and macOS](docs/wordmark.svg)
 
 **English** · [Русский](README.ru.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Português (BR)](README.pt.md) · [Українська](README.uk.md)
 
-> [Install on macOS](docs/macos.md#install) · Each user enters their own BotFather token at first setup. The Windows guide follows below.
+| Windows | macOS |
+| :---: | :---: |
+| [**Download ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.16.0/codex-telegram-windows-v0.16.0.zip) · [**Setup**](#installation) | [**Download ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.16.0/CodexTelegram-macOS-v0.16.0.zip) · [**Setup**](docs/macos.md#install) |
+| PowerShell 5.1 · Python 3.10+ | PowerShell 7.4+ · Python 3.10+ |
+
+Each user enters their own BotFather token at first setup.
 
 > At first launch, choose **Basic**, **All** or **Minimal** in Telegram. Adjust individual commands with `/commands`. This does not grant system permissions.
 
 [![macOS tests](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/macos.yml/badge.svg)](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/macos.yml)
 [![Windows tests](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/test.yml/badge.svg)](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/test.yml)
-[![Python](https://img.shields.io/badge/Python-3.10%2B-326d96)](https://www.python.org/downloads/windows/)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-326d96)](https://www.python.org/downloads/)
 [![Telegram](https://img.shields.io/badge/Telegram-BotFather-228bcc)](https://t.me/BotFather)
 
-**Run Codex from a Telegram conversation.** Start a task from your phone, check progress, review screenshots and files, then reply by text or voice. The bot runs on your Windows PC while you are signed in.
+**Run Codex from a Telegram conversation.** Start a task from your phone, check progress, review screenshots and files, then reply by text or voice. The bot runs on your Windows PC or Mac while you are signed in.
 
-[Install](#installation) · [Telegram topics](#telegram-topics) · [Commands](#commands) · [Previews and files](#previews-and-files) · [Troubleshooting](#troubleshooting) · [Releases](https://github.com/bit-mp3/codex-telegram-windows/releases)
+[Windows setup](#installation) · [Telegram topics](#telegram-topics) · [Commands](#commands) · [Previews and files](#previews-and-files) · [Troubleshooting](#troubleshooting) · [Releases](https://github.com/bit-mp3/codex-telegram-windows/releases)
 
 ### Live task example
 
@@ -33,6 +38,7 @@
 | [Claude Code and Gemini CLI](#claude-code-and-gemini-cli) | Start and continue text sessions from Telegram or use optional completion hooks. |
 | Other applications | Send a completion summary through the same local script using JSON. |
 | Windows | Launch approved apps, share a screenshot from your PC, get dialog alerts and request a shutdown or restart. |
+| macOS | Launch approved apps, select a screen area to share and confirm power requests on your Mac. |
 
 > [!IMPORTANT]
 > Use a dedicated bot and a private Telegram chat. The bot reads **all supported local chats in your Codex profile**. Chat titles, excerpts, questions and requested progress can reach Telegram. Leave file delivery off if your projects contain material you cannot share. Never paste your bot token into a chat, a GitHub issue or a command line.
@@ -45,7 +51,9 @@ In a new topic, send the first task, pick a model, then choose its reasoning eff
 
 Progress in private chat · `/live_on` · `/live_off`.
 
-During a bot-run task, send a text or /add and choose **Send now** to steer the active turn or **After completion** to queue it. Only deferred delivery is available when the bot cannot reach the active turn. For chats started in the Codex app, enable the optional [Desktop hook](docs/results.md#desktop-hook). It picks up your message at the next tool step.
+Send a message, reply in the topic or use `/add`. **Send now** updates the running bot task. **Send later** queues the text for after completion. If the connection is unavailable, you can retry for up to 15 minutes. Tasks started in the Codex app need the optional [Desktop hook](docs/results.md#desktop-hook) and receive edits at the next tool call. Use `/hooks` to check the connection.
+
+You can expand long answers in Telegram. Very long answers arrive as a text file or linked messages in the same topic.
 
 Upgrade older installations manually once. Starting with v0.13.0, use /updates and press Install on a newer stable release. The bot checks the GitHub ZIP against its SHA-256 digest, backs up files, checks startup and restarts. Run without elevation. A release without a verified ZIP has only a download link.
 
@@ -66,7 +74,7 @@ Upgrade older installations manually once. Starting with v0.13.0, use /updates a
 
 ### 2. Prepare Windows
 
-Use Windows 10 or 11, Windows PowerShell 5.1, the system `curl.exe`, [Python 3.10+](https://www.python.org/downloads/windows/) and [Codex](https://developers.openai.com/codex/). Finish one local Codex task first. To continue chats, sign in to [Codex CLI](https://developers.openai.com/codex/cli/) on the same account.
+Use Windows 10 or 11, Windows PowerShell 5.1, the system `curl.exe`, [Python 3.10+](https://www.python.org/downloads/) and [Codex](https://developers.openai.com/codex/). Finish one local Codex task first. To continue chats, sign in to [Codex CLI](https://developers.openai.com/codex/cli/) on the same account.
 
 Run PowerShell as your regular user. Clone the repository or [download the ZIP](https://github.com/bit-mp3/codex-telegram-windows/archive/refs/heads/main.zip) and open the extracted folder. Skip the first two commands if using the ZIP.
 

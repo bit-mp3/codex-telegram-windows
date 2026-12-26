@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory() as temp:
     path.write_text(json.dumps(dict(type="session_meta", payload=dict(id=thread, cwd=temp))) + "\n" +
                     json.dumps(dict(type="event_msg", payload=dict(type="task_started", turn_id="first"))) + "\n")
     assert not command("add")["immediate"]
-    assert "error" in command("steer")
+    assert command("steer")["notSent"]
     assert command("after") == dict(ok=True, queued=True)
     assert "error" in command("after")
     assert "error" in command("after", "16", "stale")
@@ -67,4 +67,41 @@ with tempfile.TemporaryDirectory() as temp:
             process.terminate()
             tracker.done.wait(2)
     assert not c.delivery_choice(thread, "first", b.JOBS)["immediate"]
-print("PASS active delivery, live lease, stale requests, one-shot ack, no implicit fallback")
+    # Exercise the actual line protocol, including an idle server awaiting steer.
+    b.JOBS = root / "protocol-jobs"
+    server = """
+import sys, json, threading, os
+timer=threading.Timer(12, lambda: os._exit(1))
+timer.daemon=True
+timer.start()
+def emit(**packet):
+    print(json.dumps(packet), flush=True)
+for line in sys.stdin:
+    r=json.loads(line)
+    method=r["method"]
+    if method=="initialized":
+        continue
+    if method=="turn/steer":
+        p=r["params"]
+        assert p["threadId"]=="THREAD" and p["expectedTurnId"]=="first"
+        assert p["input"][0]["text"]==TEXT
+        emit(id=r["id"],result=dict(turnId="first"))
+        emit(method="turn/completed", params=dict(threadId="THREAD",turn=dict(id="first",status="completed")))
+        break
+    if r["id"]==2:
+        assert method=="thread/resume"
+    if r["id"]==3:
+        assert method=="turn/start" and r["params"]["input"][0]["text"]=="start"
+    emit(id=r["id"],result=dict(thread=dict(id="THREAD"),turn=dict(id="first")))
+""".replace("THREAD",thread).replace("TEXT",repr(text))
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        running = pool.submit(b.interactive_job, [sys.executable, "-c", server],
+                              dict(threadId=thread, cwd=temp, config={}), "start", None)
+        for _ in range(100):
+            if command("add")["immediate"] or running.done():
+                break
+            time.sleep(.05)
+        assert command("steer", "101").get("ok")
+        assert "error" in command("steer", "101")
+        assert running.result(timeout=10)
+print("PASS active delivery, live app-server protocol, stale requests, one-shot ack, no implicit fallback")

@@ -1,11 +1,17 @@
-# ![Codex und Telegram für Windows](docs/wordmark.svg)
+# ![Codex ⇄ Telegram für Windows und macOS](docs/wordmark.svg)
 
 [English](README.md) · [Русский](README.ru.md) · [Español](README.es.md) · **Deutsch** · [Français](README.fr.md) · [Português (BR)](README.pt.md) · [Українська](README.uk.md)
 
-> [Installation für macOS](docs/macos.md#install) · Bei der ersten Einrichtung gibt jeder Nutzer seinen eigenen BotFather-Token ein.
+| Windows | macOS |
+| :---: | :---: |
+| [**Download ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.16.0/codex-telegram-windows-v0.16.0.zip) · [**Anleitung**](#einrichtung) | [**Download ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.16.0/CodexTelegram-macOS-v0.16.0.zip) · [**Anleitung**](docs/macos.md#install) |
+| PowerShell 5.1 · Python 3.10+ | PowerShell 7.4+ · Python 3.10+ |
+
+Bei der ersten Einrichtung gibt jeder Nutzer seinen eigenen BotFather-Token ein.
 
 > Wähle beim ersten Start die Befehle in Telegram. Mit /commands kannst du sie ändern. Systemrechte bleiben unverändert.
 
+[![Windows tests](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/test.yml/badge.svg)](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/test.yml)
 [![macOS tests](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/macos.yml/badge.svg)](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/macos.yml)
 
 **Verfolge Codex-Aufgaben vom Handy aus.** Der Bot meldet fertige Aufgaben in Telegram. Antworte direkt auf ein Ergebnis, sende eine Datei oder nutze für jeden Chat ein eigenes Gruppenthema. Für Claude Code und Gemini CLI sind kurze Abschlussmeldungen verfügbar.
@@ -35,7 +41,9 @@ Wähle im neuen Thema nach der ersten Nachricht Modell und Denkaufwand. ★ mark
 
 Fortschritt im Privatchat · `/live_on` · `/live_off`.
 
-Sende während der Arbeit Text oder /add. **Jetzt senden** ergänzt die laufende Aufgabe. **Nach Abschluss** reiht den Text ein. Ohne direkte Verbindung ist nur die Warteschlange verfügbar.
+Schreibe im Thema, antworte auf eine Nachricht oder nutze `/add`. **Jetzt senden** ergänzt die laufende Bot-Aufgabe. **Später senden** stellt den Text in die Warteschlange. Bei fehlender Verbindung kannst du es 15 Minuten lang erneut versuchen. Für Aufgaben aus der Codex-App brauchst du den [Desktop-Hook](docs/results.md#desktop-hook). Er liest die Änderung beim nächsten Werkzeugaufruf. Prüfe die Verbindung mit `/hooks`.
+
+Lange Antworten lassen sich in Telegram aufklappen. Sehr lange Antworten kommen als Textdatei oder verknüpfte Nachrichten im selben Thema.
 
 Ältere Versionen einmal manuell aktualisieren. Ab v0.13.0 unter /updates auf Installieren tippen. Der Bot prüft die SHA-256-Prüfsumme der GitHub-ZIP-Datei, sichert Dateien, prüft den Start und startet neu. Ohne Administratorrechte ausführen.
 

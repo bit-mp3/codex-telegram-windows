@@ -1,19 +1,24 @@
-# ![Codex в Telegram для Windows](docs/wordmark.svg)
+# ![Codex ⇄ Telegram для Windows и macOS](docs/wordmark.svg)
 
 [English](README.md) · **Русский** · [Español](README.es.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Português (BR)](README.pt.md) · [Українська](README.uk.md)
 
-> [Установка на Mac](docs/macos.md#установка) · При первом запуске каждый пользователь вводит свой токен от BotFather. Ниже приведена инструкция для Windows.
+| Windows | macOS |
+| :---: | :---: |
+| [**Скачать ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.16.0/codex-telegram-windows-v0.16.0.zip) · [**Инструкция**](#1-создайте-бота) | [**Скачать ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.16.0/CodexTelegram-macOS-v0.16.0.zip) · [**Инструкция**](docs/macos.md#установка) |
+| PowerShell 5.1 · Python 3.10+ | PowerShell 7.4+ · Python 3.10+ |
+
+При первом запуске каждый пользователь вводит свой токен от BotFather.
 
 > При первом запуске в Telegram выберите **Основные**, **Все** или **Минимум**. Чтобы настроить отдельные команды, используйте `/commands`. Настройки не дают дополнительных прав на компьютере.
 
 [![macOS tests](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/macos.yml/badge.svg)](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/macos.yml)
 [![Windows tests](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/test.yml/badge.svg)](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/test.yml)
-[![Python](https://img.shields.io/badge/Python-3.10%2B-326d96)](https://www.python.org/downloads/windows/)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-326d96)](https://www.python.org/downloads/)
 [![Telegram](https://img.shields.io/badge/Telegram-BotFather-228bcc)](https://t.me/BotFather)
 
 **Управляйте задачами Codex из Telegram.** Создайте тему, отправьте задание и выберите модель. Когда работа закончится, бот пришлёт краткий итог, превью и готовые файлы. Продолжить разговор можно текстом или голосом.
 
-[Установка](#1-создайте-бота) · [Темы группы](#темы-группы) · [Команды](#команды) · [Превью и файлы](docs/results.md) · [Решение проблем](docs/help.md) · [Релизы](https://github.com/bit-mp3/codex-telegram-windows/releases)
+[Установка на Windows](#1-создайте-бота) · [Темы группы](#темы-группы) · [Команды](#команды) · [Превью и файлы](docs/results.md) · [Решение проблем](docs/help.md) · [Релизы](https://github.com/bit-mp3/codex-telegram-windows/releases)
 
 ### Пример карточки задачи
 
@@ -33,6 +38,7 @@
 | [Claude Code и Gemini CLI](#claude-code-и-gemini-cli) | Создавайте текстовые чаты, продолжайте разговор или подключите только уведомления. |
 | Другие приложения | Передавайте результат в Telegram через тот же скрипт в формате JSON. |
 | Windows | Запускайте разрешённые приложения, отправляйте снимки с ПК, получайте уведомления об окнах подтверждения и управляйте питанием. |
+| macOS | Запускайте разрешённые приложения, выбирайте область снимка и подтверждайте выключение или перезагрузку на Mac. |
 
 > [!IMPORTANT]
 > Проект для личного ПК и одного владельца. Он читает **все поддерживаемые локальные чаты** текущего профиля Codex. Названия, фрагменты ответов и запрошенные сводки попадают в Telegram. Не запускайте бота в профиле с конфиденциальными проектами, если их пересылка запрещена.
@@ -45,7 +51,9 @@
 
 Прогресс в личном чате · `/live_on` · `/live_off`.
 
-Пока бот работает, напишите дополнение или используйте /add. **Отправить сейчас** передаст текст в текущий запрос, **После завершения** поставит его в очередь. Если у бота нет связи с текущим запросом, доступна только очередь. Для задач, начатых в окне Codex, подключите [обработчик Desktop](docs/results.md#desktop-hook). Он забирает дополнение при следующем вызове инструмента.
+Напишите в тему, ответьте на сообщение или используйте `/add`. **Отправить сейчас** передаст правку в текущее задание бота. **Отправить позже** поставит текст в очередь до завершения работы. Если связи нет, можно повторить попытку в течение 15 минут. Для задач из приложения Codex нужен [обработчик Desktop](docs/results.md#desktop-hook). Он забирает правку при следующем вызове инструмента. Проверить связь можно командой `/hooks`.
+
+Длинный ответ можно развернуть в Telegram. Очень длинные ответы приходят текстовым файлом или связанными сообщениями в той же теме.
 
 Старую версию один раз обновите вручную. Начиная с v0.13.0 отправьте /updates и нажмите «Установить» под новым стабильным релизом. Бот проверит SHA-256 архива GitHub, сохранит резервную копию, проверит запуск и перезапустится. Запускайте без прав администратора. Для релиза без проверяемого архива доступна только ссылка.
 
@@ -76,7 +84,7 @@
 
 ## 2. Подготовьте компьютер
 
-Понадобятся Windows 10 или 11, Windows PowerShell 5.1, системный `curl.exe`, [Python 3.10 или новее](https://www.python.org/downloads/windows/) и [Codex](https://developers.openai.com/codex/). Запустите локальный чат Codex и дождитесь хотя бы одного ответа. Для продолжения чата нужен авторизованный [Codex CLI](https://developers.openai.com/codex/cli/) с `codex.exe`.
+Понадобятся Windows 10 или 11, Windows PowerShell 5.1, системный `curl.exe`, [Python 3.10 или новее](https://www.python.org/downloads/) и [Codex](https://developers.openai.com/codex/). Запустите локальный чат Codex и дождитесь хотя бы одного ответа. Для продолжения чата нужен авторизованный [Codex CLI](https://developers.openai.com/codex/cli/) с `codex.exe`.
 
 **С Git** откройте PowerShell от обычного пользователя и выполните
 

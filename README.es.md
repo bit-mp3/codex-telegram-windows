@@ -1,11 +1,17 @@
-# ![Codex + Telegram](docs/wordmark.svg)
+# ![Codex ⇄ Telegram para Windows y macOS](docs/wordmark.svg)
 
 [English](README.md) · [Русский](README.ru.md) · **Español** · [Deutsch](README.de.md) · [Français](README.fr.md) · [Português (BR)](README.pt.md) · [Українська](README.uk.md)
 
-> [Instalar en macOS](docs/macos.md#install) · Cada usuario introduce su propio token de BotFather en la primera instalación.
+| Windows | macOS |
+| :---: | :---: |
+| [**Descarga ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.16.0/codex-telegram-windows-v0.16.0.zip) · [**Guía**](#instalación) | [**Descarga ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.16.0/CodexTelegram-macOS-v0.16.0.zip) · [**Guía**](docs/macos.md#install) |
+| PowerShell 5.1 · Python 3.10+ | PowerShell 7.4+ · Python 3.10+ |
+
+Cada usuario introduce su propio token de BotFather en la primera instalación.
 
 > Elige los comandos en Telegram al iniciar. Usa /commands para cambiarlos. Los permisos del sistema no cambian.
 
+[![Windows tests](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/test.yml/badge.svg)](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/test.yml)
 [![macOS tests](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/macos.yml/badge.svg)](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/macos.yml)
 
 **Sigue tus tareas de Codex desde Telegram.** Recibe el resultado en el móvil, consulta el progreso y responde para continuar en el mismo chat. Si prefieres separar proyectos, usa un tema de Telegram por conversación. Claude Code y Gemini CLI pueden enviarte resúmenes al terminar.
@@ -35,7 +41,9 @@ En un tema nuevo envía el primer mensaje y elige modelo y nivel de razonamiento
 
 Progreso en el chat privado · `/live_on` · `/live_off`.
 
-Envía texto o /add durante una tarea. **Enviar ahora** modifica la tarea actual. **Al terminar** añade el mensaje a la cola. Sin conexión directa solo se ofrece la cola.
+Escribe en el tema, responde a un mensaje o usa `/add`. **Enviar ahora** modifica la tarea activa del bot. **Enviar después** pone el texto en cola. Si falla la conexión, puedes volver a intentarlo durante 15 minutos. Las tareas iniciadas en la aplicación Codex necesitan el [hook de escritorio](docs/results.md#desktop-hook) y reciben el texto al usar la siguiente herramienta. Comprueba la conexión con `/hooks`.
+
+Puedes expandir las respuestas largas. Las muy largas llegan como archivo de texto o mensajes vinculados en el mismo tema.
 
 Actualiza las versiones antiguas manualmente una vez. Desde v0.13.0 usa /updates y pulsa Instalar. El bot comprueba el SHA-256 del ZIP de GitHub, crea una copia, verifica el inicio y se reinicia. Ejecútalo sin permisos de administrador.
 

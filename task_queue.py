@@ -89,6 +89,11 @@ def tick(b):
             if folder.exists():
                 db.execute("UPDATE tasks SET started=? WHERE id=?", (now, number))
                 continue
+            # A completed turn may still be shutting down its app-server.
+            # Do not consume the queue entry while its job lock is held.
+            with task_control._exclusive(b.JOBS / (thread + ".lock")) as free:
+                if not free:
+                    continue
             result = b.resume(dict(op="resume", thread=thread, prompt=prompt, message=job, scheduled=True))
             if result.get("accepted"):
                 db.execute("UPDATE tasks SET started=?,text='' WHERE id=?", (now, number))

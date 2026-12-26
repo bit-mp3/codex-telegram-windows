@@ -52,10 +52,11 @@ $m.message_id=82
 $m.reply_to_message=@{message_id=11}
 $script:immediate=$false
 Handle-Message $m
-if ($reqs.Count -ne 3 -or $sent[-1].reply_markup.inline_keyboard.Count -ne 3) {throw 'No instant option expected'}
+if ($reqs.Count -ne 3 -or $sent[-1].reply_markup.inline_keyboard.Count -ne 3) {throw 'Expected both delivery choices and cancel'}
 $cb=New-TestClick 'after'
 $original=$cb.data
-$cb.data=$original.Replace('/after','/steer')
+$null=New-TestClick 'steer'
+$cb.data=$original.Replace('/after','/invalid')
 Handle-Callback $cb
 if ($reqs.Count -ne 3) {throw 'Fake steer'}
 $cb.data=$original

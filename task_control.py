@@ -381,7 +381,11 @@ def _deliver_choice(action, base, thread, turn, message, prompt, bridge):
         worker = _live_steer_worker(base, turn) if action == "steer" else {}
         desktop = action == "steer" and not worker
         if desktop and not _desktop_ready(base, turn):
-            return error
+            # No receipt or transport write yet. Keep both choices until the draft expires.
+            status = bridge.hook_status({"thread": thread})
+            if status.get("turn") != turn:
+                return error
+            return dict(error, notSent=True, state=status.get("state", "unknown"))
         seen[message] = time.time()
         _write(receipts, {key: value for key, value in seen.items() if value > time.time() - 86400})
         if action == "after":

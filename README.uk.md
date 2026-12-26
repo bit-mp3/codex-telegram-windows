@@ -1,11 +1,17 @@
-# ![Codex і Telegram для Windows](docs/wordmark.svg)
+# ![Codex ⇄ Telegram для Windows і macOS](docs/wordmark.svg)
 
 [English](README.md) · [Русский](README.ru.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Português (BR)](README.pt.md) · **Українська**
 
-> [Встановлення на Mac](docs/macos.md#установка) · Під час першого запуску кожен користувач вводить власний токен від BotFather.
+| Windows | macOS |
+| :---: | :---: |
+| [**Завантажити ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.16.0/codex-telegram-windows-v0.16.0.zip) · [**Інструкція**](#встановлення) | [**Завантажити ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.16.0/CodexTelegram-macOS-v0.16.0.zip) · [**Інструкція**](docs/macos.md#установка) |
+| PowerShell 5.1 · Python 3.10+ | PowerShell 7.4+ · Python 3.10+ |
+
+Під час першого запуску кожен користувач вводить власний токен від BotFather.
 
 > Під час першого запуску виберіть команди в Telegram. Змініть їх через `/commands`. Системні дозволи залишаться без змін.
 
+[![Windows tests](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/test.yml/badge.svg)](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/test.yml)
 [![macOS tests](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/macos.yml/badge.svg)](https://github.com/bit-mp3/codex-telegram-windows/actions/workflows/macos.yml)
 
 **Стежте за роботою Codex із телефона.** Коли завдання завершиться, бот надішле назву чату, короткий підсумок і підготовлені матеріали. Щоб продовжити роботу, дайте відповідь у Telegram текстом, голосом або файлом.
@@ -42,7 +48,9 @@
 
 Прогрес в особистому чаті · `/live_on` · `/live_off`.
 
-Під час роботи надішліть текст або /add. **Надіслати зараз** доповнить поточний запит. **Після завершення** додасть текст у чергу. Без прямого зв’язку доступна лише черга.
+Напишіть у тему, дайте відповідь на повідомлення або скористайтеся `/add`. **Надіслати зараз** доповнить поточне завдання бота. **Надіслати пізніше** поставить текст у чергу. За відсутності зв’язку спробуйте ще раз упродовж 15 хвилин. Для завдань із застосунку Codex потрібен [обробник Desktop](docs/results.md#desktop-hook). Він отримає зміни під час наступного виклику інструмента. Перевірте зв’язок через `/hooks`.
+
+Довгі відповіді можна розгорнути в Telegram. Дуже довгі надходять текстовим файлом або пов’язаними повідомленнями в тій самій темі.
 
 Старі версії один раз оновіть вручну. З v0.13.0 надішліть /updates і натисніть «Встановити». Бот перевірить SHA-256 архіву GitHub, збереже резервну копію, перевірить запуск і перезапуститься. Запускайте без прав адміністратора.
 

@@ -19,7 +19,10 @@ function Invoke-Api($Method,$Body){
 function Invoke-CodexBridge($Request){
     $script:reqs+=@($Request)
     if ($Request.op -eq 'hook_status') {return @{state=$script:mode;turn='T';immediate=($script:mode -eq 'live');desktop=$true}}
-    if ($Request.action -eq 'steer') {return @{ok=$true}}
+    if ($Request.action -eq 'steer') {
+        if ($script:mode -eq 'missing') {return @{notSent=$true;state='missing';error='offline'}}
+        return @{ok=$true}
+    }
     throw 'Unexpected request'
 }
 $script:mode='missing'
@@ -46,18 +49,18 @@ Handle-Message $m
 if ($reqs.Count -ne 3 -or $sent[-1].chat_id -ne 123) {throw 'Private route'}
 Show-DeliveryChoice @{thread=$id;turn='T';immediate=$false} $id 'original prompt' 51
 $cb=@{message=@{chat=$m.chat;message_id=100+$sent.Count};from=$m.from;id='1';data=$sent[-1].reply_markup.inline_keyboard[0][0].callback_data}
-if ($cb.data -notlike 'dl:*/check') {throw 'No refresh'}
+if ($cb.data -notlike 'dl:*/steer' -or $sent[-1].reply_markup.inline_keyboard[1][0].callback_data -notlike 'dl:*/after') {throw 'Expected Send now and Send later'}
 $cb.from.id=987
 Handle-Callback $cb
 if ($reqs.Count -ne 3) {throw 'Wrong owner'}
 $cb.from.id=123
 Handle-Callback $cb
-if ($reqs[-1].op -ne 'hook_status' -or $reqs[-1].prompt -or $lastEdit.message_id -ne $cb.message.message_id) {throw 'Refresh sent prompt'}
+if ($lastEdit.message_id -ne $cb.message.message_id -or $lastEdit.text -notlike '*PostToolUse*' -or
+    $lastEdit.reply_markup.inline_keyboard[1][0].callback_data -notlike 'dl:*/after') {throw 'Lost draft while offline'}
 $script:mode='live'
-Handle-Callback $cb
 $cb.data=$lastEdit.reply_markup.inline_keyboard[0][0].callback_data
 if ($cb.data -notlike 'dl:*/steer') {throw 'Lost immediate option'}
 Handle-Callback $cb
 Handle-Callback $cb
-if (@($reqs|Where-Object action -eq 'steer').Count -ne 1 -or $reqs[-1].prompt -ne 'original prompt') {throw 'Lost or repeated addition'}
+if (@($reqs|Where-Object action -eq 'steer').Count -ne 2 -or $reqs[-1].prompt -ne 'original prompt') {throw 'Lost or repeated addition'}
 'PASS /hooks in control room, topic and private chat, recipient checks, refresh and one-shot delivery'

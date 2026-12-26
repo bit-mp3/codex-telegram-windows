@@ -19,6 +19,10 @@ with tempfile.TemporaryDirectory() as temp, patch.object(b, "JOBS", Path(temp)/"
     assert command("dequeue",number=future["number"])["removed"]
     assert len(command("queue","one\n---\ntwo",message="112")["items"]) == 2
     assert len(command("queue","one\n---\ntwo",message="112")["items"]) == 2
+    with q.task_control._exclusive(b.JOBS / (uid + ".lock")) as free:
+        assert free
+        q.tick(b)
+        assert not start.called
     start.return_value = {"error":b.label("wait")}
     q.tick(b)
     start.return_value = {"accepted":True}
