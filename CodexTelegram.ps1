@@ -142,11 +142,24 @@ function Submit-CodexFiles($Items) {
 }
 
 function Send-CodexPrompt($ChatId,$Thread,$Prompt,$MessageId) {
-    $response=Submit-CodexPrompt $Thread $Prompt $MessageId -TextMessage
-    if ($response) {Send-TopicText $ChatId $response}
+    $tracking=@{}
+    $response=Submit-CodexPrompt $Thread $Prompt $MessageId -TextMessage -Tracking $tracking
+    if (!$tracking.accepted -or $topicRoute) {
+        if ($response) {Send-TopicText $ChatId $response}
+        return
+    }
+    # Private chats have no topic binding. Remember only IDs of accepted prompts
+    # and their acknowledgments, never prompt text or an implicit "last chat".
+    $ref=@{thread=$Thread;title='Codex';at=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()}
+    $script:state.codexReplies[[string]$MessageId]=$ref
+    if ($response) {
+        $sent=Invoke-TopicApi 'sendMessage' @{chat_id=$ChatId;text=$response}
+        if ($sent.message_id) {$script:state.codexReplies[[string]$sent.message_id]=$ref}
+    }
+    Save-State
 }
 
-function Submit-CodexPrompt([string]$Thread, [string]$Prompt, [string]$MessageId, [switch]$TextMessage) {
+function Submit-CodexPrompt([string]$Thread, [string]$Prompt, [string]$MessageId, [switch]$TextMessage, [hashtable]$Tracking) {
     if (-not $script:config.allowResume) { return (Get-Label 'resumeOff') }
     try {
         $result = Invoke-CodexBridge @{op='resume'; thread=$Thread; prompt=$Prompt; message=$MessageId}
@@ -156,7 +169,10 @@ function Submit-CodexPrompt([string]$Thread, [string]$Prompt, [string]$MessageId
             if (!$TextMessage) {return (Get-Label 'deliveryPending')}
             return
         }
-        if ($result.accepted) { return (Get-Label 'accepted' @($result.title)) }
+        if ($result.accepted) {
+            if ($null -ne $Tracking) {$Tracking.accepted=$true}
+            return (Get-Label 'accepted' @($result.title))
+        }
     } catch { Write-Log 'Codex request failed.' }
     return (Get-Label 'unavailable')
 }

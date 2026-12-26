@@ -455,17 +455,26 @@ function Handle-ForumMessage($Message) {
         return
     }
     if (!$Message.is_topic_message -or [long]$Message.message_thread_id -le 1) {return}
-    # Capture the destination once, before normalizing direct topic media.
     $topicRoute=Get-CommandRoute $Message
-    if ($text -match '^(?:меню|превью|preview)$' -and (!$Message.reply_to_message -or $Message.reply_to_message.message_id -eq $topicRoute.topic)) {
+    $binding=Get-TopicBinding $group $topicRoute.topic
+    $quoted=$Message.reply_to_message
+    $parent=$quoted.message_id
+    if ($quoted.chat.id -and [string]$quoted.chat.id -ne $group) {return}
+    if ($quoted.message_thread_id -and $quoted.message_thread_id -ne $topicRoute.topic) {return}
+    $direct=(!$parent -or $parent -eq $topicRoute.topic)
+    if (!$direct -and !$script:state.codexReplies[(Get-RouteKey $parent)]) {
+        # The topic is the destination even when the parent is the owner's own
+        # message or an untracked bot notice. Never forward the quoted content.
+        if (!$binding.thread -or $binding.thread -like '*/*' -or [string]$parent -notmatch '^[1-9][0-9]{0,19}$') {return}
+        if ($script:state.codexReplies.Keys -like "$group/*/$parent") {return}
+        $direct=$true
+    }
+    if ($direct -and $text -match '^(?:меню|превью|preview)$') {
         $command=if ($text -eq 'меню') {'menu'} else {'preview'}
         Assert-ForumRights
-        Invoke-ForumCommand $command $Message.reply_to_message.message_id $null $Message.message_id
+        Invoke-ForumCommand $command $null $null $Message.message_id
         return
     }
-    $binding=Get-TopicBinding $group $topicRoute.topic
-    $parent=$Message.reply_to_message.message_id
-    $direct=(!$parent -or $parent -eq $topicRoute.topic)
     $media=($Message.voice -or $Message.document -or $Message.photo -or $Message.audio -or $Message.video)
     if ($direct -and !$media -and $text -and !$text.StartsWith('/')) {
         Assert-ForumRights
@@ -490,9 +499,6 @@ function Handle-ForumMessage($Message) {
     if ((!$text -and !$Message.voice) -or !$Message.reply_to_message) {return}
     $id = $Message.reply_to_message.message_id
     $ref = $script:state.codexReplies[(Get-RouteKey $id)]
-    if (!$ref -and $binding.thread -and $binding.thread -notlike '*/*' -and $binding.progress -eq $id) {
-        $ref=@{thread=$binding.thread;turn=$binding.turn}
-    }
     $thread = if ($ref.qid) {$ref.questionThread} else {$ref.thread}
     if (!$thread -or $script:state.forumTopics["$group/$thread"].topic -ne $topicRoute.topic) {return}
     Assert-ForumRights
