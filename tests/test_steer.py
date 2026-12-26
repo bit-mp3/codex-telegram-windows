@@ -48,7 +48,13 @@ with tempfile.TemporaryDirectory() as temp:
             c._write(base / "steer.json", dict(token=tracker.token, nonce="expired",
                       prompt=text, turn="first", until=time.time()-1))
             assert c.take_steer(tracker) is None
-            with ThreadPoolExecutor(max_workers=1) as pool:
+            # A startup race must not mislabel a freshly attached worker as missing hooks.
+            delayed = c._live_steer_worker
+            probes = []
+            def appearing(folder, turn):
+                probes.append(turn)
+                return delayed(folder, turn) if len(probes) > 1 else {}
+            with ThreadPoolExecutor(max_workers=1) as pool, patch.object(c, "_live_steer_worker", appearing):
                 for job, success in [("16", True), ("17", False)]:
                     result = pool.submit(command, "steer", job)
                     for _ in range(50):
@@ -63,6 +69,20 @@ with tempfile.TemporaryDirectory() as temp:
                     assert "error" in command("after", job)
             with closing(q.connect(b)) as db:
                 assert db.execute("SELECT text FROM tasks").fetchall() == [(text,)]
+            # A timed-out envelope still present under the claim lock has not been submitted.
+            with patch.object(c, "STEER_WAIT", 0.1):
+                assert command("steer", "18")["notSent"] and not c.take_steer(tracker)
+                assert command("after", "18")["queued"]
+                with ThreadPoolExecutor(max_workers=1) as pool:
+                    c.STEER_WAIT = 0.7
+                    sent = pool.submit(command, "steer", "19")
+                    for _ in range(40):
+                        claimed = c.take_steer(tracker)
+                        if claimed:
+                            break
+                        time.sleep(.01)
+                    assert claimed and sent.result().get("unknown")
+                    assert "error" in command("after","19")
         finally:
             process.terminate()
             tracker.done.wait(2)

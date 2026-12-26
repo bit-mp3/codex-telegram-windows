@@ -197,15 +197,13 @@ function Get-TopicMarker($Item,[bool]$Waiting,[bool]$Failure) {
     if ($Item -and $script:pausedTasks["$($Item.id)/$($Item.turn)"]) {return '⏸ '}
     if ($Failure) {return '🔴 '}
     if (!$Item) {return ''}
+    if ($Waiting -and $Item.ended -eq 'done') {return '🟡 '}
     if ($Item.ended -eq 'done') {return '✅ '}
     if ($Item.ended) {return '⏹ '}
     if ($Waiting) {return '🟡 '}
     if (!$Item.live.fresh) {return '⏳ '}
-    $pct=$null
-    if ($Item.steps -and $Item.steps[1] -gt 0) {$pct=[math]::Floor(100*$Item.steps[0]/$Item.steps[1])}
-    elseif ($null -ne $Item.live.estimate_pct) {$pct=$Item.live.estimate_pct}
-    if ($null -eq $pct) {return '🟢 '}
-    return "🟢 $([math]::Max(0,[math]::Min(99,[int]$pct)))% "
+    # Telegram posts a service message on each title edit. Progress belongs on the card.
+    return '🟢 '
 }
 
 function Send-TopicDelay($Item,$Route,$Question,$Now) {
@@ -230,10 +228,8 @@ function Update-TopicName($Route,$Marker,$Now) {
     if (!$Route.baseName -or $Now -lt $script:topicNextEdit -or $Now -lt $Route.retryName) {return}
     $desired=$Marker+(Get-TopicName $Route.baseName (128-$Marker.Length))
     if ($desired -ceq $Route.shownName) {return}
-    if ($Marker.StartsWith('🟢') -and ([string]$Route.marker).StartsWith('🟢') -and
-        $Now-[long]$Route.nameAt -lt 60 -and $Route.shownName -ceq ($Route.marker+(Get-TopicName $Route.baseName (128-$Route.marker.Length)))) {return}
     Assert-ForumRights
-    # Limit requests for the entire bot as well as running percentage changes per topic.
+    # Limit title edits across all topics.
     $script:topicNextEdit=$Now+5
     try {
         Invoke-Api editForumTopic @{chat_id=$Route.group;message_thread_id=$Route.topic;name=$desired}|Out-Null
@@ -280,11 +276,16 @@ function Sync-TopicLifecycle($Result) {
     }
     foreach ($ref in $script:state.codexReplies.Values) {
         if ($ref.nativeId -and !$ref.answered -and $ref.nativeKind -eq 'question' -and
-            $active[$ref.nativeThread] -and $ref.at -ge $active[$ref.nativeThread].started -and $now-$ref.at -lt 300) {
+            $active[$ref.nativeThread] -and $ref.at -ge $active[$ref.nativeThread].started -and $now-$ref.at -lt 3600) {
             $pending[$ref.nativeThread]=$ref
         }
-        if ($ref.qid -and !$ref.answered -and $active[$ref.questionThread] -and
-            $ref.at -ge $active[$ref.questionThread].started -and $now-$ref.at -lt 3600) {$pending[$ref.questionThread]=$ref}
+        if ($ref.qid -and !$ref.answered -and $now-$ref.at -lt 3600 -and
+            ($null -eq $Result.openQuestions -or $ref.qid -in $Result.openQuestions) -and
+            ($active[$ref.questionThread] -or $ref.questionTurn) -and
+            (!$active[$ref.questionThread] -or ($ref.at -ge $active[$ref.questionThread].started -and
+                (!$ref.questionTurn -or $ref.questionTurn -eq $active[$ref.questionThread].turn)))) {
+            $pending[$ref.questionThread]=$ref
+        }
     }
     foreach ($thread in $active.Keys) {
         $route=$null
@@ -326,7 +327,11 @@ function Sync-TopicLifecycle($Result) {
             Save-State
         }
         $failure=($failed.ContainsKey($thread) -and $failed[$thread] -ge $item.at)
-        $marker=if (!$item -and !$failure -and !$script:state.topicStatusOff) {[string]$route.marker}
+        $marker=if (!$item -and !$failure -and !$script:state.topicStatusOff) {
+                if ($route.marker -eq '🟡 ' -and !$pending[$thread]) {'✅ '}
+                elseif ($route.marker -match '^🟢 [0-9]+% $') {'🟢 '}
+                else {[string]$route.marker}
+            }
             else {Get-TopicMarker $item ([bool]$pending[$thread]) $failure}
         Update-TopicName $route $marker $now
     }

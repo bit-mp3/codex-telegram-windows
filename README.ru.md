@@ -4,7 +4,7 @@
 
 | Windows | macOS |
 | :---: | :---: |
-| [**Скачать ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.18.0/codex-telegram-windows-v0.18.0.zip) · [**Инструкция**](#1-создайте-бота) | [**Скачать ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.18.0/CodexTelegram-macOS-v0.18.0.zip) · [**Инструкция**](docs/macos.md#установка) |
+| [**Скачать ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.19.0/codex-telegram-windows-v0.19.0.zip) · [**Инструкция**](#1-создайте-бота) | [**Скачать ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.19.0/CodexTelegram-macOS-v0.19.0.zip) · [**Инструкция**](docs/macos.md#установка) |
 | PowerShell 5.1 · Python 3.10+ | PowerShell 7.4+ · Python 3.10+ |
 
 При первом запуске каждый пользователь вводит свой токен от BotFather.
@@ -224,6 +224,8 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\ConfigureApps.ps
 В новой теме откройте `/projects` или `/project` и выберите недавнюю папку. Подтверждайте выбор, только если первое задание может менять файлы в ней. При включённом доступе к файлам `/tree` открывает дерево папок, `/read` показывает текст, `/diff` сравнивает файл с версией из Git HEAD.
 
 В пустой теме отправьте `/attach` и выберите свободный чат. `/rename Имя` меняет оба названия. `/topicstatus off` убирает метки из названий и отключает уведомления о задержках. Вернуть их можно через `/topicstatus on`.
+
+В названии темы меняется значок статуса. Проценты видны в карточке работы. На обычный вопрос можно ответить в течение часа. Новая задача или отмена закрывает старый вопрос. Для разовых подтверждений доступа остаётся пять минут.
 
 `/fork Имя` создаёт ответвление разговора в новой теме. `/plan on` включает планирование для следующих поддерживаемых задач, `/plan off` отключает. `/goal` показывает цель. Допишите текст новой цели или `pause`, `resume`, `clear`. Для сокращения контекста подтвердите `/compact`. Возможности зависят от версии экспериментального Codex App Server.
 

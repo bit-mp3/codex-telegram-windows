@@ -78,7 +78,11 @@ with tempfile.TemporaryDirectory() as d:
     s.observe(query("serverRequest/resolved", requestId=80), thread, turn)
     assert not n.pending(jobs) and not submit(card, 0)
     s.open(query(n.QUESTION, questions=[q]), thread, turn, rx.append)
+    assert n.TTL == 300
     with patch.object(n.time, "time", return_value=time.time() + 400):
+        s.poll(rx.append)
+        assert s.requests and n.pending(jobs)
+    with patch.object(n.time, "time", return_value=time.time() + 3610):
         s.poll(rx.append)
         assert rx.pop()["result"]["answers"] == {}
     assert not n.pending(jobs)

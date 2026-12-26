@@ -1,5 +1,5 @@
 ﻿# Set this to the stable version shipped with the source tree before tagging it.
-$script:botVersion = [version]'0.18.0'
+$script:botVersion = [version]'0.19.0'
 $script:nextReleaseCheck = [DateTime]::MinValue
 
 . (Join-Path $PSScriptRoot 'UpdateBot.ps1')

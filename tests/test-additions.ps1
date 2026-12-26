@@ -135,3 +135,34 @@ $script:order=@()
 Handle-Callback $cb
 if (($order -join ',') -ne 'answerCallbackQuery,getChatMember,getChatMember,answer,editMessageText' -or $lastEdit.text -notlike '*Blue*') {throw "Question ack order $order"}
 'PASS group question responds before network checks, fails closed and supports retry'
+
+function Copy-TelegramFileToCodex {}
+function Invoke-Api($Method,$Body){
+    if($Method -eq 'sendMessage') {$script:sent+=@($Body);return @{message_id=100+$script:sent.Count}}
+    if($Method -eq 'getChatMember'){return @{status='administrator';can_manage_topics=$true}}
+    if($Method -eq 'editMessageText') {$script:lastEdit=$Body}
+}
+function Invoke-CodexBridge($Request){
+    $script:reqs+=@($Request)
+    if ($Request.op -eq 'resume') {return @{chooseDelivery=$true;thread=$Request.thread;turn='T';immediate=$true}}
+    if ($Request.action -eq 'steer'){return @{notSent=$true;state='unclaimed'}}
+    if ($Request.action -eq 'after'){return @{ok=$true}}
+    throw 'Unexpected operation'
+}
+$topicRoute=@{group='-10042';topic=44}
+$state.codexReplies['-10042/44/11']=@{thread=$id}
+Submit-CodexFiles @(@{parent=11;id=92;size=1},@{parent=11;id=91;size=9})
+$click=New-TestClick 'steer'
+Handle-Callback $click
+if (($reqs[-1].uploads -join ',') -ne '91,92' -or $reqs[-1].prompt -or $reqs[-1].action -ne 'steer' -or
+    $lastEdit.text -ne (Get-Label 'deliveryLaterOnly')) {throw 'Upload retry lost sorted references or claimed delivery'}
+Handle-Callback (New-TestClick 'after')
+if ($reqs[-1].action -ne 'after' -or ($reqs[-1].uploads -join ',') -ne '91,92') {throw 'After lost attachments'}
+'PASS attachment additions, unclaimed worker draft and safe retry'
+function Invoke-Api($Method,$Body){throw 'Telegram API: Too Many Requests: retry after 12'}
+if ((Submit-CodexPrompt $id 'test' '8181') -ne (Get-Label 'choiceFailed')) {throw 'Keyboard error attributed to Windows'}
+function Invoke-CodexBridge($Request){throw 'Codex owner session or capture helper is unavailable.'}
+if ((Submit-CodexPrompt $id 'test' '8182') -ne (Get-Label 'bridgeOffline')) {throw 'No helper status'}
+function Invoke-CodexBridge($Request){throw 'Codex bridge disconnected.'}
+if ((Submit-CodexPrompt $id 'test' '8183') -ne (Get-Label 'ws_unknown')) {throw 'Unconfirmed delivery must not trigger a retry'}
+'PASS Telegram keyboard, missing helper and uncertain delivery get distinct messages'

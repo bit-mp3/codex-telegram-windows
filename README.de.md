@@ -4,7 +4,7 @@
 
 | Windows | macOS |
 | :---: | :---: |
-| [**Download ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.18.0/codex-telegram-windows-v0.18.0.zip) · [**Anleitung**](#einrichtung) | [**Download ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.18.0/CodexTelegram-macOS-v0.18.0.zip) · [**Anleitung**](docs/macos.md#install) |
+| [**Download ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.19.0/codex-telegram-windows-v0.19.0.zip) · [**Anleitung**](#einrichtung) | [**Download ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.19.0/CodexTelegram-macOS-v0.19.0.zip) · [**Anleitung**](docs/macos.md#install) |
 | PowerShell 5.1 · Python 3.10+ | PowerShell 7.4+ · Python 3.10+ |
 
 Bei der ersten Einrichtung gibt jeder Nutzer seinen eigenen BotFather-Token ein.
@@ -103,6 +103,8 @@ Lass das Fenster geöffnet und den PC eingeschaltet. Sende `/status` und starte 
 Wähle im neuen Thema mit `/projects` oder `/project` einen zuletzt genutzten Ordner. Bestätige nur, wenn die erste Aufgabe dort Dateien ändern darf. Mit Dateizugriff zeigt `/tree` die Ordner, `/read` Text und `/diff` die Unterschiede zu Git HEAD.
 
 Mit `/attach` verknüpfst du ein leeres Thema mit einem freien Chat. `/rename Name` ändert beide Titel. `/topicstatus off` blendet Statussymbole aus und deaktiviert Warnungen bei Verzögerungen. Mit `/topicstatus on` aktivierst du sie wieder.
+
+Ein Symbol im Thementitel zeigt den Status. Die Prozentzahl steht auf der Fortschrittskarte. Für eine normale Frage hast du bis zu einer Stunde Zeit. Eine neue Aufgabe oder ein Abbruch schließt die alte Frage. Einmalige Freigaben laufen nach fünf Minuten ab.
 
 `/fork Name` verzweigt den Chat in ein neues Thema. `/plan on` aktiviert die Planung für folgende unterstützte Aufgaben, `/plan off` deaktiviert sie. `/goal` zeigt das Ziel. Ergänze einen Zieltext oder `pause`, `resume`, `clear`. Bestätige `/compact`, um den Kontext zu kürzen. Die Funktionen hängen von der experimentellen Codex-App-Server-Version ab.
 

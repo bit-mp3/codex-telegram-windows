@@ -11,6 +11,7 @@ QUESTION = "item/tool/requestUserInput"
 EXEC = "item/commandExecution/requestApproval"
 PATCH = "item/fileChange/requestApproval"
 TTL = 300
+QUESTION_TTL = 3600
 OWNER = re.compile(r"[1-9][0-9]{0,18}")
 DB = "native-requests.sqlite"
 ERROR = {"code": -32601, "message": "Unsupported request"}
@@ -222,6 +223,7 @@ class Session:
                 cards = [dict(card, owner=self.owner)]
             now = time.time()
             group = {}
+            expires = now + (QUESTION_TTL if method == QUESTION else TTL)
             with _db(self.jobs, create=True) as db:
                 if method != QUESTION and self.owner != _owner(db):
                     raise ValueError()
@@ -230,8 +232,8 @@ class Session:
                     group[nonce] = card.get("qid")
                     data = dict(card, thread=thread, turn=turn)
                     db.execute("INSERT INTO prompts VALUES(?,?,?,?,NULL)",
-                               (nonce, now + TTL, now, json.dumps(data)))
-            self.requests[rid] = (group, deny, now + TTL)
+                               (nonce, expires, now, json.dumps(data)))
+            self.requests[rid] = (group, deny, expires)
         except (OSError, ValueError, TypeError, KeyError, AttributeError, sqlite3.Error):
             send({"id": rid, "result": deny})
 

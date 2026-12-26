@@ -123,13 +123,12 @@ with tempfile.TemporaryDirectory() as root:
         assert 'error' in b.resume(request) and runner.call_count == 1
     def finish(seconds):
         append('event_msg', type='task_complete', turn_id='a', last_agent_message='Calendar ready')
-    with patch.object(b.time,'sleep',side_effect=finish) as wait, patch.object(b.subprocess,'run') as cli:
-        cli.return_value.returncode = 0
-        assert b.deliver(data) and wait.call_count == 1 and cli.call_count == 1
-        args = cli.call_args.args[0]
-        assert args[1:4] == ['exec','-C',root] and 'resume' not in args and thread not in args
-        assert 'read-only' in args and args[-1] == '-'
-        text = cli.call_args.kwargs['input'].decode()
+    with patch.object(b.time,'sleep',side_effect=finish) as wait, patch.object(b,'interactive_job',return_value=True) as cli, patch.object(b.subprocess,'run') as legacy:
+        assert b.deliver(data) and wait.call_count == 1 and cli.call_count == 1 and not legacy.called
+        args, options, text, save = cli.call_args.args
+        assert args == ['codex.exe','app-server'] and 'threadId' not in options and options['cwd']==root
+        assert options['sandbox']=='read-only' and options['approvalPolicy']=='never'
+        assert options['config']['sandbox_workspace_write']==dict(writable_roots=[],network_access=False)
         assert 'Build a calendar' in text and 'Calendar ready' in text
         assert 'private output' not in text and 'internal' not in text
     with patch.object(b.subprocess,'Popen') as runner:

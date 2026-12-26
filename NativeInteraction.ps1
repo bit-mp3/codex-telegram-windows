@@ -1,13 +1,13 @@
 ﻿# App-server requests only. Telegram preferences from other cards never authorize actions.
 function Get-NativeText([int]$Index) {
     $labels = @{
-        ru='Вопрос Codex|Команда|Изменение файлов|Разрешить один раз|Отклонить|Выбери вариант или ответь текстом. Не присылай секреты.|Только в личке с ботом|Разовые подтверждения для новых заданий Codex|Ответ передан обработчику Codex|Подтверждай только после проверки текста. У тебя 5 минут.|Ответить в течение 5 минут'
-        en='Codex question|Command|File changes|Allow once|Decline|Choose an option or reply with text. Do not send secrets.|Private bot chat only|One-time approvals for new Codex tasks|Answer sent to the Codex worker|Check the text before approving. You have 5 minutes.|Reply within 5 minutes'
-        de='Codex-Frage|Befehl|Dateiänderungen|Einmal erlauben|Ablehnen|Wählen oder mit Text antworten. Keine Geheimnisse senden.|Nur im privaten Bot-Chat|Einmalige Freigaben für neue Codex-Aufgaben|Antwort an den Codex-Prozess gesendet|Vor dem Freigeben prüfen. Du hast 5 Minuten.|Innerhalb von 5 Minuten antworten'
-        es='Pregunta de Codex|Comando|Cambios en archivos|Permitir una vez|Rechazar|Elige una opción o responde con texto. No envíes secretos.|Solo en el chat privado del bot|Permisos de un solo uso para nuevas tareas de Codex|Respuesta enviada al proceso de Codex|Revisa el texto antes de aprobar. Tienes 5 minutos.|Responde en 5 minutos'
-        fr='Question de Codex|Commande|Modifications de fichiers|Autoriser une fois|Refuser|Choisissez ou répondez par écrit. Pas de secrets.|Uniquement en privé avec le bot|Autorisations uniques pour les nouvelles tâches Codex|Réponse transmise au processus Codex|Vérifiez avant de confirmer. Vous avez 5 minutes.|Répondez dans les 5 minutes'
-        pt='Pergunta do Codex|Comando|Alterações em arquivos|Permitir uma vez|Recusar|Escolha ou responda com texto. Não envie segredos.|Só no chat privado do bot|Permissões únicas para novas tarefas do Codex|Resposta enviada ao processo do Codex|Confira o texto antes de aprovar. Você tem 5 minutos.|Responda em até 5 minutos'
-        uk='Запитання Codex|Команда|Зміни файлів|Дозволити один раз|Відхилити|Вибери варіант або дай відповідь текстом. Не надсилай секрети.|Лише в особистому чаті бота|Разові дозволи для нових завдань Codex|Відповідь передано процесу Codex|Перевір текст перед підтвердженням. У тебе 5 хвилин.|Дай відповідь протягом 5 хвилин'
+        ru='Вопрос Codex|Команда|Изменение файлов|Разрешить один раз|Отклонить|Выбери вариант или ответь текстом. Не присылай секреты.|Только в личке с ботом|Разовые подтверждения для новых заданий Codex|Ответ передан обработчику Codex|Подтверждай только после проверки текста. У тебя 5 минут.|Ответить в течение часа'
+        en='Codex question|Command|File changes|Allow once|Decline|Choose an option or reply with text. Do not send secrets.|Private bot chat only|One-time approvals for new Codex tasks|Answer sent to the Codex worker|Check the text before approving. You have 5 minutes.|Reply within one hour'
+        de='Codex-Frage|Befehl|Dateiänderungen|Einmal erlauben|Ablehnen|Wählen oder mit Text antworten. Keine Geheimnisse senden.|Nur im privaten Bot-Chat|Einmalige Freigaben für neue Codex-Aufgaben|Antwort an den Codex-Prozess gesendet|Vor dem Freigeben prüfen. Du hast 5 Minuten.|Innerhalb einer Stunde antworten'
+        es='Pregunta de Codex|Comando|Cambios en archivos|Permitir una vez|Rechazar|Elige una opción o responde con texto. No envíes secretos.|Solo en el chat privado del bot|Permisos de un solo uso para nuevas tareas de Codex|Respuesta enviada al proceso de Codex|Revisa el texto antes de aprobar. Tienes 5 minutos.|Responde en una hora'
+        fr='Question de Codex|Commande|Modifications de fichiers|Autoriser une fois|Refuser|Choisissez ou répondez par écrit. Pas de secrets.|Uniquement en privé avec le bot|Autorisations uniques pour les nouvelles tâches Codex|Réponse transmise au processus Codex|Vérifiez avant de confirmer. Vous avez 5 minutes.|Répondez sous une heure'
+        pt='Pergunta do Codex|Comando|Alterações em arquivos|Permitir uma vez|Recusar|Escolha ou responda com texto. Não envie segredos.|Só no chat privado do bot|Permissões únicas para novas tarefas do Codex|Resposta enviada ao processo do Codex|Confira o texto antes de aprovar. Você tem 5 minutos.|Responda em até uma hora'
+        uk='Запитання Codex|Команда|Зміни файлів|Дозволити один раз|Відхилити|Вибери варіант або дай відповідь текстом. Не надсилай секрети.|Лише в особистому чаті бота|Разові дозволи для нових завдань Codex|Відповідь передано процесу Codex|Перевір текст перед підтвердженням. У тебе 5 хвилин.|Дай відповідь протягом години'
     }
     $line=$labels[$script:uiLanguage]
     if (!$line) {$line=$labels.en}
@@ -68,8 +68,9 @@ function Send-NativeInteractions($Cards) {
 function Submit-NativeReply($Ref,$Msg,$Mid,$Choice,$Text) {
     $owner=[string]$script:config.codexChatId
     $private=($Msg.chat.type -eq 'private' -and [string]$Msg.chat.id -eq $owner)
+    $ttl=if ($Ref.nativeKind -eq 'question') {3600} else {300}
     if (!$Ref.nativeId -or $Ref.answered -or !$script:config.allowResume -or $Ref.nativeOwner -ne $owner -or
-        [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() -gt $Ref.at+300) {return Get-Label 'expired'}
+        [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() -gt $Ref.at+$ttl) {return Get-Label 'expired'}
     if (!$private) {
         if ($Ref.nativeKind -ne 'question' -or !$topicRoute -or $topicRoute.general -or
             (Get-TopicBinding $topicRoute.group $topicRoute.topic).thread -ne $Ref.nativeThread) {return Get-Label 'expired'}

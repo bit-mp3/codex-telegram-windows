@@ -137,6 +137,9 @@ function Format-LiveCard($Item) {
     if (!$title) {$title='Codex'}
     $paused=$script:pausedTasks["$($Item.id)/$($Item.turn)"]
     if ($paused) {return "⏸ <b>$title</b>`n$(Get-PauseText $paused)$suffix"}
+    if ($Item.ended -eq 'done' -and $waitingTurns -and $waitingTurns["$($Item.id)/$($Item.turn)"]) {
+        return "🟡 <b>$title</b>`n$(Get-Label 'questionWaiting')$suffix"
+    }
     if ($Item.ended) {
         $status=if ($Item.ended -eq 'done') {Get-Label 'complete'} else {Get-Label 'forumStopped'}
         if ($Item.ended -eq 'done') {return "✅ <b>$title</b>`n<code>▰▰▰▰▰▰▰▰▰▰</code> <b>100%</b>`n$([Net.WebUtility]::HtmlEncode($status))$suffix"}

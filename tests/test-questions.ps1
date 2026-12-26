@@ -66,7 +66,9 @@ if (!$cards['1'].Contains((Get-Label 'answerDelivered')) -or $state.codexReplies
 if ($again.status -eq 'answered') {throw 'Repeated answer'}
 Add-Record 'event_msg' @{type='task_complete';turn_id='turn1'}
 Handle-Message @{chat=$chat;from=@{id=123};text='late';reply_to_message=@{message_id=3}}
-if ($messages[-1].text -ne (Get-Label 'questionClosed')) {throw 'Late response'}
+if (!$state.codexReplies['3'].answered -or !$state.codexReplies['3'].followup) {throw 'Lost late answer'}
+Handle-Message @{chat=$chat;from=@{id=123};text='again';reply_to_message=@{message_id=3}}
+if ($messages[-1].text -ne (Get-Label 'questionClosed')) {throw 'Duplicate late answer'}
 'PASS: buttons, custom reply, private owner, restart, duplicate, secret, closed question and relay'
 $one=$env:CODEX_THREAD_ID
 $two='22222222-3333-4444-8555-666666666666'
@@ -112,3 +114,9 @@ if ($lastAnswer -ne (Get-Label 'freshWaiting')) {throw 'Not queued'}
 Handle-Callback $cb
 if ($starts -ne 1) {throw 'Repeated click'}
 'PASS: context warning button, owner, thread binding and duplicate clicks'
+$script:state.codexReplies=@{'-10042/45/200'=@{qid='test';followup=$true;questionThread=$one;awaitingReceipt=$true}}
+$script:state.forumChat='-10042'
+$script:state.forumTopics=@{"-10042/$one"=@{topic=46}}
+Sync-QuestionAnswers
+if($state.codexReplies['-10042/45/200'].awaitingReceipt){throw 'Kept unlinked question'}
+'PASS: no follow-up after changing the topic binding'

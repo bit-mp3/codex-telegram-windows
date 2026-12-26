@@ -143,6 +143,42 @@
     "pt": "Esta pergunta já foi encerrada ou respondida.",
     "uk": "Питання закрито або на нього вже відповіли."
   },
+  "choiceFailed": {
+    "ru": "Не удалось показать кнопки отправки. Правка не передана в Codex. Отправь её ещё раз.",
+    "en": "Could not show delivery options. The change did not reach Codex. Send it again.",
+    "es": "No se mostraron las opciones de envío. Codex no recibió el cambio. Vuelve a enviarlo.",
+    "de": "Sendeoptionen fehlen. Codex hat die Änderung nicht erhalten. Bitte erneut senden.",
+    "fr": "Options d’envoi indisponibles. Codex n’a pas reçu la modification. Renvoyez-la.",
+    "pt": "As opções de envio não apareceram. O Codex não recebeu a alteração. Envie de novo.",
+    "uk": "Не вдалося показати кнопки. Зміну не передано в Codex. Надішли її ще раз."
+  },
+  "bridgeOffline": {
+    "ru": "Локальный обработчик Codex не ответил. Запрос не отправлен. Проверь /doctor.",
+    "en": "No connection to the local Codex worker. Request not sent. Check /doctor.",
+    "es": "Sin conexión local con Codex. Solicitud no enviada. Consulta /doctor.",
+    "de": "Lokaler Codex-Dienst nicht erreichbar. Anfrage nicht gesendet. Prüfe /doctor.",
+    "fr": "Connexion locale à Codex indisponible. Demande non envoyée. Consultez /doctor.",
+    "pt": "Sem conexão local com o Codex. Pedido não enviado. Confira /doctor.",
+    "uk": "Локальний обробник Codex не відповів. Запит не надіслано. Перевір /doctor."
+  },
+  "questionWaiting": {
+    "ru": "Жду ответа на вопрос",
+    "en": "Waiting for your answer",
+    "es": "Esperando tu respuesta",
+    "de": "Warte auf deine Antwort",
+    "fr": "En attente de votre réponse",
+    "pt": "Aguardando sua resposta",
+    "uk": "Чекаю на твою відповідь"
+  },
+  "answerTooLong": {
+    "ru": "Ответы не помещаются в одно сообщение. Сократи ответ и отправь ещё раз.",
+    "en": "The answers do not fit in one message. Shorten your reply and try again.",
+    "es": "Las respuestas no caben en un mensaje. Acorta tu respuesta y vuelve a enviarla.",
+    "de": "Die Antworten passen nicht in eine Nachricht. Kürze deine Antwort und versuche es erneut.",
+    "fr": "Les réponses dépassent la taille d'un message. Raccourcissez votre réponse et réessayez.",
+    "pt": "As respostas não cabem numa mensagem. Encurte a resposta e tente novamente.",
+    "uk": "Відповіді не вміщаються в одне повідомлення. Скороти відповідь і спробуй ще раз."
+  },
   "answerFailed": {
     "ru": "Не удалось передать ответ. Повтори попытку или ответь на ПК.",
     "en": "Could not pass the answer. Try again or reply on your PC.",
@@ -450,13 +486,13 @@
     "uk": "Локальних чатів ще немає."
   },
   "unavailable": {
-    "ru": "Связь с Codex недоступна. Проверь, что вход выполнен под твоей учётной записью Windows.",
-    "en": "Codex unavailable. Check your Windows account.",
-    "es": "Codex no está disponible. Comprueba tu cuenta de Windows.",
-    "de": "Codex ist nicht verfügbar. Prüfe dein Windows-Konto.",
-    "fr": "Codex est indisponible. Vérifiez votre compte Windows.",
-    "pt": "O Codex está indisponível. Verifique sua conta do Windows.",
-    "uk": "Codex недоступний. Перевір обліковий запис Windows."
+    "ru": "Не удалось получить ответ от Codex. Проверь /doctor.",
+    "en": "No response from Codex. Check /doctor.",
+    "es": "Codex no respondió. Consulta /doctor.",
+    "de": "Keine Antwort von Codex. Prüfe /doctor.",
+    "fr": "Aucune réponse de Codex. Consultez /doctor.",
+    "pt": "O Codex não respondeu. Confira /doctor.",
+    "uk": "Немає відповіді від Codex. Перевір /doctor."
   },
   "noPreview": {
     "ru": "Для этого задания нет сохранённых снимков.",

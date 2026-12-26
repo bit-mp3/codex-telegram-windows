@@ -210,13 +210,60 @@ def _latest(bridge, path):
     return turn, started, end
 
 
+def remember_active(bridge, entries, boot, now):
+    """Only offer to recover work observed before a confirmed OS restart."""
+    if not isinstance(boot, (int, float)) or not 0 < boot <= now:
+        return
+    file = bridge.JOBS / "observed-turns.json"
+    previous = _read(file)
+    active = {}
+    for entry in entries:
+        state = entry.get("activity") or {}
+        thread = (state.get("thread") or {}).get("id")
+        current = state.get("current") or {}
+        turn, last = current.get("id"), current.get("last", 0)
+        if (state.get("ended") or not thread or not bridge.UUID.fullmatch(thread)
+                or thread != thread.lower() or not turn or turn == "unknown" or not last):
+            continue
+        if boot <= last <= now + 5:
+            if now - last < 86400:
+                active[thread] = turn
+            continue
+        if (previous.get("turns", {}).get(thread) != turn or not previous.get("boot")
+                or previous["boot"] + 2 >= boot or previous["observed"] >= boot or last >= boot):
+            continue
+        base = _base(bridge.JOBS, thread)
+        with _exclusive(base / "worker.lock") as free:
+            if not free or was_stopped(thread, turn, bridge.JOBS):
+                continue
+            worker = _read(base / "worker.json")
+            if worker.get("turn") == turn:
+                continue  # Owned workers already have independent crash detection.
+            path = bridge.session_path(thread)
+            if not path:
+                continue
+            latest, started, end = _latest(bridge, path)
+            if latest == turn and 0 < started < boot and not end:
+                _write(base / "stopped.json", dict(token="desktop/" + turn, turn=turn,
+                                                   reason="interrupted", desktop=True))
+    if active != previous.get("turns"):
+        _write(file, dict(boot=boot, observed=now, turns=active))
+
+
 def pause_info(thread, bridge, path=None):
     """Report confirmed pauses only. Idle Desktop chats and long tools are not pauses."""
     base = _base(bridge.JOBS, thread)
     worker = _read(base / "worker.json")
+    stopped = _read(base / "stopped.json")
+    if stopped.get("desktop"):
+        path = path or bridge.session_path(thread)
+        if not path:
+            return {}
+        turn, _, end = _latest(bridge, path)
+        if turn == stopped.get("turn") and not end:
+            return _paused_state(base, bridge, stopped)
     if not worker.get("started"):
         return {}
-    stopped = _read(base / "stopped.json")
     finished = _read(base / "finished.json")
     if stopped.get("token") != worker["token"]:
         if finished.get("token") == worker["token"] and not finished.get("failed"):
@@ -251,11 +298,29 @@ def pause_info(thread, bridge, path=None):
             _write(base / "stopped.json", stopped)
     if stopped.get("turn") != turn:
         return {}
+    return _paused_state(base, bridge, stopped)
+
+
+def _paused_state(base, bridge, stopped):
+    state = dict(thread=base.name, turn=stopped["turn"], reason=stopped["reason"])
     resumed = _read(base / "resumed.json")
-    if resumed.get("token") == worker["token"]:
-        if not (bridge.JOBS / resumed["message"] / "failure.json").exists():
-            return {}
-    return dict(thread=thread, turn=turn, reason=stopped["reason"])
+    if resumed.get("token") != stopped["token"]:
+        return state
+    folder = bridge.JOBS / resumed["message"]
+    if resumed.get("intent") and not folder.exists():
+        return state  # No job was reserved before the bridge exited.
+    receipt = _read(folder / "receipt.json")
+    status = receipt.get("status") if receipt.get("thread") == base.name else None
+    if status in ("started", "queued"):
+        return {}
+    if status == "failed" or (folder / "failure.json").exists():
+        state["delivery"] = "failed"
+    elif not resumed.get("intent") and 0 <= time.time() - resumed.get("at", 0) < 60:
+        state["delivery"] = "pending"
+    else:
+        # A reserved directory or a spawned process does not prove delivery.
+        state["delivery"] = "unknown"
+    return state
 
 
 def _paused(bridge):
@@ -280,6 +345,8 @@ def _resume_paused(request, bridge, thread, path, base):
         state = pause_info(thread, bridge, path) if free else {}
         if not state or (request.get("turn") and request["turn"] != state["turn"]):
             return {"error": bridge.label("unavailable")}
+        if state.get("delivery") in ("pending", "unknown"):
+            return {"error": bridge.label("ws_unknown")}
         stopped = _read(base / "stopped.json")
         message = str(request.get("message", ""))
         if not re.fullmatch(r"[1-9][0-9]{0,19}", message):
@@ -303,10 +370,18 @@ def _resume_paused(request, bridge, thread, path, base):
                     recorded = True
             if not recorded:
                 prompt = pending["prompt"]
+        # Persist the intent before spawning. If the bridge crashes after creating
+        # the job directory, a second click must not start another worker.
+        receipt = base / "resumed.json"
+        if (bridge.JOBS / message).exists():
+            return {"error": bridge.label("duplicate")}
+        _write(receipt, dict(token=stopped["token"], message=message, intent=True))
         result = bridge.resume(dict(op="resume", thread=thread, prompt=prompt, message=message, _unpause=True))
         if result.get("accepted"):
-            _write(base / "resumed.json", dict(token=stopped["token"], message=message))
+            _write(receipt, dict(token=stopped["token"], message=message, at=time.time()))
             result.update(ok=True, paused=False, turn=state["turn"])
+        elif not result.get("launchFailed"):
+            _write(receipt, {})
         return result
 
 
@@ -368,6 +443,9 @@ def ack_steer(tracking, request, ok):
     _write(tracking.base / "steer-result.json", dict(nonce=request["nonce"], ok=bool(ok)))
 
 
+STEER_WAIT = 5
+
+
 def _deliver_choice(action, base, thread, turn, message, prompt, bridge):
     # Serialize both buttons. A timeout is ambiguous and must never implicitly queue a second copy.
     error = {"error": bridge.label("unavailable")}
@@ -385,7 +463,17 @@ def _deliver_choice(action, base, thread, turn, message, prompt, bridge):
             status = bridge.hook_status({"thread": thread})
             if status.get("turn") != turn:
                 return error
-            return dict(error, notSent=True, state=status.get("state", "unknown"))
+            # A turn can be visible in the rollout a little before worker.json.
+            # Recheck the exact turn before suggesting a Desktop hook.
+            for attempt in range(4):
+                if attempt:
+                    time.sleep(.1)
+                worker = _live_steer_worker(base, turn)
+                if worker or _desktop_ready(base, turn):
+                    break
+            else:
+                return dict(error, notSent=True, state=status.get("state", "unknown"))
+            desktop = not worker
         seen[message] = time.time()
         _write(receipts, {key: value for key, value in seen.items() if value > time.time() - 86400})
         if action == "after":
@@ -402,18 +490,24 @@ def _deliver_choice(action, base, thread, turn, message, prompt, bridge):
                 db.close()
             return dict(ok=True, pending=nonce)
         path = base / "steer.json"
-        until = time.time() + 5
+        until = time.time() + STEER_WAIT
         _write(path, dict(token=worker["token"], turn=turn, nonce=nonce, until=until, prompt=prompt))
-        try:
-            while time.time() < until:
-                result = _read(base / "steer-result.json")
-                if result.get("nonce") == nonce:
-                    return {"ok": True, "queued": False} if result.get("ok") else error
-                time.sleep(0.08)
-            return error
-        finally:
-            if _read(path).get("nonce") == nonce:
+        while True:
+            result = _read(base / "steer-result.json")
+            if result.get("nonce") == nonce:
+                return {"ok": True, "queued": False} if result.get("ok") else error
+            if time.time() >= until:
+                break
+            time.sleep(0.08)
+        # take_steer clears the envelope under this same lock before invoking
+        # turn/steer. Retry only when we can atomically withdraw our own envelope.
+        with _exclusive(base / "steer-claim.lock") as free:
+            if free and _read(path).get("nonce") == nonce:
                 _write(path, {})
+                seen.pop(message, None)
+                _write(receipts, {k: v for k, v in seen.items() if v > time.time() - 86400})
+                return dict(error, notSent=True, state="unclaimed")
+        return dict(error, unknown=True)
 
 
 def handle_control(request, bridge):
@@ -471,6 +565,16 @@ def handle_control(request, bridge):
     if action not in ("add", "repeat", "steer", "after"):
         return {"error": bridge.label("invalidPrompt")}
     prompt = last if action == "repeat" else request.get("prompt")
+    if "uploads" in request:
+        # Only the owning turn may use an existing upload. Recheck hashes and
+        # reconstruct paths here, never from a Telegram callback or draft.
+        if (action not in ("steer", "after") or not turn or request.get("turn") != turn
+                or not isinstance(prompt, str) or len(prompt) > 4096):
+            return {"error": bridge.label("invalidPrompt")}
+        try:
+            prompt = bridge.attachment_prompt(thread, request["uploads"], prompt)
+        except (OSError, KeyError, TypeError, ValueError):
+            return {"error": bridge.label("workerError")}
     if (not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 4096
             or "\0" in prompt or (action == "repeat" and (
                 prompt.startswith(("<", "# AGENTS.md", "Project handoff:"))

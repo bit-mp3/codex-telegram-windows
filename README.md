@@ -4,7 +4,7 @@
 
 | Windows | macOS |
 | :---: | :---: |
-| [**Download ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.18.0/codex-telegram-windows-v0.18.0.zip) · [**Setup**](#installation) | [**Download ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.18.0/CodexTelegram-macOS-v0.18.0.zip) · [**Setup**](docs/macos.md#install) |
+| [**Download ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.19.0/codex-telegram-windows-v0.19.0.zip) · [**Setup**](#installation) | [**Download ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.19.0/CodexTelegram-macOS-v0.19.0.zip) · [**Setup**](docs/macos.md#install) |
 | PowerShell 5.1 · Python 3.10+ | PowerShell 7.4+ · Python 3.10+ |
 
 Each user enters their own BotFather token at first setup.
@@ -187,6 +187,8 @@ Apps open in your signed-in Windows session. A launch request does not guarantee
 In a new topic, choose a recent folder with `/projects` or `/project`. Confirm only if the first task may edit that folder. With file access enabled, use `/tree`, `/read` and `/diff` to browse folders, preview text and compare a file with Git HEAD.
 
 Use `/attach` in an empty topic to pick an unlinked chat. `/rename Name` updates both titles. `/topicstatus off` hides live markers and stops delay alerts. Switch them back on with `/topicstatus on`.
+
+Topic titles show a status icon. The percentage stays on the progress card. You have up to one hour to answer an ordinary question. A new task or cancellation closes the old question. One-time approvals expire after five minutes.
 
 `/fork Name` branches the conversation into a new topic. `/plan on` enables planning for subsequent supported tasks. Use `/plan off` to exit. `/goal` shows the goal. Add an objective or `pause`, `resume`, `clear`. Confirm `/compact` to summarize the context. These features depend on your experimental Codex App Server version.
 

@@ -4,7 +4,7 @@
 
 | Windows | macOS |
 | :---: | :---: |
-| [**Téléchargement ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.18.0/codex-telegram-windows-v0.18.0.zip) · [**Guide**](#installation) | [**Téléchargement ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.18.0/CodexTelegram-macOS-v0.18.0.zip) · [**Guide**](docs/macos.md#install) |
+| [**Téléchargement ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.19.0/codex-telegram-windows-v0.19.0.zip) · [**Guide**](#installation) | [**Téléchargement ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.19.0/CodexTelegram-macOS-v0.19.0.zip) · [**Guide**](docs/macos.md#install) |
 | PowerShell 5.1 · Python 3.10+ | PowerShell 7.4+ · Python 3.10+ |
 
 Chaque utilisateur saisit son propre jeton BotFather à la première installation.
@@ -103,6 +103,8 @@ Gardez la fenêtre ouverte et le PC éveillé. Envoyez `/status` puis lancez une
 Dans un nouveau sujet, ouvrez `/projects` ou `/project` et choisissez un dossier récent. Confirmez uniquement si la première tâche peut le modifier. Avec accès aux fichiers, `/tree` affiche les dossiers, `/read` le texte et `/diff` les écarts avec Git HEAD.
 
 Envoyez `/attach` dans un sujet vide pour associer une conversation libre. `/rename Nom` modifie les deux titres. `/topicstatus off` masque les indicateurs et désactive les alertes de retard. Réactivez-les avec `/topicstatus on`.
+
+Le titre du sujet affiche une icône d’état. Le pourcentage figure sur la carte de progression. Vous avez une heure pour répondre à une question ordinaire. Une nouvelle tâche ou une annulation clôt la question précédente. Les autorisations ponctuelles expirent après cinq minutes.
 
 `/fork Nom` crée une branche de la conversation dans un nouveau sujet. `/plan on` active la planification pour les prochaines tâches compatibles et `/plan off` la désactive. `/goal` affiche l’objectif. Ajoutez un objectif ou `pause`, `resume`, `clear`. Confirmez `/compact` pour résumer le contexte. Ces fonctions dépendent de la version expérimentale de Codex App Server.
 

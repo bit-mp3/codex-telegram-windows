@@ -10,6 +10,12 @@ Use `/tasks` in private or in any topic. In a linked topic, commands such as `/h
 
 The card shows the model and reasoning effort when logged. The bar counts completed steps. Without steps, ≈ marks a time-based estimate using this chat’s history or local task durations. The ETA uses step timing or recent task history. File totals count recorded edits during this turn. Shell commands and external editors may be missing. See [Control room](forums.md#control-room) for group controls.
 
+### Replies and recovery
+
+- Ordinary questions accept answers for up to one hour. If the turn ends first, an answer to its still-open async question can continue the same chat. A new turn, cancellation or a reply on the computer closes the old question. One-time permissions still expire after five minutes.
+- Bot-managed turns, including new chats created with a context summary, can receive immediate corrections without a hook. Text, photos and files support immediate or deferred delivery. Desktop turns may still need PostToolUse. Check the history before resending an unconfirmed correction.
+- After an OS restart the bot can offer to resume an interrupted task observed before the reboot. Check the project before resuming. Queued work stays paused while the interruption is unresolved.
+
 ### Run and monitor
 
 - A topic keeps one progress message per turn. It updates on scans as public Codex messages appear, normally after a 3 second pause during active work or 5 seconds when idle. The API does not stream individual tokens. In private use `/live_on` or `/live_off`. A connected group takes precedence.
@@ -32,6 +38,12 @@ Install and sign in to [Claude Code](https://code.claude.com/docs/en/cli-referen
 Optional SOCKS fallback is disabled by default. Stop the bot. In `%LOCALAPPDATA%\CodexTelegramWindows\config.json` add the numeric property `"telegramSocksPort": 10808` inside the existing object, using your trusted local SOCKS5 port. Preserve other values and restart. The bot tries the alternate route on connection failures, prefers it for five minutes and keeps TLS checks. A timed-out write is not replayed immediately. Set the port to 0 to disable it.
 
 ## Русский
+
+### Ответы и восстановление
+
+- На обычный вопрос можно ответить в течение часа. Если ход уже завершился, ответ на ещё открытое уточнение может продолжить тот же чат. Новое задание, отмена или ответ на компьютере закрывают старый вопрос. Для разовых подтверждений доступа остаётся пять минут.
+- Задачи бота, включая новый чат с переносом контекста, могут принять правку сразу без хука. Текст, фото и файлы можно передать сразу или позже. Для открытого в Desktop чата может потребоваться PostToolUse. Перед повторной отправкой неподтверждённой правки проверьте историю.
+- После перезагрузки бот предложит продолжить прерванные задачи, которые видел до перезагрузки. Сначала проверьте состояние проекта. Очередь останется на паузе, пока прерывание не разрешено.
 
 В карточке видны модель и уровень рассуждения, если они записаны в журнале. Процент показывает долю выполненных шагов. Без плана знак ≈ обозначает оценку по длительности прошлых задач. Прогноз времени зависит от темпа или истории задач. Счётчик учитывает правки за текущий запрос, записанные Codex. Изменения через терминал и внешние редакторы могут не попасть в статистику.
 

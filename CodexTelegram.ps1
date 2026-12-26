@@ -123,8 +123,13 @@ function Submit-CodexFiles($Items) {
     }
     try {
         foreach ($item in $ordered) { Copy-TelegramFileToCodex $item $ref.thread }
+        $uploads=@($ordered | ForEach-Object { [string]$_.id })
         $res = Invoke-CodexBridge @{op='resume';thread=$ref.thread;message=$ordered[0].id
-            prompt=[string]$prompt;uploads=@($ordered | ForEach-Object { [string]$_.id })}
+            prompt=[string]$prompt;uploads=$uploads}
+        if ($res.chooseDelivery) {
+            Show-DeliveryChoice $res $ref.thread ([string]$prompt) $ordered[0].id $uploads
+            return
+        }
         if ($res.error) { Send-TopicText $owner $res.error; return }
         if (!$res.accepted) { throw 'Resume rejected' }
     } catch {
@@ -166,6 +171,7 @@ function Send-CodexPrompt($ChatId,$Thread,$Prompt,$MessageId) {
 
 function Submit-CodexPrompt([string]$Thread, [string]$Prompt, [string]$MessageId, [switch]$TextMessage, [hashtable]$Tracking) {
     if (-not $script:config.allowResume) { return (Get-Label 'resumeOff') }
+    $result=$null
     try {
         $result = Invoke-CodexBridge @{op='resume'; thread=$Thread; prompt=$Prompt; message=$MessageId}
         if ($result.error) { return $result.error }
@@ -178,8 +184,24 @@ function Submit-CodexPrompt([string]$Thread, [string]$Prompt, [string]$MessageId
             if ($null -ne $Tracking) {$Tracking.accepted=$true;$Tracking.receipt=$result.receipt}
             return (Get-Label 'accepted' @($result.title))
         }
-    } catch { Write-Log 'Codex request failed.' }
-    return (Get-Label 'unavailable')
+    } catch {
+        # The same operation also displays a Telegram keyboard. A send failure
+        # says nothing about the owner's Windows session or sign-in.
+        $kind=$_.Exception.GetType().Name
+        if ($result.chooseDelivery) {
+            $reason=if ($_.Exception.Message -match 'retry after') {'rate limit'}
+                elseif ($_.Exception.Message -match '^Telegram connection|^Telegram request') {'network'}
+                else {'keyboard'}
+            Write-Log "Delivery keyboard failed ($reason, $kind). No prompt submitted."
+            return (Get-Label 'choiceFailed')
+        }
+        if ($_.Exception.Message -eq 'Codex owner session or capture helper is unavailable.') {
+            Write-Log 'No paired helper connection before prompt submission.'
+            return (Get-Label 'bridgeOffline')
+        }
+        Write-Log "Codex prompt receipt unavailable ($kind). No automatic replay."
+    }
+    return (Get-Label 'ws_unknown')
 }
 
 function Send-CodexQuestion($Event, $ChatId, $Now) {
@@ -206,11 +228,11 @@ function Send-CodexQuestion($Event, $ChatId, $Now) {
     }
     if ($row.Count) { $rows += ,$row }
     $body = @{chat_id=$ChatId; parse_mode='HTML';disable_web_page_preview=$true
-        text=($html + "`n`n<i>$(Get-Label 'otherAnswer')</i>")}
+        text=($html + "`n`n<i>$(Get-Label 'otherAnswer') $(Get-NativeText 10)</i>")}
     if ($rows.Count) { $body.reply_markup=@{inline_keyboard=$rows} }
     $sent = Invoke-TopicApi 'sendMessage' $body
     $script:state.codexReplies[(Get-RouteKey $sent.message_id)] = @{
-        at=$Now; qid=$Event.qid; questionThread=$Event.id; title=$Event.title; prompt=$Event.prompt; promptHtml=$promptHtml; answered=$false
+        at=$Now; qid=$Event.qid; questionThread=$Event.id; questionTurn=$Event.questionTurn; title=$Event.title; prompt=$Event.prompt; promptHtml=$promptHtml; answered=$false
     }
 }
 
@@ -231,9 +253,20 @@ function Sync-QuestionAnswers {
     foreach ($key in $script:state.codexReplies.Keys) {
         $ref=$script:state.codexReplies[$key]
         if (!$ref.awaitingReceipt) {continue}
+        # A receipt check may continue a finished conversation. Revalidate the
+        # original topic before the bridge can dispatch a follow-up.
+        if ($ref.followup -and $key -match '^(-\d+)/(\d+)/(\d+)$') {
+            $group=$Matches[1];$topic=$Matches[2]
+            if ($group -ne $script:state.forumChat -or $script:state.forumTopics["$group/$($ref.questionThread)"].topic -ne $topic) {
+                $ref.awaitingReceipt=$false
+                Save-State
+                continue
+            }
+        }
         $id=if ($ref.additionId) {$ref.additionId} else {$ref.qid}
         if (!$id) {continue}
-        $pending+=@{qid=$id;thread=$ref.questionThread;addition=[bool]$ref.additionId}
+        $pending+=@{qid=$id;thread=$ref.questionThread;addition=[bool]$ref.additionId
+            followup=[bool]($ref.followup -and $script:config.allowResume)}
         $keys[$id]=$key
         if ($pending.Count -ge 20) {break}
     }
@@ -241,7 +274,7 @@ function Sync-QuestionAnswers {
     $result=Invoke-CodexBridge @{op='answer_status';pending=$pending}
     foreach ($qid in $keys.Keys) {
         $status=$result.states.$qid
-        if ($status -notin 'delivered','closed') {continue}
+        if ($status -notin 'delivered','queued','unknown','closed') {continue}
         $key=$keys[$qid]
         $ref=$script:state.codexReplies[$key]
         $chat=[string]$script:config.codexChatId
@@ -254,7 +287,7 @@ function Sync-QuestionAnswers {
                 continue
             }
         }
-        $label=if ($status -eq 'delivered') {'answerDelivered'} else {'answerExpired'}
+        $label=if ($status -eq 'delivered') {'answerDelivered'} elseif ($status -eq 'queued') {'ws_queued'} elseif ($status -eq 'unknown') {'ws_unknown'} else {'answerExpired'}
         try {
             if ($ref.additionId) {
                 $text=if ($status -eq 'delivered') {Get-Label 'deliverySent'} else {Get-Label 'desktopExpired'}
@@ -281,19 +314,22 @@ function Submit-QuestionAnswer($ChatId, $MessageId, $InputData, $CallbackId) {
             $CallbackId=$null
         }
         $InputData.op='answer'
+        $InputData.followup=[bool]$ref.questionTurn
         $InputData.thread=$ref.questionThread
         try {
             $result=Invoke-CodexBridge $InputData
             if ($result.accepted) {
-                $status=if ($result.delivered) {Get-Label 'answerDelivered'} else {Get-Label 'answerSaved'}
+                $status=if ($result.delivered) {Get-Label 'answerDelivered'} elseif ($result.unknown) {Get-Label 'ws_unknown'} else {Get-Label 'answerSaved'}
                 # Keep the option label for the receipt. Do not copy free-form replies into state.json.
                 $selected=if ($InputData.ContainsKey('choice')) {$result.answer} else {Get-Label 'customAnswer'}
                 $ref=@{at=$ref.at;qid=$ref.qid;questionThread=$ref.questionThread;title=$ref.title
+                    followup=$InputData.followup;questionTurn=$ref.questionTurn
                     prompt=$ref.prompt;promptHtml=$ref.promptHtml;answered=$true;selected=$selected
-                    awaitingReceipt=(!$result.delivered)}
+                    awaitingReceipt=(!$result.delivered -and !$result.unknown)}
                 $script:state.codexReplies[$key]=$ref
                 Save-State
-            } elseif (!$result.closed) {$status=Get-Label 'answerFailed'}
+            } elseif ($result.tooLong) {$status=Get-Label 'answerTooLong'}
+            elseif (!$result.closed) {$status=Get-Label 'answerFailed'}
         } catch {$status=Get-Label 'answerFailed'}
     }
     $acknowledged=$false
@@ -753,11 +789,28 @@ function Send-CodexNotifications {
     $checkPause=$script:config.allowResume -and [datetime]::UtcNow -ge $script:nextPauseCheck
     $mirrorSince=if ($script:state.forumChat -and $script:state.mirrorGroup -eq $script:state.forumChat -and (Test-BotCommand 'mirror')) {[double]$script:state.mirrorSince} else {0}
     $topicIds=@($script:state.forumTopics.Values | Where-Object {$_.group -eq $script:state.forumChat} | ForEach-Object {$_.thread})
-    $result = Invoke-CodexBridge @{ op = 'scan'; topicIds=$topicIds; mirrorSince=$mirrorSince; receipts=@($script:state.deliveryStatus.Keys); paused=$checkPause; runQueue = [bool]$script:config.allowResume; forum = [bool]($script:state.forumChat -or $script:state.liveSince); since = $since; dialogs = [bool]$script:config.allowAlerts }
+    $result = Invoke-CodexBridge @{ op = 'scan'; topicIds=$topicIds; recoveryBoot=(Get-RecoveryBoot); mirrorSince=$mirrorSince; receipts=@($script:state.deliveryStatus.Keys); paused=$checkPause; runQueue = [bool]$script:config.allowResume; forum = [bool]($script:state.forumChat -or $script:state.liveSince); since = $since; dialogs = [bool]$script:config.allowAlerts }
     if ($result.error -or -not $result.PSObject.Properties['events']) { throw 'Could not read Codex events.' }
     try {Sync-QuestionAnswers} catch {Write-Log 'Question receipt check failed.'}
     Sync-TopicStarts
     try {Send-NativeInteractions $result.native} catch {Write-Log 'Native interaction pending.'}
+    # A completed turn can still be waiting on an ordinary asynchronous question.
+    $waitingTurns=@{}
+    if ($script:config.allowResume) {
+        $answered=@{}
+        foreach ($ref in $script:state.codexReplies.Values) {
+            if (!$ref.qid) {continue}
+            if ($ref.answered) {$answered[$ref.qid]=$true}
+            elseif ($ref.questionTurn -and $ref.qid -in $result.openQuestions) {
+                $waitingTurns["$($ref.questionThread)/$($ref.questionTurn)"]=$true
+            }
+        }
+        foreach ($q in $result.events) {
+            if ($q.qid -and $q.questionTurn -and !$answered[$q.qid]) {
+                $waitingTurns["$($q.id)/$($q.questionTurn)"]=$true
+            }
+        }
+    }
     try {Sync-DeliveryStatus $result.receipts} catch {Write-Log 'Delivery receipt pending.'}
     try {Sync-PausedTasks -Snapshot $result.paused} catch {Write-Log 'Pause scan failed.'}
     foreach ($item in $result.activity) {
@@ -805,7 +858,9 @@ function Send-CodexNotifications {
                 }
                 continue
             }
-            $status = if ($event.failed) { (Get-Label 'failed') } else { (Get-Label 'complete') }
+            $status = if ($event.failed) { (Get-Label 'failed') }
+                elseif ($waitingTurns[$event.key]) {Get-Label 'questionWaiting'}
+                else { (Get-Label 'complete') }
             if ($event.edit_stats.files -gt 0) {
                 $status+="`n$(Format-EditStats $event.edit_stats)"
             }

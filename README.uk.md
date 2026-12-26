@@ -4,7 +4,7 @@
 
 | Windows | macOS |
 | :---: | :---: |
-| [**Завантажити ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.18.0/codex-telegram-windows-v0.18.0.zip) · [**Інструкція**](#встановлення) | [**Завантажити ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.18.0/CodexTelegram-macOS-v0.18.0.zip) · [**Інструкція**](docs/macos.md#установка) |
+| [**Завантажити ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.19.0/codex-telegram-windows-v0.19.0.zip) · [**Інструкція**](#встановлення) | [**Завантажити ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.19.0/CodexTelegram-macOS-v0.19.0.zip) · [**Інструкція**](docs/macos.md#установка) |
 | PowerShell 5.1 · Python 3.10+ | PowerShell 7.4+ · Python 3.10+ |
 
 Під час першого запуску кожен користувач вводить власний токен від BotFather.
@@ -115,6 +115,8 @@ powershell.exe -NoProfile -STA -ExecutionPolicy RemoteSigned -File .\Bot.ps1
 У новій темі відкрийте `/projects` або `/project` і виберіть нещодавню папку. Підтверджуйте вибір, лише якщо перше завдання може змінювати файли в ній. З доступом до файлів `/tree` відкриває дерево папок, `/read` показує текст, `/diff` порівнює файл із версією Git HEAD.
 
 У порожній темі надішліть `/attach` і виберіть вільний чат. `/rename Назва` змінює обидві назви. `/topicstatus off` приховує індикатори й вимикає сповіщення про затримки. Увімкніть їх через `/topicstatus on`.
+
+У назві теми змінюється значок стану. Відсотки видно в картці завдання. На звичайне запитання можна відповісти протягом години. Нове завдання або скасування закриває попереднє запитання. На разове підтвердження доступу є п’ять хвилин.
 
 `/fork Назва` створює відгалуження розмови в новій темі. `/plan on` вмикає планування для наступних підтримуваних завдань, `/plan off` вимикає. `/goal` показує мету. Додайте текст нової мети або `pause`, `resume`, `clear`. Щоб скоротити контекст, підтвердьте `/compact`. Можливості залежать від версії експериментального Codex App Server.
 

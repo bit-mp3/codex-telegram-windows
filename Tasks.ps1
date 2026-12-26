@@ -51,8 +51,27 @@ function Show-Comparison($Thread) {
 # Pauses survive restarts. Store the last announced turn separately from live cards.
 $script:pausedTasks=@{}
 $script:nextPauseCheck=[datetime]::MinValue
+$script:recoveryBoot=0
+
+function Get-RecoveryBoot {
+    if (!$script:recoveryBoot) {
+        try {
+            if ($IsMacOS) {
+                if ((& /usr/sbin/sysctl -n kern.boottime) -match 'sec\s*=\s*(\d+)') {
+                    $script:recoveryBoot=[long]$Matches[1]
+                }
+            } elseif ($script:boot -is [long]) {
+                $script:recoveryBoot=[DateTimeOffset]::new($script:boot,[TimeSpan]::Zero).ToUnixTimeSeconds()
+            }
+        } catch {return 0}
+    }
+    return $script:recoveryBoot
+}
 
 function Get-PauseText($Entry) {
+    if ($Entry.delivery -eq 'unknown') {return Get-Label 'ws_unknown'}
+    if ($Entry.delivery -eq 'pending') {return Get-Label 'resumeSent'}
+    if ($Entry.delivery -eq 'failed') {return Get-Label 'workerError'}
     if ($Entry.reason -eq 'interrupted') {return Get-Label 'pausedInterrupted'}
     return Get-Label 'pausedManual'
 }
@@ -62,7 +81,7 @@ function Send-PauseCard($Entry) {
     $row=@(@{text="▶️ $(Get-Label 'btnResume')";callback_data='pa:resume';style='success'})
     $body=@{chat_id=$script:config.codexChatId;parse_mode='HTML';text="⏸ <b>$title</b>`n$(Get-PauseText $Entry)"
         reply_markup=@{inline_keyboard=@(,$row)}}
-    if (!(Test-BotCommand 'resume')) {$body.Remove('reply_markup')}
+    if ($Entry.delivery -in 'pending','unknown' -or !(Test-BotCommand 'resume')) {$body.Remove('reply_markup')}
     $sent=Invoke-TopicApi 'sendMessage' $body
     $script:state.codexReplies[(Get-RouteKey $sent.message_id)]=@{thread=$Entry.thread;turn=$Entry.turn
         title=$Entry.title;pause=$true;at=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()}
@@ -101,7 +120,9 @@ function Show-HookStatus($ChatId,$Thread) {
 
 function New-DeliveryBody($Result,$Nonce) {
     $rows=@()
-    $text=if ($Result.notSent) {
+    $text=if ($Result.notSent -and $Result.state -eq 'unclaimed') {
+        Get-Label 'deliveryLaterOnly'
+    } elseif ($Result.notSent) {
         "$(Get-HookStatusText $Result)`n`n$(Get-Label 'deliveryLaterOnly')"
     } elseif ($Result.desktop) {Get-Label 'desktopAsk'} else {Get-Label 'deliveryAsk'}
     $rows+=,@(@{text="⚡ $(Get-Label 'deliveryNow')";callback_data="dl:$nonce/steer";style='success'})
@@ -111,9 +132,9 @@ function New-DeliveryBody($Result,$Nonce) {
     return $body
 }
 
-function Show-DeliveryChoice($Result,$Thread,$Prompt,$MessageId) {
+function Show-DeliveryChoice($Result,$Thread,$Prompt,$MessageId,$Uploads=$null) {
     Clear-DeliveryChoices
-    if (!$Result.turn -or !$Thread -or $Result.thread -ne $Thread -or !$Prompt -or
+    if (!$Result.turn -or !$Thread -or $Result.thread -ne $Thread -or (!$Prompt -and !$Uploads) -or
         [string]$MessageId -notmatch '^[1-9][0-9]{0,19}$') {throw 'Invalid delivery choice'}
     foreach ($pending in $script:deliveryChoices.Values) {
         if ($pending.message -eq [string]$MessageId -and $pending.thread -eq $Thread) {return}
@@ -123,7 +144,7 @@ function Show-DeliveryChoice($Result,$Thread,$Prompt,$MessageId) {
     $sent=Invoke-TopicApi 'sendMessage' $body
     if (!$sent.message_id) {throw 'Delivery choice was not sent'}
     $script:deliveryChoices[$nonce]=@{key=(Get-RouteKey $sent.message_id);thread=$Thread;turn=$Result.turn
-        message=[string]$MessageId;prompt=$Prompt;until=[datetime]::UtcNow.AddMinutes(15)}
+        message=[string]$MessageId;prompt=$Prompt;uploads=$Uploads;until=[datetime]::UtcNow.AddMinutes(15)}
 }
 
 function Complete-DeliveryChoice($Callback,$Binding,$Nonce,$Mode) {
@@ -168,8 +189,10 @@ function Complete-DeliveryChoice($Callback,$Binding,$Nonce,$Mode) {
     if ($Mode -ne 'cancel') {
         $status=Get-Label 'unavailable'
         try {
-            $r=Invoke-CodexBridge @{op='control';action=$Mode;thread=$pick.thread;turn=$pick.turn
+            $request=@{op='control';action=$Mode;thread=$pick.thread;turn=$pick.turn
                 prompt=$pick.prompt;message=$pick.message}
+            if ($pick.uploads) {$request.uploads=$pick.uploads}
+            $r=Invoke-CodexBridge $request
             if ($Mode -eq 'steer' -and $r.notSent -and !$r.ok) {
                 # Only a definite refusal before the bridge claimed the draft is retryable.
                 $script:deliveryChoices[$Nonce]=$pick
@@ -188,8 +211,9 @@ function Complete-DeliveryChoice($Callback,$Binding,$Nonce,$Mode) {
                 Save-State
             } elseif ($r.ok) {
                 $status=if ($Mode -eq 'steer') {Get-Label 'deliverySent'} else {Get-Label 'addedQueue'}
-            } elseif ($r.error) {$status=$r.error}
-        } catch {Write-Log 'Addition status unknown'}
+            } elseif ($r.unknown) {$status=Get-Label 'ws_unknown'}
+            elseif ($r.error) {$status=$r.error}
+        } catch {$status=Get-Label 'ws_unknown';Write-Log 'Addition status unknown'}
     }
     try {
         Invoke-Api 'editMessageText' @{chat_id=$msg.chat.id;message_id=$msg.message_id;text=$status
@@ -209,14 +233,16 @@ function Sync-PausedTasks([switch]$Force,$Snapshot=$null) {
     $script:pausedTasks=$cache
     foreach ($entry in $result.items) {
         $key="pause/$($entry.thread)"
-        if ($script:state.lowUsage[$key].turn -eq $entry.turn) {continue}
+        if ($entry.delivery -eq 'pending') {continue}
+        if ($script:state.lowUsage[$key].turn -eq $entry.turn -and
+            [string]$script:state.lowUsage[$key].delivery -eq [string]$entry.delivery) {continue}
         $topicRoute=$null
         if ($script:state.forumChat) {
             $topicRoute=$script:state.forumTopics["$($script:state.forumChat)/$($entry.thread)"]
             if ($topicRoute) {Assert-ForumRights}
         }
         Send-PauseCard $entry
-        $script:state.lowUsage[$key]=@{turn=$entry.turn}
+        $script:state.lowUsage[$key]=@{turn=$entry.turn;delivery=[string]$entry.delivery}
         Save-State
     }
 }

@@ -4,7 +4,7 @@
 
 | Windows | macOS |
 | :---: | :---: |
-| [**Baixar ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.18.0/codex-telegram-windows-v0.18.0.zip) · [**Guia**](#instalação) | [**Baixar ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.18.0/CodexTelegram-macOS-v0.18.0.zip) · [**Guia**](docs/macos.md#install) |
+| [**Baixar ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.19.0/codex-telegram-windows-v0.19.0.zip) · [**Guia**](#instalação) | [**Baixar ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.19.0/CodexTelegram-macOS-v0.19.0.zip) · [**Guia**](docs/macos.md#install) |
 | PowerShell 5.1 · Python 3.10+ | PowerShell 7.4+ · Python 3.10+ |
 
 Cada usuário informa seu próprio token do BotFather na primeira configuração.
@@ -103,6 +103,8 @@ Deixe a janela aberta e mantenha a sessão do Windows conectada. Envie `/status`
 Em um tópico novo, escolha uma pasta recente com `/projects` ou `/project`. Confirme apenas se a primeira tarefa puder alterar arquivos nela. Com acesso a arquivos, `/tree` mostra as pastas, `/read` exibe o texto e `/diff` compara com o Git HEAD.
 
 Envie `/attach` em um tópico vazio para vincular uma conversa livre. `/rename Nome` altera os dois títulos. `/topicstatus off` esconde os indicadores e desativa avisos de atraso. Reative com `/topicstatus on`.
+
+O título do tópico mostra um ícone de status. A porcentagem aparece no cartão de progresso. Você tem até uma hora para responder a uma pergunta comum. Uma nova tarefa ou um cancelamento encerra a pergunta anterior. As autorizações de uso único expiram em cinco minutos.
 
 `/fork Nome` cria uma ramificação da conversa em outro tópico. `/plan on` ativa o planejamento para as próximas tarefas compatíveis e `/plan off` o desativa. `/goal` exibe o objetivo. Adicione uma meta ou `pause`, `resume`, `clear`. Confirme `/compact` para resumir o contexto. Os recursos dependem da versão experimental do Codex App Server.
 

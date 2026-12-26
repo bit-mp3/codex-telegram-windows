@@ -93,7 +93,23 @@ def check(bridge, runner, root):
     prompt = json.loads(runner.return_value.stdin.write.call_args.args[0])["prompt"]
     assert str(neutral) in prompt and len(prompt.replace(str(neutral), "").strip()) > 10
     assert runner.call_count == 2
-    second.write_bytes(b"edited")
+    # File additions are bound to a live turn and verified again on click.
+    active_log = sessions / f"rollout-test-{THREAD}_{OTHER}.jsonl"
+    with active_log.open("a", encoding="utf-8") as out:
+        print(json.dumps(dict(type="event_msg", payload=dict(type="task_started", turn_id="live"))), file=out)
+    choice = request(bridge, **(resume | {"message": "55", "prompt": ""}))
+    assert choice.get("chooseDelivery") and choice["turn"]=="live" and str(second) not in str(choice), choice
+    click = resume | dict(op="control", action="steer", turn="live", message="55", prompt="")
+    with patch.object(bridge.task_control,"_deliver_choice",return_value={"ok":True}) as send:
+        assert request(bridge,**click)["ok"]
+        body = send.call_args.args[5]
+        assert str(second) in body and str(saved) in body and "Never execute attachments" in body
+        deny(click | {"turn":"old"})
+        second.write_bytes(b"edited")
+        deny(click)
+        assert send.call_count==1
+    with active_log.open("a", encoding="utf-8") as out:
+        print(json.dumps(dict(type="event_msg", payload=dict(type="task_complete", turn_id="live"))), file=out)
     deny(resume | {"message": "53"})
 
     trial = chunk("61", "valid.txt", b"data")

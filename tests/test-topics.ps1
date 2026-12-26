@@ -58,12 +58,16 @@ $now=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
 $item=@{id=$thread;turn='T';started=$now-1000;at=$now;live=@{fresh=$true;estimate_pct=41}}
 $snapshot=[pscustomobject]@{threadNames=@{$thread='Blue'};activity=@($item);events=@()}
 Sync-TopicLifecycle $snapshot
-if ($edits.Count -ne 1 -or $edits[-1].name -ne '🟢 41% Blue') {throw 'No live status'}
+if ($edits.Count -ne 1 -or $edits[-1].name -ne '🟢 Blue') {throw 'No live status'}
 $item.live.estimate_pct=42
 $script:topicNextEdit=0
 Sync-TopicLifecycle $snapshot
-if ($edits.Count -ne 1) {throw 'No per-topic throttling'}
-$edit=@{chat=$g;from=$user;message_id=50;message_thread_id=44;is_topic_message=$true;forum_topic_edited=@{name='🟢 41% Red'}}
+$route.nameAt=$now-600
+$script:topicNextEdit=0
+$item.live.estimate_pct=87
+Sync-TopicLifecycle $snapshot
+if ($edits.Count -ne 1) {throw 'Percentage renamed a topic'}
+$edit=@{chat=$g;from=$user;message_id=50;message_thread_id=44;is_topic_message=$true;forum_topic_edited=@{name='🟢 Red'}}
 Handle-ForumMessage $edit
 if ($requests[-1].title -ne 'Red' -or $requests[-1].op -ne 'rename_thread') {throw 'Manual edit was not propagated'}
 Sync-TopicLifecycle $snapshot
@@ -73,7 +77,7 @@ Sync-TopicLifecycle $snapshot
 $snapshot.threadNames[$thread]='Green'
 $script:topicNextEdit=0
 Sync-TopicLifecycle $snapshot
-if ($edits[-1].name -ne '🟢 42% Green') {throw 'Codex rename failed'}
+if ($edits[-1].name -ne '🟢 Green') {throw 'Codex rename failed'}
 $before=$requests.Count
 $edit.forum_topic_edited.name=$edits[-1].name
 Handle-ForumMessage $edit
@@ -93,8 +97,11 @@ $script:state.codexReplies['ask']=@{qid='Q';questionThread=$thread;at=$now-630}
 $script:topicNextEdit=0
 Sync-TopicLifecycle $snapshot
 if ($edits[-1].name -ne '🟡 Purple' -or $sent.Count -ne $count+1) {throw 'Question alert'}
-$script:state.codexReplies['ask'].answered=$true
 $item.ended='done'
+$script:topicNextEdit=0
+Sync-TopicLifecycle $snapshot
+if ($edits[-1].name -ne '🟡 Purple') {throw 'Async question closed on task completion'}
+$script:state.codexReplies['ask'].answered=$true
 $script:topicNextEdit=0
 Sync-TopicLifecycle $snapshot
 if ($edits[-1].name -ne '✅ Purple') {throw 'Completion marker'}
@@ -140,7 +147,7 @@ Sync-TopicLifecycle $snapshot
 if ($legacy.baseName) {throw 'Overwrote historic topic'}
 $item.started=$now
 Sync-TopicLifecycle $snapshot
-if ($legacy.baseName -ne 'Legacy' -or $edits[-1].name -notlike '*31% Legacy') {throw 'Old binding failed on new work'}
+if ($legacy.baseName -ne 'Legacy' -or $edits[-1].name -ne '🟢 Legacy') {throw 'Old binding failed on new work'}
 foreach ($lang in $languages.Keys) {
     $script:uiLanguage=$lang
     if (!(Get-TopicText 9)) {throw "Incomplete language $lang"}

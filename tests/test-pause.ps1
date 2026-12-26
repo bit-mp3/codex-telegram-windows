@@ -3,6 +3,8 @@ $ErrorActionPreference='Stop'
 $data=(New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString('N')))).FullName
 @{codexChatId='123';chatIds=@('123');botToken='fixture';allowResume=$true;language='ru'} | ConvertTo-Json | Set-Content "$data/config.json" -Encoding UTF8
 . "$Source/Bot.ps1" -DataRoot $data -LibraryOnly
+$bootEpoch=Get-RecoveryBoot
+if ($bootEpoch -le 0 -or $bootEpoch -gt [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()) {throw 'No boot timestamp'}
 $script:state.forumChat='-10042'
 $id='12345678-1234-1234-1234-123456789abc'
 $state.forumTopics["-10042/$id"]=@{group='-10042';topic=44;thread=$id;progress=11;turn='T'}
@@ -50,6 +52,20 @@ if ($reqs[-1].action -ne 'resume' -or $reqs[-1].thread -ne $id) {throw 'Resume c
 $script:paused=@(@{thread=$id;turn='T2';title='A';reason='interrupted'})
 Sync-PausedTasks -Force
 if ($sent[-1].text -notlike "*$(Get-Label 'pausedInterrupted')*") {throw 'No interruption notice'}
+$snapshot=Get-Content (Join-Path $data 'state.json') -Raw -Encoding UTF8|ConvertFrom-Json
+if ($snapshot.lowUsage."pause/$id".turn -ne 'T2') {throw 'Pause notification not persisted'}
+$script:pausedTasks=@{}
+$count=$sent.Count
+Sync-PausedTasks -Force
+if ($sent.Count -ne $count -or !$pausedTasks["$id/T2"]) {throw 'Duplicate recovery alert or lost status'}
+$script:paused[0].delivery='unknown'
+Sync-PausedTasks -Force
+if ($sent.Count -ne $count+1 -or $sent[-1].reply_markup -or $sent[-1].text -notlike "*$(Get-Label 'ws_unknown')*") {throw 'No uncertain delivery notice'}
+Sync-PausedTasks -Force
+if ($sent.Count -ne $count+1) {throw 'Duplicate uncertain delivery notice'}
+$script:paused[0].delivery='failed'
+Sync-PausedTasks -Force
+if ($sent[-1].reply_markup.inline_keyboard[0][0].callback_data -ne 'pa:resume') {throw 'No retry after failure'}
 $m.is_topic_message=$false
 $m.message_thread_id=1
 $m.text='/paused'
