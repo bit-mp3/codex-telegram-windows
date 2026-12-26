@@ -172,6 +172,7 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\ConfigureApps.ps
 `/tasks` · Dans un sujet Codex ou en réponse privée à un résultat. Activez la poursuite des conversations.
 
 - `/model` · Modèle et effort de raisonnement pour les prochaines tâches CLI.
+- `/hooks` · Vérifier l’envoi à la tâche en cours.
 - `/add …` · `/repeat` · `/stop` · Ajouter à la file, répéter ou arrêter une tâche lancée par le bot.
 - `/queue …` · `/later 30m …` · `/dequeue 1` · File séquentielle, délai de 30 minutes, annulation par numéro. Séparateur sur sa propre ligne `---`.
 - `/history` · `/search …` · Historique et recherche. En privé, recherche dans tous les chats Codex locaux.

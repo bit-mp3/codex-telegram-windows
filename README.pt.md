@@ -167,6 +167,7 @@ O agente precisa verificar a resposta enquanto a pergunta estiver aberta, dentro
 `/tasks` · Use um tópico Codex ou responda ao resultado no privado. Ative a continuação de conversas.
 
 - `/model` · Modelo e esforço de raciocínio para as próximas tarefas CLI.
+- `/hooks` · Verificar envio à tarefa atual.
 - `/add …` · `/repeat` · `/stop` · Adicionar à fila, repetir ou parar apenas processos do bot.
 - `/queue …` · `/later 30m …` · `/dequeue 1` · Fila sequencial, atraso de 30 minutos, cancelar pelo número. Separe com uma linha `---`.
 - `/history` · `/search …` · Histórico e busca. No privado, busca em todos os chats locais do Codex.

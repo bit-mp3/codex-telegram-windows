@@ -77,6 +77,40 @@ function Clear-DeliveryChoices {
     }
 }
 
+function Get-HookStatusText($Report) {
+    switch ($Report.state) {
+        'missing' {return Get-Label 'hookMissing'}
+        'waiting' {return Get-Label 'hookWaiting'}
+        'recent' {return Get-Label 'hookRecent'}
+        'direct' {return Get-Label 'deliveryAsk'}
+        'live' {return Get-Label 'hookLive'}
+        default {return Get-Label 'refreshFailed'}
+    }
+}
+
+function Show-HookStatus($ChatId,$Thread) {
+    $request=@{op='hook_status'}
+    if ($Thread -match '^[a-f0-9-]{36}$') {$request.thread=$Thread}
+    try {$text=Get-HookStatusText (Invoke-CodexBridge $request)}
+    catch {$text=Get-Label 'refreshFailed'}
+    Send-TopicText $ChatId $text
+}
+
+function New-DeliveryBody($Result,$Nonce) {
+    $rows=@()
+    $text=if ($Result.state) {Get-HookStatusText $Result} else {Get-Label 'deliveryLaterOnly'}
+    if ($Result.immediate) {
+        $text=if ($Result.desktop) {Get-Label 'desktopAsk'} else {Get-Label 'deliveryAsk'}
+        $rows+=,@(@{text="⚡ $(Get-Label 'deliveryNow')";callback_data="dl:$nonce/steer";style='success'})
+    } else {
+        $rows+=,@(@{text="🔄 $(Get-Label 'checkConnection')";callback_data="dl:$nonce/check"})
+    }
+    $rows+=,@(@{text="⏳ $(Get-Label 'deliveryLater')";callback_data="dl:$nonce/after";style='primary'})
+    $rows+=,@(@{text=(Get-Label 'deliveryCancel');callback_data="dl:$nonce/cancel"})
+    $body=@{chat_id=$script:config.codexChatId;text=$text;reply_markup=@{inline_keyboard=$rows}}
+    return $body
+}
+
 function Show-DeliveryChoice($Result,$Thread,$Prompt,$MessageId) {
     Clear-DeliveryChoices
     if (!$Result.turn -or !$Thread -or $Result.thread -ne $Thread -or !$Prompt -or
@@ -85,15 +119,7 @@ function Show-DeliveryChoice($Result,$Thread,$Prompt,$MessageId) {
         if ($pending.message -eq [string]$MessageId -and $pending.thread -eq $Thread) {return}
     }
     $nonce=[guid]::NewGuid().ToString('N')
-    $rows=@()
-    $text=Get-Label 'deliveryLaterOnly'
-    if ($Result.immediate) {
-        $text=if ($Result.desktop) {Get-Label 'desktopAsk'} else {Get-Label 'deliveryAsk'}
-        $rows+=,@(@{text="⚡ $(Get-Label 'deliveryNow')";callback_data="dl:$nonce/steer";style='success'})
-    }
-    $rows+=,@(@{text="⏳ $(Get-Label 'deliveryLater')";callback_data="dl:$nonce/after";style='primary'})
-    $rows+=,@(@{text=(Get-Label 'deliveryCancel');callback_data="dl:$nonce/cancel"})
-    $body=@{chat_id=$script:config.codexChatId;text=$text;reply_markup=@{inline_keyboard=$rows}}
+    $body=New-DeliveryBody $Result $nonce
     $sent=Invoke-TopicApi 'sendMessage' $body
     if (!$sent.message_id) {throw 'Delivery choice was not sent'}
     $script:deliveryChoices[$nonce]=@{key=(Get-RouteKey $sent.message_id);thread=$Thread;turn=$Result.turn
@@ -114,6 +140,26 @@ function Complete-DeliveryChoice($Callback,$Binding,$Nonce,$Mode) {
         ($Mode -eq 'steer' -and !$pick.immediate)) {
         $ack.text=Get-Label 'expired'
         Invoke-Api 'answerCallbackQuery' $ack | Out-Null
+        return
+    }
+    if ($Mode -eq 'check') {
+        try {Invoke-Api 'answerCallbackQuery' $ack | Out-Null} catch {}
+        try {
+            $r=Invoke-CodexBridge @{op='hook_status';thread=$pick.thread}
+            if (!$r.state -or $r.state -eq 'unknown') {throw 'No status'}
+            if ($r.turn -ne $pick.turn) {
+                $body=@{text=(Get-Label 'expired');reply_markup=@{inline_keyboard=@()}}
+                $script:deliveryChoices.Remove($Nonce)
+            } else {
+                $body=New-DeliveryBody $r $Nonce
+                $pick.immediate=[bool]$r.immediate
+            }
+            $body.chat_id=$msg.chat.id
+            $body.message_id=$msg.message_id
+            Invoke-Api 'editMessageText' $body | Out-Null
+        } catch {
+            if ($_.Exception.Message -notlike '*message is not modified*') {Send-TopicText $owner (Get-Label 'refreshFailed')}
+        }
         return
     }
     # Consume first. A timeout after submitting must not replay the same prompt.
@@ -231,6 +277,10 @@ function Update-DirectActivity($Item) {
 
 function Handle-TaskMessage($Message,$Binding) {
     $owner=$script:config.codexChatId
+    if (!$topicRoute -and ([string]$Message.text).Trim() -match '^/hooks(?:@(\w+))?(?:\s+.*)?$') {
+        if (!$Matches[1] -or $Matches[1] -eq (Get-ForumBotName)) {Show-HookStatus $owner $Binding.thread}
+        return $true
+    }
     if (Handle-ProviderMessage $Message $Binding) {return $true}
     if (Handle-LibraryMessage $Message $Binding) {return $true}
     $text=([string]$Message.text).Trim()
@@ -315,7 +365,7 @@ function Handle-TaskCallback($Callback,$Binding) {
     if (Handle-LibraryCallback $Callback $Binding) {return $true}
     $msg=$Callback.message
     $owner=$script:config.codexChatId
-    if ($Callback.data -match '^dl:([a-f0-9]{32})/(steer|after|cancel)$') {
+    if ($Callback.data -match '^dl:([a-f0-9]{32})/(steer|after|check|cancel)$') {
         Complete-DeliveryChoice $Callback $Binding $Matches[1] $Matches[2]
         return $true
     }

@@ -357,6 +357,7 @@ function Invoke-ForumCommand($Command,$Parent,$Argument,$MessageId) {
     $group=$topicRoute.group
     $binding=Get-TopicBinding $group $topicRoute.topic
     switch ($Command) {
+        'hooks' {Show-HookStatus $group $binding.thread;return}
         {$_ -in 'status','menu','start','help','forum'} {Show-ForumGuide;return}
         {$_ -in 'active','progress'} {
             try {Show-ActiveReport $group} catch {Send-TopicText $group (Get-Label 'statusFailed')}

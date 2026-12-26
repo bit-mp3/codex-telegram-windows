@@ -55,7 +55,7 @@ $script:nextWelcome=[datetime]::MinValue
 $script:nextMenuSync=[datetime]::MinValue
 $script:rejectCommands=$false
 Sync-BotMenu
-if (!$state.commandPickerShown -or !$script:menuSet -or $registered.Count -ne 49) {throw 'Missing welcome'}
+if (!$state.commandPickerShown -or !$script:menuSet -or $registered.Count -ne 50) {throw 'Missing welcome'}
 $count=$sent.Count
 Sync-BotMenu
 if ($sent.Count -ne $count) {throw 'Repeated setup'}

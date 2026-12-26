@@ -960,6 +960,37 @@ def answer_status(request):
         db.close()
 
 
+def hook_status(request):
+    """Report only readiness. Never return hook commands, paths or other sessions."""
+    thread = request.get("thread")
+    status = {"immediate": False}
+    if thread and isinstance(thread, str) and UUID.fullmatch(thread):
+        path = session_path(thread)
+        turn = task_control._state(sys.modules[__name__], path)[0] if path else None
+        status["turn"] = turn
+        if turn and turn != "unknown":
+            choice = task_control.delivery_choice(thread, turn, JOBS)
+            if choice["immediate"]:
+                return dict(choice, state="live" if choice.get("desktop") else "direct")
+    try:
+        config = json.loads((CODEX_HOME / "hooks.json").read_text("utf-8-sig"))
+        groups = config.get("hooks", {}).get("PostToolUse", [])
+        installed = any(h.get("type") == "command" and "--desktop-inbox" in h.get("command", "")
+                        and str(Path(__file__).resolve()) in h["command"]
+                        for group in groups for h in group.get("hooks", []))
+    except FileNotFoundError:
+        installed = False
+    except (OSError, ValueError, TypeError, AttributeError):
+        return dict(status, state="unknown")
+    if not installed:
+        return dict(status, state="missing")
+    if not thread:
+        for path in (JOBS / "controls").glob("*/desktop.json"):
+            if 0 <= time.time() - task_control._read(path).get("at", 0) <= 900:
+                return dict(status, state="recent")
+    return dict(status, state="waiting")
+
+
 def desktop_inbox(event):
     """Optional PostToolUse hook. Never consume a parent's messages from a subagent."""
     thread, turn = event.get("session_id"), event.get("turn_id")
@@ -1897,6 +1928,7 @@ def main():
             "apps": lambda: app_command(request),
             "answer": lambda: answer_question(request),
             "answer_status": lambda: answer_status(request),
+            "hook_status": lambda: hook_status(request),
             "upload": lambda: upload(request),
             "models": lambda: {"models": topic_models()},
             "new_topic": lambda: launch_topic(request),

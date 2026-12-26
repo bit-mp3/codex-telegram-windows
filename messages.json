@@ -2123,14 +2123,68 @@
     "pt": "Complemento não entregue. Envie novamente.",
     "uk": "Доповнення не доставлено. Надішли його знову."
   },
+  "hookMenu": {
+    "ru": "Проверить отправку правок в текущую задачу",
+    "en": "Check live task delivery",
+    "es": "Comprobar el envío a la tarea actual",
+    "de": "Zustellung an laufende Aufgaben prüfen",
+    "fr": "Vérifier l’envoi à la tâche en cours",
+    "pt": "Verificar envio à tarefa atual",
+    "uk": "Перевірити надсилання змін до поточного завдання"
+  },
+  "checkConnection": {
+    "ru": "Проверить связь",
+    "en": "Check connection",
+    "es": "Comprobar conexión",
+    "de": "Verbindung prüfen",
+    "fr": "Vérifier la connexion",
+    "pt": "Verificar conexão",
+    "uk": "Перевірити зв’язок"
+  },
+  "hookMissing": {
+    "ru": "Для правок в чаты из приложения нужно один раз подключить PostToolUse на компьютере. В Telegram доступна только проверка.",
+    "en": "To edit Desktop tasks, first set up PostToolUse on your computer. Telegram only checks the connection.",
+    "es": "Para modificar tareas de la app, configura PostToolUse en el ordenador. Telegram solo comprueba la conexión.",
+    "de": "Richte PostToolUse am Computer ein. Telegram prüft nur die Verbindung.",
+    "fr": "Configurez PostToolUse sur votre ordinateur. Telegram vérifie seulement la connexion.",
+    "pt": "Configure PostToolUse no computador. O Telegram só verifica a conexão.",
+    "uk": "Підключи PostToolUse на комп’ютері. У Telegram можна лише перевірити зв’язок."
+  },
+  "hookWaiting": {
+    "ru": "Настройка найдена. Сигнала от задачи пока нет. На ПК открой терминал, запусти codex и проверь PostToolUse через /hooks. После подтверждения начни задачу с инструментами и проверь связь снова.",
+    "en": "Setup found, no signal yet. In a terminal on the computer, run codex and review PostToolUse via /hooks. Then start a task using tools and check again.",
+    "es": "Configuración encontrada, aún sin señal. En el terminal ejecuta codex y revisa PostToolUse con /hooks. Inicia una tarea con herramientas y vuelve a comprobar.",
+    "de": "Konfiguration gefunden, noch kein Signal. Starte codex im Terminal und prüfe PostToolUse mit /hooks. Starte eine Aufgabe mit Werkzeugen und prüfe erneut.",
+    "fr": "Configuration trouvée, aucun signal. Lancez codex dans le terminal, vérifiez PostToolUse avec /hooks, puis lancez une tâche avec des outils et revérifiez.",
+    "pt": "Configuração encontrada, ainda sem sinal. Execute codex no terminal e confira PostToolUse com /hooks. Inicie uma tarefa com ferramentas e verifique novamente.",
+    "uk": "Налаштування знайдено, сигналу ще немає. Запусти codex у терміналі на ПК і перевір PostToolUse через /hooks. Почни завдання з інструментами й перевір знову."
+  },
+  "hookRecent": {
+    "ru": "✅ За последние 15 минут была связь с Codex. Для проверки конкретной задачи отправь /hooks в её тему.",
+    "en": "✅ Signal received in the last 15 minutes. Send /hooks in a task topic to check that task.",
+    "es": "✅ Señal en los últimos 15 minutos. Envía /hooks en el tema de la tarea.",
+    "de": "✅ Signal in den letzten 15 Minuten. Sende /hooks im Thema der Aufgabe.",
+    "fr": "✅ Signal reçu depuis moins de 15 minutes. Envoyez /hooks dans le sujet de la tâche.",
+    "pt": "✅ Sinal nos últimos 15 minutos. Envie /hooks no tópico da tarefa.",
+    "uk": "✅ Сигнал за останні 15 хвилин. Надішли /hooks у тему завдання."
+  },
+  "hookLive": {
+    "ru": "✅ Задача на связи. Правка поступит после ближайшего вызова инструмента.",
+    "en": "✅ Connected. Edits arrive at the next tool call.",
+    "es": "✅ Conectado. Los cambios llegarán con la próxima llamada de herramienta.",
+    "de": "✅ Verbunden. Änderungen kommen beim nächsten Werkzeugaufruf an.",
+    "fr": "✅ Connecté. Les modifications arriveront au prochain appel d’outil.",
+    "pt": "✅ Conectado. Alterações na próxima chamada de ferramenta.",
+    "uk": "✅ Зв’язок є. Зміни надійдуть після наступного виклику інструмента."
+  },
   "deliveryLaterOnly": {
-    "ru": "В этом задании пока нет связи с ботом. Для чатов из приложения проверь PostToolUse в /hooks. Можно выбрать отправку после завершения.",
-    "en": "No live connection for this task yet. For Desktop, check PostToolUse in /hooks. You can send after completion.",
-    "es": "Sin conexión activa. Revisa PostToolUse en /hooks. Puedes enviar al terminar.",
-    "de": "Noch keine Verbindung. Prüfe PostToolUse in /hooks. Senden nach Abschluss ist möglich.",
-    "fr": "Pas de connexion active. Vérifiez PostToolUse dans /hooks. Envoi possible après la tâche.",
-    "pt": "Sem conexão ativa. Confira PostToolUse em /hooks. É possível enviar ao concluir.",
-    "uk": "Зв’язку ще немає. Перевір PostToolUse в /hooks. Можна надіслати після завершення."
+    "ru": "Сейчас правку можно отправить после завершения. Нажми «Проверить связь», чтобы узнать причину и обновить кнопки. Текст сохранится на 15 минут.",
+    "en": "Send after completion or check the connection to refresh the options. Your text is held for 15 minutes.",
+    "es": "Envía al terminar o comprueba la conexión para actualizar las opciones. Texto guardado por 15 minutos.",
+    "de": "Nach Abschluss senden oder Verbindung prüfen. Der Text bleibt 15 Minuten verfügbar.",
+    "fr": "Envoyez après la tâche ou vérifiez la connexion. Le texte reste disponible 15 minutes.",
+    "pt": "Envie ao concluir ou verifique a conexão. Texto disponível por 15 minutos.",
+    "uk": "Надішли після завершення або перевір зв’язок. Текст зберігається 15 хвилин."
   },
   "deliveryNow": {
     "ru": "Отправить сейчас",

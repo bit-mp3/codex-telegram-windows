@@ -90,6 +90,13 @@ with tempfile.TemporaryDirectory(dir=Path.cwd()) as temp:
         return control.handle_control(dict(add, action=action), b)
 
     assert not send("add")["immediate"]
+    assert b.hook_status({})["state"] == "missing"
+    config = root / "hooks.json"
+    config.write_text("invalid", encoding="utf-8")
+    assert b.hook_status({})["state"] == "unknown"
+    config.write_bytes(subprocess.check_output([sys.executable, "-B", b.__file__, "--desktop-hook-config"]))
+    assert b.hook_status({})["state"] == "waiting"
+    assert b.hook_status({"thread": thread}) == dict(immediate=False, turn=turn, state="waiting")
     assert not b.desktop_inbox(dict(event, agent_id="child"))
     assert not send("add")["immediate"]
     with patch.object(Path, "home", return_value=root), patch.object(sys, "platform", "win32"), \
@@ -97,6 +104,8 @@ with tempfile.TemporaryDirectory(dir=Path.cwd()) as temp:
         assert not b.desktop_inbox(event)
         assert not b.JOBS.exists()
     assert send("add")["desktop"] and send("add")["immediate"]
+    assert b.hook_status({}) == dict(immediate=False, state="recent")
+    assert b.hook_status({"thread": thread})["state"] == "live"
     submitted = send("steer")
     assert submitted["ok"] and submitted["pending"]
     assert "error" in send("after")

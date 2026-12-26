@@ -172,6 +172,7 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\ConfigureApps.ps
 `/tasks` · Nutze ein Codex-Thema oder antworte privat auf ein Ergebnis. Aktiviere die Chatfortsetzung.
 
 - `/model` · Modell und Denkaufwand für weitere CLI-Aufträge.
+- `/hooks` · Zustellung an laufende Aufgaben prüfen.
 - `/add …` · `/repeat` · `/stop` · Ergänzung einreihen, Anfrage wiederholen, nur Bot-Prozesse stoppen.
 - `/queue …` · `/later 30m …` · `/dequeue 1` · Warteschlange, 30 Minuten Verzögerung, per Nummer entfernen. Aufgaben durch eine eigene Zeile trennen `---`.
 - `/history` · `/search …` · Verlauf und Suche. Privat in allen lokalen Codex-Chats suchen.

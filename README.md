@@ -122,6 +122,7 @@ Only the paired owner can control the bot. **Everyone in the group can read post
 `/tasks` · Use a Codex topic or reply to a result in private. Enable chat continuation.
 
 - `/model` · Model and reasoning effort for future CLI runs.
+- `/hooks` · Check live task delivery.
 - `/add …` · `/repeat` · `/stop` · Queue more input, repeat the last prompt, stop a bot-launched process only.
 - `/queue …` · `/later 30m …` · `/dequeue 1` · Sequential queue, 30-minute delay, cancel by number. Separate tasks with a line containing `---`.
 - `/history` · `/search …` · History and search. Private search covers all local Codex chats.

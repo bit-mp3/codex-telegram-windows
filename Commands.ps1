@@ -1,7 +1,7 @@
 ﻿# A single owner chooses the bot's commands. OS permissions are enforced separately.
 $script:fixedCommands=[ordered]@{menu='homeMenu';start='menuStart';help='menuHelp';commands='chooseCommands'}
 $script:commandPages=@(
-    [ordered]@{status='menuStatus';active='menuActive';codex='menuRecent';tasks='taskMenu';language='language';updates='menuUpdates'}
+    [ordered]@{status='menuStatus';active='menuActive';codex='menuRecent';tasks='taskMenu';hooks='hookMenu';language='language';updates='menuUpdates'}
     [ordered]@{pause='btnPause';resume='btnResume';paused='pausedList';add='btnAdd';stop='btnStop';model='taskModel';repeat='cmdRepeat'}
     [ordered]@{queue='taskQueue';later='cmdLater';dequeue='cmdDequeue';archive='cmdArchive';unarchive='cmdUnarchive';history='cmdHistory';search='cmdSearch'}
     [ordered]@{preview='menuPreview';preview_on='menuAuto';preview_off='menuManual';compare='cmdCompare';files='navFiles';file='cmdFile';voice='voiceMenu'}
@@ -11,7 +11,7 @@ $script:commandPages=@(
 )
 $script:pageTitles='guideBot','guideChats','taskQueue','guideResults','menuForum','navApps','navComputer'
 $script:optionalCommands=@(foreach ($pageMap in $script:commandPages) {$pageMap.Keys})
-$script:basicCommands='status','active','codex','tasks','language','updates','pause','resume','paused','stop','add','preview','forum','forum_off'
+$script:basicCommands='status','active','codex','tasks','hooks','language','updates','pause','resume','paused','stop','add','preview','forum','forum_off'
 
 function Get-CommandDescription($Name,$Key) {
     if ($Name -in 'claude','gemini') {return $Key}
