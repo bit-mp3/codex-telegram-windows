@@ -14,7 +14,7 @@
 
 ### Control room
 
-After connecting a private group with only the owner and bot, send `/control_on` **privately**. Open `/menu` in the general topic. You can rename this topic in Telegram. The bot checks membership and admin rights before routing controls and global alerts. If verification fails, account and PC alerts return to private delivery. Conversation topics still receive results. Previous posts remain visible, so keep the group private. Send `/control_off` privately to disable this mode without disconnecting topics.
+After connecting a private group with only the owner and bot, send `/control_on` **privately**. Open `/menu` in any topic. Global alerts go to the general topic, which you can rename in Telegram. The bot checks membership and admin rights before routing controls and global alerts. If verification fails, account and PC alerts return to private delivery. Conversation topics still receive results. Previous posts remain visible, so keep the group private. Send `/control_off` privately to disable this mode without disconnecting topics.
 
 ### Writing in a topic
 

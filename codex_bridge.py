@@ -149,7 +149,104 @@ def duration(seconds):
     return f"{minutes // 60} {label('hour')} {minutes % 60} {label('min')}"
 
 
-def record_live_edit(current, event, item):
+def edit_key(path, cwd):
+    name = os.path.normcase(os.path.normpath(os.path.join(cwd, path)))
+    return hashlib.sha256(os.fsencode(name)).hexdigest()
+
+
+def command_window(item, at, start):
+    """Use only the timing of successful commands, never their script or output."""
+    duration = item.get("duration")
+    if item.get("status") != "completed" or item.get("exit_code") != 0 or not isinstance(duration, dict):
+        return None
+    secs, nanos = duration.get("secs"), duration.get("nanos", 0)
+    if not isinstance(secs, int) or not isinstance(nanos, int) or secs < 0 or not 0 <= nanos < 10**9:
+        return None
+    return max(start, at - secs - nanos / 1e9 - .25), at
+
+
+def project_mtimes(cwd):
+    """Bounded metadata-only estimate. Ignore symlinks, private folders and build caches."""
+    root = Path(cwd)
+    home = Path.home()
+    if (not root.is_absolute() or len(root.parts) < 3 or str(root).startswith(("\\\\", "//"))
+            or ".." in root.parts or root.is_relative_to(CODEX_HOME) or root.is_relative_to(JOBS)
+            or root in (home, *home.parents, home/"Documents", home/"Desktop", home/"Downloads")
+            or root.resolve(strict=True) != root):
+        return
+    skip = {"node_modules", "__pycache__", "venv", "target", "dist", "build", "vendor",
+            "telegram-preview", "codex-jobs", "coverage", "bin", "obj"}
+    remaining = 6000
+    deadline = time.monotonic() + .12
+    todo = [(root, 0)]
+    while todo:
+        path, depth = todo.pop()
+        try:
+            with os.scandir(path) as entries:
+                for entry in entries:
+                    remaining -= 1
+                    if remaining < 0 or time.monotonic() > deadline:
+                        return
+                    name = entry.name.lower()
+                    if name.startswith((".", "~")) or name in skip or name.endswith((".tmp", ".log", ".pyc")):
+                        continue
+                    try:
+                        meta = entry.stat(follow_symlinks=False)
+                    except OSError:
+                        continue
+                    if os.name == "nt" and meta.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+                        continue
+                    if stat.S_ISDIR(meta.st_mode) and depth < 8:
+                        todo.append((entry.path, depth + 1))
+                    elif stat.S_ISREG(meta.st_mode):
+                        yield entry.path, meta.st_mtime
+        except OSError:
+            continue
+
+
+def edit_stats(current, documents=()):
+    edits = current.get("edits", {})
+    paths = set(edits)
+    paths.update(edit_key(doc["path"], "") for doc in documents)
+    return dict(files=len(paths), added=sum(v[0] for v in edits.values()),
+                removed=sum(v[1] for v in edits.values()), estimated_files=False)
+
+
+def include_shell_edits(cwd, turns):
+    """One bounded walk for recent turns in this project. Never store file names."""
+    import bisect
+    checks = []
+    for current, windows, documents, stats in turns:
+        if not windows:
+            continue
+        known = set(current.get("edits", {}))
+        known.update(edit_key(doc["path"], "") for doc in documents)
+        # Concurrent commands can overlap. A short command ending first must
+        # not hide the rest of a longer command's interval.
+        merged = []
+        for start, end in sorted(windows):
+            if merged and start <= merged[-1][1]:
+                merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+            else:
+                merged.append((start, end))
+        checks.append((merged, known, stats))
+    if not checks:
+        return
+    try:
+        for path, modified in project_mtimes(cwd):
+            for windows, known, stats in checks:
+                i = bisect.bisect_right(windows, (modified, float("inf"))) - 1
+                if i < 0 or windows[i][1] < modified:
+                    continue
+                key = edit_key(path, "")
+                if key not in known:
+                    known.add(key)
+                    stats.update(files=len(known), estimated_files=True)
+    except (OSError, ValueError, RuntimeError):
+        pass
+
+
+def record_live_edit(current, event, item, cwd=""):
     if event.get("type") == "patch_apply_end" and event.get("success"):
         source, item = "patch", event
     elif event.get("type") == "item_completed" and item.get("type") == "FileChange" and item.get("status") == "completed":
@@ -165,7 +262,7 @@ def record_live_edit(current, event, item):
     for path, change in changes.items():
         if not isinstance(change, dict):
             continue
-        key = hashlib.sha256(os.path.normcase(path).encode()).hexdigest()
+        key = edit_key(path, cwd)
         counts = current.setdefault("edits", {}).setdefault(key, [0, 0])
         if change.get("type") in ("add", "delete"):
             counts[int(change["type"] == "delete")] += len((change.get("content") or "").splitlines())
@@ -175,7 +272,7 @@ def record_live_edit(current, event, item):
                     counts[int(line[0] == "-")] += 1
 
 
-def update_activity(state, row, plain=False):
+def update_activity(state, row, plain=False, cwd=""):
     event = row["payload"]
     kind = event.get("type")
     current = state.get("current")
@@ -199,7 +296,7 @@ def update_activity(state, row, plain=False):
         return
     item = event.get("item") or {}
     if plain:
-        record_live_edit(current, event, item)
+        record_live_edit(current, event, item, cwd)
     if kind == "item_completed" and item.get("type") == "AgentMessage" and (item.get("phase") == "commentary" or (plain and item.get("phase") == "final_answer")):
         note = " ".join(part.get("text", "") for part in item.get("content", []) if part.get("type") == "Text")
         if plain:
@@ -399,11 +496,10 @@ def track_usage(latest, event, thread, at):
 def live_fields(current, history, steps, now, fresh, baseline=None):
     elapsed = max(0, int(now - current["start"]))
     pct, remaining = progress_estimate(elapsed, history, steps, baseline) if fresh else (None, None)
-    edits = current.get("edits", {})
     return dict(model=current.get("model"), effort=current.get("effort"), elapsed=elapsed,
                 remaining=remaining, estimate_pct=pct,
-                note=current.get("note", ""), fresh=fresh, files=len(edits),
-                added=sum(v[0] for v in edits.values()), removed=sum(v[1] for v in edits.values()))
+                note=current.get("note", ""), fresh=fresh,
+                **(current.get("edit_stats") or edit_stats(current)))
 
 
 def forum_activity(state, since, now, baseline=None):
@@ -420,10 +516,99 @@ def forum_activity(state, since, now, baseline=None):
             return None
         detail = status[1]
     fresh = not state["ended"] and now - current["last"] <= 600
-    steps = current.get("steps") if fresh else None
+    steps = tuple(current["steps"]) if fresh and current.get("steps") else None
     return {**state["thread"], "turn": current["id"], "started": current["start"],
             "steps": steps, "live": live_fields(current, state.get("history", []), steps, now, fresh, baseline),
             "at": current["last"], "detail": detail, "ended": state["ended"]}
+
+
+SCAN_VERSION = 15
+
+
+def scan_anchor(stream, offset):
+    """Check both ends of the consumed prefix before trusting an append."""
+    digest = hashlib.sha256()
+    for pos in (0, max(0, offset - 1024)):
+        stream.seek(pos)
+        digest.update(stream.read(min(1024, offset - pos)))
+    return digest.hexdigest()
+
+
+# Ignore bulky tool output only when the JSON envelope matches Codex's known
+# layout. Unknown formats still go through the ordinary JSON parser.
+_BULK_OUTPUT = re.compile(
+    rb'^\s*\{\s*(?:"timestamp"\s*:\s*"[^"]*"\s*,\s*)?"type"\s*:\s*"response_item"\s*,'
+    rb'\s*"payload"\s*:\s*\{\s*"type"\s*:\s*"(?:custom_tool_call_output|reasoning|function_call_output)"')
+
+
+def scan_rows(stream, end, cursor, questions):
+    start = cursor.get("offset", 0)
+    stream.seek(start)
+    while start < end:
+        line = stream.readline(end - start)
+        if not line.endswith(b"\n"):
+            break  # Writer may still be in the middle of a UTF-8 character.
+        position = start
+        start += len(line)
+        cursor["offset"] = start
+        if not questions and _BULK_OUTPUT.match(line, 0, 320):
+            continue
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(row, dict) and isinstance(row.get("payload"), dict):
+            yield position, row
+
+
+def valid_scan_entry(entry):
+    if not isinstance(entry, dict):
+        return False
+    stamp = entry.get("fingerprint")
+    if not (isinstance(stamp, list) and len(stamp) == 6 and stamp[:2] == [SCAN_VERSION, LANGUAGE]
+            and all(isinstance(n, int) for n in stamp[2:])):
+        return False
+    if not (isinstance(entry.get("events"), list) and
+            all(isinstance(entry.get(k), dict) for k in ("activity", "cursor", "usage"))):
+        return False
+    state, cursor = entry["activity"], entry["cursor"]
+    return (isinstance(cursor.get("offset", 0), int) and isinstance(cursor.get("answers", {}), dict)
+            and isinstance(cursor.get("questions", {}), dict)
+            and isinstance(state.get("history", []), list)
+            and all(isinstance(n, (int, float)) for n in state.get("history", []))
+            and all(isinstance(e, dict) and isinstance(e.get("at"), (float, int))
+                    and isinstance(e.get("key"), str) for e in entry["events"])
+            and all(isinstance(v, dict) and isinstance(v.get("at"), (float, int))
+                    for v in entry["usage"].values()))
+
+
+def scan_entry(path, names, since, cached):
+    stat = path.stat()
+    size = stat.st_size
+    stamp = [SCAN_VERSION, LANGUAGE, stat.st_dev, stat.st_ino, size, stat.st_mtime_ns]
+    previous = cached.get("fingerprint", [])
+    if previous == stamp:
+        cached["events"] = [e for e in cached["events"] if e["at"] >= since]
+        if not cached["events"]:
+            cached["cursor"].update(answers={}, questions={})
+        return cached
+    cursor = cached.get("cursor", {})
+    with path.open("rb") as stream:
+        pos = cursor.get("offset", 0)
+        if not (previous[:4] == stamp[:4] and
+                0 < pos <= previous[4] < size and cursor.get("anchor") == scan_anchor(stream, pos)):
+            cached, cursor = {}, {}
+        usage = cached.get("usage", {})
+        state = cached.get("activity", {})
+        previous_events = [e for e in cached.get("events", []) if e["at"] >= since and not e.get("question")]
+        cursor["answers"] = {e["key"]: cursor["answers"][e["key"]] for e in previous_events
+                             if e["key"] in cursor.get("answers", {})}
+        found = read_completions(path, names, since, usage, activity=state,
+                                 incremental=(stream, size, cursor))
+        if cursor.get("offset"):
+            cursor["anchor"] = scan_anchor(stream, cursor["offset"])
+    return dict(fingerprint=stamp, cursor=cursor, events=previous_events + found,
+                usage=usage, activity=state)
 
 
 def scan(since, dialogs=False, forum=False):
@@ -436,36 +621,26 @@ def scan(since, dialogs=False, forum=False):
         previous = json.loads(SCAN_CACHE.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         previous = {}
-    cached_files = previous.get("files", {}) if previous.get("since", since) <= since else {}
+    cached_files = {}
+    if (isinstance(previous, dict) and isinstance(previous.get("since"), (float, int))
+            and previous["since"] <= since and isinstance(previous.get("files"), dict)):
+        cached_files = {k: v for k, v in previous["files"].items() if valid_scan_entry(v)}
     baseline = typical_duration(cached_files) if forum else None
     updated_files = {}
     for path in (CODEX_HOME / "sessions").glob("*/*/*/rollout-*.jsonl"):
         try:
-            stat = path.stat()
-            # Windows can leave the modification timestamp unchanged while
-            # the rollout's writer handle remains open.
-            fingerprint = [13, LANGUAGE, stat.st_size, stat.st_mtime_ns]
-            cached = cached_files.get(str(path))
-            if cached and cached["fingerprint"] == fingerprint and (not forum or "activity" in cached):
-                state = cached.get("activity")
-                found = [event for event in cached["events"] if event["at"] >= since]
-                usage = cached.get("usage", {})
-            else:
-                usage = {}
-                state = {} if forum else None
-                found = read_completions(path, names, since, usage, activity=state)
+            entry = scan_entry(path, names, since, cached_files.get(str(path), {}))
+            state, found, usage = entry["activity"], entry["events"], entry["usage"]
         except FileNotFoundError:
             # A chat can be archived while we are scanning.
             continue
-        updated_files[str(path)] = {"fingerprint": fingerprint, "events": found, "usage": usage}
-        if state is not None:
-            updated_files[str(path)]["activity"] = state
-            if forum:
-                entry = forum_activity(state, since, now, baseline)
-                if entry and not entry["ended"] and task_control.was_stopped(entry["id"], entry["turn"], JOBS):
-                    entry.update(ended="aborted", detail="")
-                if entry and entry["at"] > activity.get(entry["id"], {}).get("at", 0):
-                    activity[entry["id"]] = entry
+        updated_files[str(path)] = entry
+        if forum and state:
+            entry = forum_activity(state, since, now, baseline)
+            if entry and not entry["ended"] and task_control.was_stopped(entry["id"], entry["turn"], JOBS):
+                entry.update(ended="aborted", detail="")
+            if entry and entry["at"] > activity.get(entry["id"], {}).get("at", 0):
+                activity[entry["id"]] = entry
         for key, sample in usage.items():
             if sample["at"] > latest.get(key, {}).get("at", now - 900):
                 latest[key] = sample
@@ -476,10 +651,14 @@ def scan(since, dialogs=False, forum=False):
     pending.replace(SCAN_CACHE)
     # CLI can fail before writing a turn to the rollout.
     for path in JOBS.glob("*/failure.json"):
-        with path.open(encoding="utf-8") as stream:
-            event = json.load(stream)
-        if event["at"] >= since:
-            events.append(event)
+        try:
+            with path.open(encoding="utf-8") as stream:
+                event = json.load(stream)
+            if isinstance(event, dict) and event.get("key") and event.get("at", 0) >= since:
+                events.append(event)
+        except (OSError, ValueError, TypeError):
+            # One incomplete job marker must not block other chats.
+            continue
     result = {"events": sorted(events, key=lambda event: (event["at"], event["key"]))}
     result["usage"] = [dict(sample, key=key) for key, sample in latest.items()
                        if not sample.get("reset") or sample["reset"] > now]
@@ -851,6 +1030,124 @@ def answer_parts(message, offset):
     return dict(blocks=blocks, text=text[offset:end], next=end, more=end < len(text))
 
 
+def telegraph_content(blocks):
+    """Render the sanitized answer only. No chat name, sources on disk or uploads."""
+    nodes = []
+    for block in blocks:
+        if block["type"] == "table":
+            lines = [" | ".join(display_text(c["text"]) for c in row) for row in block["cells"]]
+            nodes.append(dict(tag="pre", children=["\n".join(lines)]))
+        elif block["type"] == "pre":
+            nodes.append(dict(tag="pre", children=[block["text"]]))
+        else:
+            children = []
+            text = block["text"]
+            for part in ([text] if isinstance(text, str) else text):
+                if not isinstance(part, str):
+                    children.append(dict(tag="a", attrs={"href": part["url"]}, children=[part["text"]]))
+                    continue
+                for i, line in enumerate(part.split("\n")):
+                    if i and children:
+                        nodes.append(dict(tag="p", children=children))
+                        children = []
+                    if line:
+                        children.append(line)
+            if children:
+                nodes.append(dict(tag="p", children=children))
+    return json.dumps(nodes, ensure_ascii=False, separators=(",", ":"))
+
+
+def telegraph_api(method, **params):
+    # Keep both the account token and answer out of arguments, logs and redirects.
+    from urllib.parse import urlencode
+    curl = str(Path(os.environ["SystemRoot"]) / "System32/curl.exe") if sys.platform == "win32" else "/usr/bin/curl"
+    response = subprocess.run(
+        [curl, "--disable", "--silent", "--fail", "--max-time", "5", "--data-binary", "@-",
+         "https://api.telegra.ph/" + method],
+        input=urlencode(params).encode("ascii"), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+        timeout=7, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if response.returncode:
+        raise ValueError("Telegraph unavailable")
+    body = json.loads(response.stdout)
+    if body.get("ok") is not True or not isinstance(body.get("result"), dict):
+        raise ValueError("Telegraph rejected request")
+    return body["result"]
+
+
+def telegraph_publish(key, content):
+    root = JOBS.parent / "telegraph"
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    # Reserve the turn before sending. Even a timeout can leave a public page.
+    receipt = root / (hashlib.sha256(key.encode()).hexdigest() + ".url")
+    pattern = r"https://telegra\.ph/[A-Za-z0-9_%.-]+"
+    try:
+        pending = receipt.open("x", encoding="ascii")
+    except FileExistsError:
+        url = receipt.read_text("ascii")
+        return url if re.fullmatch(pattern, url) else None
+    with pending:
+        account = root / "account"
+        if account.exists():
+            token = account.read_text("ascii")
+        else:
+            token = telegraph_api("createAccount", short_name="Codex")["access_token"]
+            if not isinstance(token, str) or not token or not token.isascii():
+                return None
+            with open(account, "x", encoding="ascii",
+                      opener=lambda path, flags: os.open(path, flags, 0o600)) as stream:
+                stream.write(token)
+        if not token:
+            return None
+        page = telegraph_api("createPage", access_token=token, title="Codex · " + label("fullAnswer"),
+                             content=content, return_content="false")
+        url = page["url"]
+        if re.fullmatch(pattern, url):
+            pending.write(url)
+            return url
+
+
+def telegraph_answer(key, message, result):
+    if len(result["text"]) <= 1800 or result["more"]:
+        return result
+    try:
+        # Keep answers with likely secrets, local paths and internal links in Telegram.
+        message = re.sub(r"(?s)<oai-mem-citation>.*?(?:</oai-mem-citation>|\Z)", "", message)
+        content = telegraph_content(full_blocks(message))
+        if (len(content.encode()) > 64000 or label("redacted") in content or
+                redact_secrets(message) != message or re.search(
+                    r"(?i)(?:\b[a-z]:[\\/]|\\\\|/(?:home|Users|mnt|private|var|tmp|etc)/|file:|"
+                    r"\b(?:localhost|127\.|10\.\d+\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|\[::1\])|"
+                    r"(?:token|secret|password|signature|api[_-]?key|sig|auth)\s*=)", unquote(message))):
+            return result
+        url = telegraph_publish(key, content)
+        if url:
+            intro = brief_result(message)
+            blocks = [dict(type="paragraph", text=intro)] if intro else []
+            blocks.append(dict(type="paragraph", text=[dict(type="url", text=label("telegraphRead"), url=url)]))
+            return dict(text=(intro + "\n\n" + url).strip(), blocks=blocks, more=False, next=result["next"])
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, subprocess.SubprocessError):
+        pass
+    return result
+
+
+def answer_records(path, key):
+    """An index miss or stale offset must still deliver the original answer."""
+    try:
+        index = json.loads(SCAN_CACHE.read_bytes())["files"][str(path)]
+        offset = index["cursor"]["answers"][key]
+        if type(offset) is int and 0 <= offset < path.stat().st_size:
+            with path.open("rb") as stream:
+                stream.seek(offset)
+                line = stream.readline()
+                if line.endswith(b"\n"):
+                    row = json.loads(line)
+                    if isinstance(row, dict) and isinstance(row.get("payload"), dict):
+                        yield row  # full_answer rechecks type and exact turn ID.
+    except (OSError, ValueError, TypeError, KeyError):
+        pass
+    yield from records(path)
+
+
 def full_answer(request):
     thread, sep, turn = request["key"].partition("/")
     if not sep or not UUID.fullmatch(thread) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,128}", turn):
@@ -858,11 +1155,16 @@ def full_answer(request):
     path = session_path(thread)
     if not path:
         return {}
-    for row in records(path):
+    for row in answer_records(path, request["key"]):
         item = row.get("payload") or {}
         if (row.get("type") == "event_msg" and item.get("type") == "task_complete"
                 and item.get("turn_id") == turn and item.get("last_agent_message")):
-            return answer_parts(item["last_agent_message"], int(request.get("offset", 0)))
+            offset = int(request.get("offset", 0))
+            result = answer_parts(item["last_agent_message"], offset)
+            since = request.get("telegraphSince")
+            if not offset and type(since) is int and 0 < since < timestamp(row.get("timestamp")) * 1000:
+                return telegraph_answer(request["key"], item["last_agent_message"], result)
+            return result
     return {}
 
 
@@ -1079,11 +1381,17 @@ def hook_status(request):
     """Report only readiness. Never return hook commands, paths or other sessions."""
     thread = request.get("thread")
     status = {"immediate": False}
+    # The desktop hook and a command launched from Codex may see different
+    # LOCALAPPDATA paths. Check the same owner inbox the hook writes to.
+    inbox_jobs = desktop_answer_path().parent
     if thread and isinstance(thread, str) and UUID.fullmatch(thread):
         path = session_path(thread)
         turn = task_control._state(sys.modules[__name__], path)[0] if path else None
         status["turn"] = turn
         if turn and turn != "unknown":
+            if inbox_jobs != JOBS and task_control._desktop_ready(task_control._base(inbox_jobs, thread), turn):
+                # Read only. Probing a worker lock in the owner profile requires write access.
+                return dict(chooseDelivery=True, thread=thread, turn=turn, immediate=True, desktop=True, state="live")
             choice = task_control.delivery_choice(thread, turn, JOBS)
             if choice["immediate"]:
                 return dict(choice, state="live" if choice.get("desktop") else "direct")
@@ -1100,7 +1408,7 @@ def hook_status(request):
     if not installed:
         return dict(status, state="missing")
     if not thread:
-        for path in (JOBS / "controls").glob("*/desktop.json"):
+        for path in (inbox_jobs / "controls").glob("*/desktop.json"):
             if 0 <= time.time() - task_control._read(path).get("at", 0) <= 900:
                 return dict(status, state="recent")
     return dict(status, state="waiting")
@@ -1207,7 +1515,8 @@ def wait_answer(seconds):
             db.close()
 
 
-def read_completions(path, names, since, usage=None, questions_only=False, activity=None, receipts=None):
+def read_completions(path, names, since, usage=None, questions_only=False, activity=None, receipts=None,
+                     incremental=None):
     info = metadata(path)
     if not info:
         return []
@@ -1217,7 +1526,20 @@ def read_completions(path, names, since, usage=None, questions_only=False, activ
     events = []
     questions = {}
     question_turn = None
-    for row in records(path):
+    tracking = activity if activity is not None else {}
+    windows, recent = [], []
+    cwd = info.get("cwd") or ""
+    cutoff = time.time() - 900
+    if incremental:
+        stream, end, cursor = incremental
+        question_turn = cursor.get("turn")
+        questions = {call: group for call, group in cursor.get("questions", {}).items()
+                     if group and group[0]["at"] >= max(since, time.time() - 3600)}
+        windows = [tuple(pair) for pair in cursor.get("windows", [])]
+        rows = scan_rows(stream, end, cursor, questions)
+    else:
+        rows = ((None, row) for row in records(path))
+    for position, row in rows:
         if activity is not None and row.get("type") == "turn_context":
             context = row["payload"]
             current = activity.get("current")
@@ -1258,8 +1580,17 @@ def read_completions(path, names, since, usage=None, questions_only=False, activ
         if row.get("type") != "event_msg":
             continue
         event = row["payload"]
-        if activity is not None:
-            update_activity(activity, row, plain=True)
+        if not questions_only:
+            update_activity(tracking, row, plain=True, cwd=cwd)
+            current = tracking.get("current")
+            if event.get("type") == "task_started":
+                windows = []
+            elif (current and not tracking.get("ended") and event.get("type") == "item_completed"
+                  and event.get("turn_id") in (None, current["id"])
+                  and (event.get("item") or {}).get("type") == "CommandExecution"):
+                window = command_window(event["item"], timestamp(row.get("timestamp")), current["start"])
+                if window:
+                    windows.append(window)
         if usage is not None and event.get("type") == "token_count":
             track_usage(usage, event, thread, timestamp(row.get("timestamp")))
             continue
@@ -1278,9 +1609,30 @@ def read_completions(path, names, since, usage=None, questions_only=False, activ
                 documents = output_documents(info, event, at)
             except (OSError, ValueError):
                 documents = []
-            events.append({**thread, "key": f'{thread["id"]}/{event["turn_id"]}', "at": at,
-                           "documents": documents,
+            matched = current if current and current["id"] == event["turn_id"] else {}
+            stats = edit_stats(matched, documents)
+            if matched:
+                matched["edit_stats"] = stats
+                if at >= cutoff and windows:
+                    recent = recent[-2:] + [(matched, windows, documents, stats)]
+            key = f'{thread["id"]}/{event["turn_id"]}'
+            if incremental:
+                if key in cursor["answers"]:
+                    continue
+                cursor["answers"][key] = position
+            events.append({**thread, "key": key, "at": at,
+                           "documents": documents, "edit_stats": stats,
                            "preview": available, **completed_content(event["last_agent_message"])})
+    current = tracking.get("current")
+    if (activity is not None and current and tracking.get("ended") != "done"
+            and current["last"] >= cutoff and windows):
+        current["edit_stats"] = edit_stats(current)
+        recent.append((current, windows, (), current["edit_stats"]))
+    if recent:
+        include_shell_edits(cwd, recent)
+    if incremental:
+        cursor.update(turn=question_turn, questions=questions,
+                      windows=windows if question_turn else [])
     return events + [event for group in questions.values() for event in group]
 
 
@@ -1851,12 +2203,20 @@ def interactive_job(args, options, prompt, save, recovery=None):
                             continue
                         yield packet
 
+                class DesktopWriterBusy(ValueError):
+                    pass
+
                 def call(number, method, params):
                     send({"id": number, "method": method, "params": params})
                     for packet in receive():
                         if packet.get("id") == number:
                             if "error" in packet:
-                                raise ValueError(packet["error"].get("message", ""))
+                                error = packet["error"]
+                                message = error.get("message", "")
+                                if (method == "thread/resume" and error.get("code") == -32600
+                                        and "already has an active writer" in message):
+                                    raise DesktopWriterBusy(message)
+                                raise ValueError(message)
                             return packet["result"]
                     raise EOFError()
 
@@ -1873,7 +2233,20 @@ def interactive_job(args, options, prompt, save, recovery=None):
                     thread = options["threadId"]
                     turn = None
                 else:
-                    result = call(2, "thread/resume" if "threadId" in options else "thread/start", options)
+                    try:
+                        result = call(2, "thread/resume" if "threadId" in options else "thread/start", options)
+                    except DesktopWriterBusy:
+                        # Desktop owns this idle conversation. No turn/start was submitted.
+                        # Queue this new turn exactly once. Never reroute a steer or a timeout.
+                        try:
+                            queued = subprocess.run(
+                                [args[0], "queue", "--thread", options["threadId"], "--message=" + prompt],
+                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), timeout=15,
+                            )
+                        except subprocess.TimeoutExpired:
+                            return False
+                        return queued.returncode == 0
                     candidate = result["thread"]["id"]
                     if not UUID.fullmatch(candidate) or candidate != options.get("threadId", candidate):
                         return False
@@ -2058,6 +2431,12 @@ def main():
             "resume": lambda: resume(request),
         }
         result = handlers[request["op"]]()
+        if request["op"] == "scan" and request.get("paused") is True:
+            try:
+                result["paused"] = task_control.handle_control({"action": "paused"}, bridge)
+            except (OSError, ValueError, KeyError, TypeError, sqlite3.Error):
+                # Background pause reporting must not suppress completion events.
+                result["paused"] = {"ok": False}
     except (OSError, KeyError, TypeError, ValueError, sqlite3.Error, subprocess.TimeoutExpired):
         result = {"error": label("workerError")}
     print(json.dumps(result))

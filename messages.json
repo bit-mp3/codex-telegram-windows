@@ -539,6 +539,78 @@
     "pt": "O Codex não conseguiu concluir a tarefa",
     "uk": "Codex не зміг завершити завдання"
   },
+  "telegraphNotice": {
+    "ru": "После включения бот будет публиковать новые ответы Codex длиннее 1800 символов из всех чатов. Любой, у кого есть ссылка, сможет прочитать текст, включая код и личные данные. Файлы и снимки останутся в Telegram. Отключение не удалит опубликованные страницы.",
+    "en": "Publish new Codex replies over 1800 characters from all chats. Anyone with the link can read the text, including code and personal data. Files and images stay in Telegram. Turning this off keeps existing pages online.",
+    "es": "Publica las nuevas respuestas de Codex de más de 1800 caracteres de todos los chats. Cualquiera con el enlace podrá leer el texto, incluido el código y los datos personales. Los archivos e imágenes quedan en Telegram. Desactivarlo no elimina las páginas.",
+    "de": "Neue Codex-Antworten über 1800 Zeichen aus allen Chats veröffentlichen. Jeder mit dem Link kann den Text einschließlich Code und persönlicher Daten lesen. Dateien und Bilder bleiben in Telegram. Beim Ausschalten bleiben die Seiten online.",
+    "fr": "Publier les nouvelles réponses Codex de plus de 1800 caractères de tous les chats. Toute personne ayant le lien pourra lire le texte, y compris le code et les données personnelles. Fichiers et images restent dans Telegram. La désactivation conserve les pages.",
+    "pt": "Publicar novas respostas do Codex com mais de 1800 caracteres de todos os chats. Qualquer pessoa com o link poderá ler o texto, incluindo código e dados pessoais. Arquivos e imagens ficam no Telegram. Desativar não remove páginas publicadas.",
+    "uk": "Бот публікуватиме нові відповіді Codex понад 1800 символів з усіх чатів. Усі, хто має посилання, зможуть прочитати текст, зокрема код і особисті дані. Файли та знімки залишаться в Telegram. Вимкнення не видалить сторінки."
+  },
+  "telegraphStart": {
+    "ru": "Включить автопубликацию",
+    "en": "Enable automatic publishing",
+    "es": "Activar publicación automática",
+    "de": "Automatisch veröffentlichen",
+    "fr": "Activer la publication automatique",
+    "pt": "Ativar publicação automática",
+    "uk": "Увімкнути автопублікацію"
+  },
+  "telegraphStop": {
+    "ru": "Отключить автопубликацию",
+    "en": "Stop automatic publishing",
+    "es": "Desactivar publicación automática",
+    "de": "Veröffentlichung deaktivieren",
+    "fr": "Désactiver la publication automatique",
+    "pt": "Desativar publicação automática",
+    "uk": "Вимкнути автопублікацію"
+  },
+  "telegraphRead": {
+    "ru": "Читать в Telegraph",
+    "en": "Read on Telegraph",
+    "es": "Leer en Telegraph",
+    "de": "Auf Telegraph lesen",
+    "fr": "Lire sur Telegraph",
+    "pt": "Ler no Telegraph",
+    "uk": "Читати в Telegraph"
+  },
+  "targetChat": {
+    "ru": "Выбери чат Codex",
+    "en": "Choose a Codex chat",
+    "es": "Elige un chat de Codex",
+    "de": "Codex-Chat wählen",
+    "fr": "Choisir une conversation Codex",
+    "pt": "Escolha uma conversa do Codex",
+    "uk": "Вибери чат Codex"
+  },
+  "commandHelp": {
+    "ru": "Не удалось распознать команду. Открой /help или /menu.",
+    "en": "Unknown command. Open /help or /menu.",
+    "es": "Comando desconocido. Abre /help o /menu.",
+    "de": "Unbekannter Befehl. Öffne /help oder /menu.",
+    "fr": "Commande inconnue. Ouvrez /help ou /menu.",
+    "pt": "Comando desconhecido. Abra /help ou /menu.",
+    "uk": "Невідома команда. Відкрий /help або /menu."
+  },
+  "unlinkAsk": {
+    "ru": "Отключить всю группу от бота? Темы и сообщения останутся.",
+    "en": "Disconnect the whole group? Topics and messages will remain.",
+    "es": "¿Desconectar el grupo? Se conservarán los temas y mensajes.",
+    "de": "Gruppe trennen? Themen und Nachrichten bleiben erhalten.",
+    "fr": "Déconnecter le groupe ? Les sujets et messages seront conservés.",
+    "pt": "Desconectar o grupo? Os tópicos e as mensagens permanecerão.",
+    "uk": "Від’єднати всю групу? Теми та повідомлення залишаться."
+  },
+  "commandFailed": {
+    "ru": "Не удалось подтвердить выполнение команды. Проверь /status перед повтором.",
+    "en": "Could not confirm the command. Check /status before retrying.",
+    "es": "No se pudo confirmar la acción. Revisa /status antes de repetir.",
+    "de": "Ausführung unbestätigt. Prüfe /status vor dem nächsten Versuch.",
+    "fr": "Exécution non confirmée. Vérifiez /status avant de réessayer.",
+    "pt": "Execução não confirmada. Confira /status antes de repetir.",
+    "uk": "Не вдалося підтвердити виконання. Перевір /status перед повтором."
+  },
   "readMore": {
     "ru": "Читать дальше",
     "en": "Read more",
@@ -2169,13 +2241,13 @@
     "uk": "Підключи PostToolUse на комп’ютері. У Telegram можна лише перевірити зв’язок."
   },
   "hookWaiting": {
-    "ru": "Настройка найдена. Сигнала от задачи пока нет. На ПК открой терминал, запусти codex и проверь PostToolUse через /hooks. После подтверждения начни задачу с инструментами и проверь связь снова.",
-    "en": "Setup found, no signal yet. In a terminal on the computer, run codex and review PostToolUse via /hooks. Then start a task using tools and check again.",
-    "es": "Configuración encontrada, aún sin señal. En el terminal ejecuta codex y revisa PostToolUse con /hooks. Inicia una tarea con herramientas y vuelve a comprobar.",
-    "de": "Konfiguration gefunden, noch kein Signal. Starte codex im Terminal und prüfe PostToolUse mit /hooks. Starte eine Aufgabe mit Werkzeugen und prüfe erneut.",
-    "fr": "Configuration trouvée, aucun signal. Lancez codex dans le terminal, vérifiez PostToolUse avec /hooks, puis lancez une tâche avec des outils et revérifiez.",
-    "pt": "Configuração encontrada, ainda sem sinal. Execute codex no terminal e confira PostToolUse com /hooks. Inicie uma tarefa com ferramentas e verifique novamente.",
-    "uk": "Налаштування знайдено, сигналу ще немає. Запусти codex у терміналі на ПК і перевір PostToolUse через /hooks. Почни завдання з інструментами й перевір знову."
+    "ru": "Пока нет сигнала от задачи. Если PostToolUse уже подтверждён, открой новый чат или после завершения задач полностью перезапусти приложение Codex и вернись в этот чат. Попроси Codex выполнить команду, затем проверь /hooks в теме. Доверие проверяется через /hooks в Codex на ПК.",
+    "en": "No signal from this task yet. If PostToolUse is already trusted, open a new chat or finish your tasks, restart the Codex app and reopen this chat. Ask Codex to run a command, then check /hooks in the topic. Review trust in Codex CLI with /hooks.",
+    "es": "Aún no hay señal de la tarea. Si ya confías en PostToolUse, abre un chat nuevo o termina las tareas, reinicia Codex y vuelve al chat. Pide a Codex que ejecute un comando y comprueba /hooks en el tema. Revisa la confianza con /hooks en Codex CLI.",
+    "de": "Noch kein Signal von dieser Aufgabe. Wenn PostToolUse bereits bestätigt ist, öffne einen neuen Chat oder beende deine Aufgaben, starte Codex neu und öffne diesen Chat erneut. Lass Codex einen Befehl ausführen und prüfe /hooks im Thema. Prüfe das Vertrauen mit /hooks in der Codex CLI.",
+    "fr": "Aucun signal de la tâche. Si PostToolUse est déjà approuvé, ouvrez une nouvelle discussion ou terminez vos tâches, redémarrez Codex et rouvrez cette discussion. Demandez à Codex d’exécuter une commande puis vérifiez /hooks dans le sujet. Vérifiez la confiance avec /hooks dans Codex CLI.",
+    "pt": "Ainda sem sinal da tarefa. Se já autorizou o PostToolUse, abra um novo chat ou conclua as tarefas, reinicie o Codex e reabra este chat. Peça ao Codex para executar um comando e confira /hooks no tópico. Confira a autorização com /hooks no Codex CLI.",
+    "uk": "Ще немає сигналу від завдання. Якщо PostToolUse вже підтверджено, відкрий новий чат або заверши завдання, перезапусти Codex і відкрий цей чат знову. Попроси Codex виконати команду й перевір /hooks у темі. Перевір довіру через /hooks у Codex CLI."
   },
   "hookRecent": {
     "ru": "✅ За последние 15 минут была связь с Codex. Для проверки конкретной задачи отправь /hooks в её тему.",

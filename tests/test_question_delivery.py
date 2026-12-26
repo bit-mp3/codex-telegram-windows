@@ -102,6 +102,11 @@ with tempfile.TemporaryDirectory(dir=Path.cwd()) as temp:
     with patch.object(Path, "home", return_value=root), patch.object(sys, "platform", "win32"), \
             patch.object(b, "JOBS", root / "AC/#!sandbox.456/TestBot/codex-jobs"):
         assert not b.desktop_inbox(event)
+        assert b.hook_status({"thread": thread})["state"] == "live"
+        assert b.hook_status({"thread": turn})["immediate"] is False
+        with patch.object(control, "_state", return_value=(thread, "")):
+            assert b.hook_status({"thread": thread})["state"] == "waiting"
+        assert b.hook_status({})["state"] == "recent"
         assert not b.JOBS.exists()
     assert send("add")["desktop"] and send("add")["immediate"]
     assert b.hook_status({}) == dict(immediate=False, state="recent")

@@ -21,6 +21,9 @@ with tempfile.TemporaryDirectory() as folder:
         "[duplicate](outputs/one.mp3) [outside](outside.txt) [key](outputs/private.key)"))
     docs = b.output_documents(dict(cwd=str(root)), event, time.time())
     assert [Path(doc["path"]).name for doc in docs] == names
+    edits = {b.edit_key("outputs/one.mp3", str(root)): [3, 0]}
+    stats = b.edit_stats({"edits": edits}, docs)
+    assert stats["files"] == 3 and not stats["estimated_files"]
     event["started_at"] = time.time() + 10
     assert not b.output_documents(dict(cwd=str(root)), event, time.time()+11)
 print("PASS formatted output links, duplicates, scope and timestamps")

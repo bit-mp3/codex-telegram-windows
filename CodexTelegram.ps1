@@ -482,7 +482,16 @@ function Get-CompleteAnswer($Key) {
     $text=[Text.StringBuilder]::new()
     $offset=0
     do {
-        $part=Invoke-CodexBridge @{op='full_answer';key=$Key;offset=$offset}
+        $request=@{op='full_answer';key=$Key;offset=$offset}
+        if (!$offset -and $script:state.telegraphSince -gt 0 -and $script:config.codexChatId -and
+            $script:state.telegraphOwner -eq [string]$script:config.codexChatId -and
+            !$script:state.codexSent.ContainsKey("$Key/page/0")) {
+            $request.telegraphSince=$script:state.telegraphSince
+        }
+        try {$part=Invoke-CodexBridge $request} catch {
+            if (!$request.telegraphSince) {throw}
+            $part=Invoke-CodexBridge @{op='full_answer';key=$Key;offset=$offset}
+        }
         if ($part.error -or $null -eq $part.next -or ($part.more -and $part.next -le $offset)) {
             throw 'Cannot read the complete Codex reply'
         }
@@ -693,6 +702,33 @@ function Send-UsageWarnings($Samples, $ChatId) {
     }
 }
 
+function Invoke-DueCodexScan {
+    if (!$script:config.codexChatId -or [datetime]::UtcNow -lt $script:nextCodexScan) {return}
+    $script:scanActive=$false
+    try {
+        Send-CodexNotifications
+        $script:scanFailures=0
+        $delay=if ($script:scanActive -or $script:state.topicStarts.Count) {3} else {5}
+    } catch {
+        # Retry failed scans promptly, but back off during a sustained outage.
+        $delay=@(5,10,20,40,60)[[int]$script:scanFailures]
+        $script:scanFailures=[Math]::Min(4, [int]$script:scanFailures+1)
+        Write-Log "Codex scan or Telegram notification failed. Retrying in $delay seconds."
+    }
+    $script:nextCodexScan=[datetime]::UtcNow.AddSeconds($delay)
+}
+
+function Get-UpdateTimeout {
+    # Long polling wakes on a message immediately. Bound it by the next local deadline.
+    $wait=5
+    if ($script:config.codexChatId) {
+        $seconds=($script:nextCodexScan-[datetime]::UtcNow).TotalSeconds
+        $wait=[int][Math]::Ceiling([Math]::Max(0.0,[Math]::Min(5.0,$seconds)))
+    }
+    if ($script:state.incoming.Count) {$wait=[Math]::Min($wait,2)}
+    return [Math]::Max(0,$wait)
+}
+
 function Send-CodexNotifications {
     $forumCheck = @{}
     $chatId = [string]$script:config.codexChatId
@@ -709,11 +745,15 @@ function Send-CodexNotifications {
         Save-State
     }
     $since = [Math]::Max([double]$script:state.codexSince, $now - 604800)
-    $result = Invoke-CodexBridge @{ op = 'scan'; runQueue = [bool]$script:config.allowResume; forum = [bool]($script:state.forumChat -or $script:state.liveSince); since = $since; dialogs = [bool]$script:config.allowAlerts }
+    $checkPause=$script:config.allowResume -and [datetime]::UtcNow -ge $script:nextPauseCheck
+    $result = Invoke-CodexBridge @{ op = 'scan'; paused=$checkPause; runQueue = [bool]$script:config.allowResume; forum = [bool]($script:state.forumChat -or $script:state.liveSince); since = $since; dialogs = [bool]$script:config.allowAlerts }
     if ($result.error -or -not $result.PSObject.Properties['events']) { throw 'Could not read Codex events.' }
     try {Sync-QuestionAnswers} catch {Write-Log 'Question receipt check failed.'}
     Sync-TopicStarts
-    try {Sync-PausedTasks} catch {Write-Log 'Pause scan failed.'}
+    try {Sync-PausedTasks -Snapshot $result.paused} catch {Write-Log 'Pause scan failed.'}
+    foreach ($item in $result.activity) {
+        if (!$item.ended -and $item.live.fresh) {$script:scanActive=$true;break}
+    }
     if ($result.usage) {
         try { Send-UsageWarnings $result.usage $chatId } catch { Write-Log 'Usage warning failed. Will retry.' }
     }
@@ -733,7 +773,14 @@ function Send-CodexNotifications {
     }
     foreach ($event in @($result.events)) {
         $sent = $script:state.codexSent.ContainsKey([string]$event.key)
-        if ($sent -and (-not $script:config.allowFiles -or -not $event.documents)) { continue }
+        if ($sent) {
+            if (!$script:config.allowFiles -or !$event.documents) {continue}
+            $missing=$false
+            foreach ($doc in $event.documents) {
+                if (!$script:state.codexSent.ContainsKey("$($event.key)/file/$($doc.id)")) {$missing=$true;break}
+            }
+            if (!$missing) {continue}
+        }
         try {
             $topicRoute = Resolve-ForumRoute $event
             $title = [string]$event.title -replace '[\r\n]+', ' '
@@ -746,6 +793,9 @@ function Send-CodexNotifications {
                 continue
             }
             $status = if ($event.failed) { (Get-Label 'failed') } else { (Get-Label 'complete') }
+            if ($event.edit_stats.files -gt 0) {
+                $status+="`n$(Format-EditStats $event.edit_stats)"
+            }
             $hint = if ($event.preview -and -not $script:state.autoPreviews) { Get-Label 'hint' }
             $text = "<b>$([Net.WebUtility]::HtmlEncode($title))</b>`n$status"
             if ($event.brief_html) { $text += "`n`n$($event.brief_html)" }

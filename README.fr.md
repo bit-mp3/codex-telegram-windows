@@ -4,7 +4,7 @@
 
 | Windows | macOS |
 | :---: | :---: |
-| [**Téléchargement ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.16.0/codex-telegram-windows-v0.16.0.zip) · [**Guide**](#installation) | [**Téléchargement ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.16.0/CodexTelegram-macOS-v0.16.0.zip) · [**Guide**](docs/macos.md#install) |
+| [**Téléchargement ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.17.0/codex-telegram-windows-v0.17.0.zip) · [**Guide**](#installation) | [**Téléchargement ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.17.0/CodexTelegram-macOS-v0.17.0.zip) · [**Guide**](docs/macos.md#install) |
 | PowerShell 5.1 · Python 3.10+ | PowerShell 7.4+ · Python 3.10+ |
 
 Chaque utilisateur saisit son propre jeton BotFather à la première installation.
@@ -28,7 +28,7 @@ Chaque utilisateur saisit son propre jeton BotFather à la première installatio
 > `➕ Ajouter` `🛑 Arrêter`<br>
 > `📊 Statistiques` `👁 Aperçu`
 
-**🎛 Tableau de bord** · Après association, choisissez un groupe ou restez en privé. Envoyez `/forum` dans un groupe avec sujets puis confirmez en privé. Si vous êtes seul avec le bot dans un groupe privé, envoyez `/control_on` en privé. Ouvrez `/menu` dans le sujet général pour gérer le PC et recevoir les alertes. Revenez avec `/control_off` en privé.
+**🎛 Tableau de bord** · Après association, choisissez un groupe ou restez en privé. Envoyez `/forum` dans un groupe avec sujets puis confirmez en privé. Si vous êtes seul avec le bot dans un groupe privé, envoyez `/control_on` en privé. Ouvrez `/menu` dans chaque sujet. Pour les tâches, le bot utilise la conversation associée ou vous propose de la choisir. Les alertes arrivent dans le sujet général. Revenez avec `/control_off` en privé.
 
 > [!IMPORTANT]
 > Le bot lit **toutes les conversations locales compatibles de votre profil Codex**. Telegram peut recevoir les titres, des extraits, des questions et les fichiers autorisés. Utilisez un bot dédié et commencez en privé. Gardez le jeton du bot secret. Dans un groupe associé, tous les membres voient les nouvelles notifications.
@@ -96,7 +96,7 @@ Choisissez ensuite les [applications autorisées](#applications-windows). Les r�
 powershell.exe -NoProfile -STA -ExecutionPolicy RemoteSigned -File .\Bot.ps1
 ```
 
-Gardez la fenêtre ouverte et le PC éveillé. Envoyez `/status` puis lancez une courte tâche locale. Le bot consulte normalement les journaux toutes les 15 secondes. Au premier démarrage, il ignore les résultats antérieurs. Utilisez **Ctrl+C** pour l’arrêter.
+Gardez la fenêtre ouverte et le PC éveillé. Envoyez `/status` puis lancez une courte tâche locale. Le bot consulte normalement les journaux toutes les 3-5 secondes. Au premier démarrage, il ignore les résultats antérieurs. Utilisez **Ctrl+C** pour l’arrêter.
 
 ## Commandes
 

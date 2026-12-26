@@ -69,6 +69,10 @@ $sample.live.remaining=42
 if ((Format-LiveCard $sample) -notlike '*▰▰▰▱▱▱▱▱▱▱*≈35%*осталось ~42 сек*') {throw 'Estimated progress'}
 $sample.ended='done'
 if ((Format-LiveCard $sample) -notlike '*▰▰▰▰▰▰▰▰▰▰*100%*') {throw 'Final progress'}
+if ((Format-LiveCard $sample) -notlike '*Изменено 7 файлов*+342 / −128*') {throw 'Lost file counts at 100%'}
+$sample.live.estimated_files=$true
+$estimate=Format-LiveCard $sample
+if ($estimate -notlike '*≈7 файлов*' -or $estimate -like '*+342*') {throw 'Misleading line totals'}
 $sample.ended='aborted'
 if ((Format-LiveCard $sample) -like '*100%*') {throw 'Aborted progress'}
 $activity=@{id=$id;title='demo';turn='t1';at=100;detail='one'}

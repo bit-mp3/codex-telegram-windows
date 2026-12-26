@@ -82,7 +82,20 @@ function Show-ControlMenu($Owner, $View='home', $MessageId=$null) {
                 else { $style=''; $target='on'; $value=Get-Label 'navOff' }
                 $rows+=,@((New-MenuKey "$label · $value" "$setting`:$target" $style))
             }
+            $value=if ($script:state.telegraphSince) {Get-Label 'navOn'} else {Get-Label 'navOff'}
+            $rows+=,@(New-MenuKey "Telegraph · $value" 'telegraph')
             $rows+=,@((New-MenuKey ((Get-Label 'language')+' · '+$script:languages[$script:uiLanguage]) 'languages'))
+        }
+        'telegraph' {
+            $title='Telegraph'
+            $detail=Get-Label 'telegraphNotice'
+            if ($script:state.telegraphSince) {
+                $rows+=,@(New-MenuKey (Get-Label 'telegraphStop') 'telegraph:off' 'danger')
+            } elseif ($MessageId) {
+                $nonce=[guid]::NewGuid().ToString('N')
+                $script:telegraphConfirm=@{chat=$Owner;mid=$MessageId;nonce=$nonce;until=[datetime]::UtcNow.AddMinutes(5)}
+                $rows+=,@(New-MenuKey (Get-Label 'telegraphStart') "telegraph:$nonce" 'danger')
+            }
         }
         'languages' {
             $title=Get-Label 'language'
@@ -106,6 +119,7 @@ function Show-ControlMenu($Owner, $View='home', $MessageId=$null) {
             {$_ -in 'files','voice','recent','tasks'} {'chats'}
             'power' {'computer'}
             'languages' {'settings'}
+            'telegraph' {'settings'}
         }
         $nav=@()
         if ($parent) { $nav+=New-MenuKey (Get-Label 'back') $parent '' }
@@ -139,7 +153,20 @@ function Invoke-MenuCallback($Callback) {
             return
         }
         if ($route -eq 'active') { Show-ActiveReport $owner 0 $mid;return }
-        if ($route -match '^(previews|updates):(on|off)$') {
+        if ($route -match '^telegraph:(off|[0-9a-f]{32})$') {
+            $pending=$script:telegraphConfirm
+            $enable=$Matches[1] -ne 'off'
+            if ($enable -and (!$pending -or $Matches[1] -cne $pending.nonce -or $pending.chat -ne $owner -or
+                $pending.mid -ne $mid -or $pending.until -le [datetime]::UtcNow)) {
+                Show-ControlMenu $owner 'telegraph' $mid
+                return
+            }
+            $script:telegraphConfirm=$null
+            $script:state.telegraphOwner=[string]$script:config.codexChatId
+            $script:state.telegraphSince=if ($enable) {[DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()} else {0}
+            try {Save-State} catch {$script:state.telegraphSince=0;throw}
+            $route='settings'
+        } elseif ($route -match '^(previews|updates):(on|off)$') {
             if ($Matches[1] -eq 'previews') { $script:state.autoPreviews=$Matches[2] -eq 'on' }
             else {
                 $script:state.releaseMuted=$Matches[2] -eq 'off'

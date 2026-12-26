@@ -9,11 +9,11 @@
     $viaProxy=$port -and $script:preferProxyUntil -gt [datetime]::UtcNow
     try {return Invoke-TelegramTransport @PSBoundParameters -SocksPort $(if ($viaProxy) {$port} else {0})}
     catch {
-        if (!$port -or $_.Exception.Message -notmatch '^Telegram connection failed \((6|7|28|35)\)') {throw}
+        if (!$port -or $_.Exception.Message -notmatch '^Telegram connection failed \((6|7|28|35|56)\)') {throw}
         $code=$Matches[1]
         $script:preferProxyUntil=if ($viaProxy) {[datetime]::MinValue} else {[datetime]::UtcNow.AddMinutes(5)}
         # A timed out write may already have reached Telegram. Never replay it here.
-        if ($code -eq '28' -and $Method -notmatch '^(get|download)') {throw}
+        if ($code -in '28','56' -and $Method -notmatch '^(get|download)') {throw}
         return Invoke-TelegramTransport @PSBoundParameters -SocksPort $(if ($viaProxy) {0} else {$port})
     }
 }

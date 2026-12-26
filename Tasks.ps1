@@ -72,6 +72,9 @@ function Send-PauseCard($Entry) {
 $script:deliveryChoices=@{}
 
 function Clear-DeliveryChoices {
+    foreach ($old in @($script:commandTargets.Keys)) {
+        if ($script:commandTargets[$old].until -le [datetime]::UtcNow) {$script:commandTargets.Remove($old)}
+    }
     foreach ($key in @($script:deliveryChoices.Keys)) {
         if ($script:deliveryChoices[$key].until -le [datetime]::UtcNow) {$script:deliveryChoices.Remove($key)}
     }
@@ -129,7 +132,7 @@ function Complete-DeliveryChoice($Callback,$Binding,$Nonce,$Mode) {
     $pick=$script:deliveryChoices[$Nonce]
     $validRoute=if ($topicRoute) {
         $msg.chat.type -eq 'supergroup' -and [string]$msg.chat.id -eq [string]$script:state.forumChat -and
-            $Binding.thread -eq $pick.thread -and $msg.message_thread_id -eq $topicRoute.topic
+            ($topicRoute.general -or $msg.message_thread_id -eq $topicRoute.topic) -and (Test-TargetThread $Binding $pick.thread)
     } else {$msg.chat.type -eq 'private' -and [string]$msg.chat.id -eq $owner}
     $ack=@{callback_query_id=$Callback.id}
     if (!$owner -or [string]$Callback.from.id -ne $owner -or $Callback.from.is_bot -or !$script:config.allowResume -or
@@ -194,11 +197,12 @@ function Complete-DeliveryChoice($Callback,$Binding,$Nonce,$Mode) {
     } catch {Send-TopicText $owner $status}
 }
 
-function Sync-PausedTasks([switch]$Force) {
+function Sync-PausedTasks([switch]$Force,$Snapshot=$null) {
     Clear-DeliveryChoices
     if (!$script:config.allowResume -or (!$Force -and [datetime]::UtcNow -lt $script:nextPauseCheck)) {return}
     $script:nextPauseCheck=[datetime]::UtcNow.AddSeconds(15)
-    $result=Invoke-CodexBridge @{op='control';action='paused'}
+    $result=$Snapshot
+    if (!$result) {$result=Invoke-CodexBridge @{op='control';action='paused'}}
     if (!$result.ok) {throw 'Could not list paused tasks'}
     $cache=@{}
     foreach ($entry in $result.items) {$cache["$($entry.thread)/$($entry.turn)"]=$entry}
@@ -243,7 +247,15 @@ function Invoke-TaskControl($Request) {
         return
     }
     if ($Request.action -eq 'pause') {
-        try {Sync-PausedTasks -Force} catch {Send-TopicText $owner (Get-Label 'pausedManual')}
+        $prior=$script:state.lowUsage["pause/$($Request.thread)"].turn
+        try {
+            Sync-PausedTasks -Force
+            $notice=$script:state.lowUsage["pause/$($Request.thread)"].turn
+            $target=$script:state.forumTopics["$($script:state.forumChat)/$($Request.thread)"]
+            if (!$notice -or $prior -eq $notice -or $target.topic -ne $topicRoute.topic -or $topicRoute.general) {
+                Send-TopicText $owner (Get-Label 'pausedManual')
+            }
+        } catch {Send-TopicText $owner (Get-Label 'pausedManual')}
         return
     }
     if ($Request.action -eq 'resume') {
@@ -255,7 +267,9 @@ function Invoke-TaskControl($Request) {
     Send-TopicText $owner $text
     if ($topicRoute -and $Request.action -in 'archive','unarchive' -and !$Request.fromTopic) {
         $method=if ($Request.action -eq 'archive') {'closeForumTopic'} else {'reopenForumTopic'}
-        try {Invoke-Api $method @{chat_id=$topicRoute.group;message_thread_id=$topicRoute.topic}|Out-Null}
+        $target=$script:state.forumTopics["$($topicRoute.group)/$($Request.thread)"]
+        if (!$target.topic -or $target.thread -ne $Request.thread) {return}
+        try {Invoke-Api $method @{chat_id=$topicRoute.group;message_thread_id=$target.topic}|Out-Null}
         catch {Send-TopicText $owner (Get-Label 'topicSyncError')}
     }
 }
@@ -282,6 +296,120 @@ function Update-DirectActivity($Item) {
     Save-State
 }
 
+# Command selection never binds a topic or forwards a slash command as a prompt.
+$script:commandTargets=@{}
+
+function Test-TargetThread($Binding,$Thread) {
+    if (!$topicRoute) {return $true}
+    if ($Binding.thread) {return $Binding.thread -eq $Thread}
+    # A target selected outside its own topic is allowed only in the owner's control group.
+    return ($Thread -match '^[a-f0-9-]{36}$' -and
+        $script:state.forumTopics["$($topicRoute.group)/$Thread"].thread -eq $Thread -and
+        (Get-ControlDestination) -eq $topicRoute.group)
+}
+
+function Write-TargetMenu($Pick,$Nonce,[int]$Page) {
+    $rows=@()
+    $start=$Page*8
+    for ($i=$start;$i -lt [Math]::Min($start+8,$Pick.items.Count);$i++) {
+        $entry=$Pick.items[$i]
+        $rows+=,@(@{text=$entry.title;callback_data="target:$Nonce/$i";style='primary'})
+    }
+    $nav=@()
+    if ($Page -gt 0) {$nav+=@{text=(Get-Label 'back');callback_data="target:$Nonce/p$($Page-1)"}}
+    if ($start+8 -lt $Pick.items.Count) {$nav+=@{text=(Get-Label 'next');callback_data="target:$Nonce/p$($Page+1)"}}
+    $nav+=@{text=(Get-Label 'cancel');callback_data="target:$Nonce/x"}
+    $rows+=,$nav
+    $body=@{chat_id=$Pick.chat;text="/$($Pick.command) · $(Get-Label 'targetChat')";reply_markup=@{inline_keyboard=$rows}}
+    if ($Pick.mid) {
+        $body.message_id=$Pick.mid
+        Invoke-Api 'editMessageText' $body|Out-Null
+    } else {
+        $sent=Invoke-TopicApi 'sendMessage' $body
+        if (!$sent.message_id) {throw 'No target picker message'}
+        $Pick.mid=$sent.message_id
+        $Pick.key=Get-RouteKey $sent.message_id
+    }
+}
+
+function Show-TargetMenu($Message,$Command,$Argument) {
+    $owner=$script:config.codexChatId
+    if ($topicRoute -and (Get-ControlDestination) -ne $topicRoute.group) {
+        Send-TopicText $owner (Get-Label 'noChat')
+        return
+    }
+    Clear-DeliveryChoices
+    $names=@{}
+    $items=@()
+    foreach ($ref in @($script:state.codexReplies.Values|Sort-Object at -Descending)) {
+        if ($ref.thread -and $ref.title -and !$names[$ref.thread]) {$names[$ref.thread]=$ref.title}
+    }
+    $ids=[ordered]@{}
+    try {
+        $recent=Invoke-CodexBridge @{op='recent'}
+        foreach ($t in $recent.threads) {
+            if ($t.id -match '^[a-f0-9-]{36}$') {$ids[$t.id]=$true;$names[$t.id]=$t.title}
+        }
+    } catch {Write-Log 'Recent thread list unavailable, using known topics.'}
+    if ($topicRoute) {
+        foreach ($t in $script:state.forumTopics.Values) {
+            if ($t.group -eq $topicRoute.group -and $t.thread -match '^[a-f0-9-]{36}$') {$ids[$t.thread]=$true}
+        }
+    }
+    foreach ($id in $ids.Keys) {
+        $mapped=$script:state.forumTopics["$($topicRoute.group)/$id"]
+        if ($topicRoute -and (!$mapped -or $mapped.thread -ne $id)) {continue}
+        $title=([string]$names[$id] -replace '\s+',' ').Trim()
+        if (!$title) {$title="Codex · $($id.Substring(0,8))"}
+        if ($title.Length -gt 55) {$title=($title.Substring(0,54) -replace '[\uD800-\uDBFF]$','')+'…'}
+        if ($topicRoute) {$title="$title · #$($mapped.topic)"}
+        $items+=@{thread=$id;title=$title}
+    }
+    if (!$items.Count) {Send-TopicText $owner (Get-Label 'noChat');return}
+    $nonce=[guid]::NewGuid().ToString('N')
+    $pick=@{items=$items;command=$Command;argument=$Argument;until=[datetime]::UtcNow.AddMinutes(5)
+        chat=[string]$Message.chat.id;source=$Message.message_id}
+    Write-TargetMenu $pick $nonce 0
+    $script:commandTargets[$nonce]=$pick
+}
+
+function Invoke-TargetCallback($Callback,$Binding,$Nonce,$Choice) {
+    $pick=$script:commandTargets[$Nonce]
+    $msg=$Callback.message
+    $ack=@{callback_query_id=$Callback.id}
+    $invalid=(!$pick -or $pick.until -lt [datetime]::UtcNow -or $pick.chat -ne [string]$msg.chat.id -or
+        $pick.key -ne (Get-RouteKey $msg.message_id) -or $Binding.thread -or $Callback.from.is_bot -or
+        [string]$Callback.from.id -ne [string]$script:config.codexChatId)
+    if (!$invalid -and !(Test-BotCommand $pick.command)) {$invalid=$true}
+    if (!$invalid -and $topicRoute) {$invalid=(Get-ControlDestination) -ne $topicRoute.group}
+    if (!$invalid -and $Choice -match '^\d+$') {
+        $entry=$pick.items[[int]$Choice]
+        $invalid=(!$entry -or ($topicRoute -and $script:state.forumTopics["$($topicRoute.group)/$($entry.thread)"].thread -ne $entry.thread))
+    }
+    if ($invalid) {$ack.text=Get-Label 'expired'}
+    try {Invoke-Api 'answerCallbackQuery' $ack |Out-Null} catch {}
+    if ($invalid) {return}
+    if ($Choice -match '^p(\d+)$') {
+        if ([int]$Matches[1]*8 -lt $pick.items.Count) {Write-TargetMenu $pick $Nonce ([int]$Matches[1])}
+        return
+    }
+    $script:commandTargets.Remove($Nonce)
+    $text=if ($Choice -eq 'x') {Get-Label 'cancelled'} else {"/$($pick.command) · $($entry.title)"}
+    try {Invoke-Api 'editMessageText' @{chat_id=$pick.chat;message_id=$pick.mid;text=$text;reply_markup=@{inline_keyboard=@()}}|Out-Null} catch {}
+    if ($Choice -eq 'x') {return}
+    $inputMessage=@{chat=$msg.chat;from=$Callback.from;message_id=$pick.source
+        text=("/$($pick.command) "+$pick.argument).Trim();is_topic_message=$msg.is_topic_message;message_thread_id=$msg.message_thread_id}
+    if ($pick.command -eq 'preview') {Send-ThreadPreview $entry.thread;return}
+    [void](Handle-TaskMessage $inputMessage $entry)
+}
+
+function Send-ThreadPreview($Thread) {
+    $result=$script:state.codexReplies.Values | Where-Object {$_.key -and $_.thread -eq $Thread} |
+        Sort-Object at -Descending | Select-Object -First 1
+    if (!$result) {Send-TopicText $script:config.codexChatId (Get-Label 'noImage');return}
+    Send-CodexGallery $result $script:config.codexChatId -Slideshow
+}
+
 function Handle-TaskMessage($Message,$Binding) {
     $owner=$script:config.codexChatId
     if (!$topicRoute -and ([string]$Message.text).Trim() -match '^/hooks(?:@(\w+))?(?:\s+.*)?$') {
@@ -289,9 +417,18 @@ function Handle-TaskMessage($Message,$Binding) {
         return $true
     }
     if (Handle-ProviderMessage $Message $Binding) {return $true}
+    $typed=([string]$Message.text).Trim()
+    if (!$Binding.thread -and $typed -match '(?is)^/(model|repeat|pause|stop|add|archive|unarchive|queue|later|dequeue|compare|history|search|stats|changes|files|file|preview)(?:@(\w+))?(?:\s+(.+))?$') {
+        $command=$Matches[1].ToLowerInvariant();$recipient=$Matches[2];$argument=[string]$Matches[3]
+        if ($recipient -and $recipient -ne (Get-ForumBotName)) {return $true}
+        if ($topicRoute -or ($command -ne 'search' -and $argument -notmatch '^[a-f0-9-]{36}(?:\s|$)')) {
+            Show-TargetMenu $Message $command $argument
+            return $true
+        }
+    }
     if (Handle-LibraryMessage $Message $Binding) {return $true}
     $text=([string]$Message.text).Trim()
-    if (!$topicRoute -and $text -match '^/live_(on|off)(?:@(\w+))?$') {
+    if ($text -match '^/live_(on|off)(?:@(\w+))?$') {
         $mode=$Matches[1];$suffix=$Matches[2]
         if ($suffix -and $suffix -ne (Get-ForumBotName)) {return $true}
         $script:state.liveSince=if ($mode -eq 'on') {[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()} else {0}
@@ -369,6 +506,10 @@ function Handle-TaskMessage($Message,$Binding) {
 }
 
 function Handle-TaskCallback($Callback,$Binding) {
+    if ($Callback.data -match '^target:([a-f0-9]{32})/(p?\d{1,5}|x)$') {
+        Invoke-TargetCallback $Callback $Binding $Matches[1] $Matches[2]
+        return $true
+    }
     if (Handle-LibraryCallback $Callback $Binding) {return $true}
     $msg=$Callback.message
     $owner=$script:config.codexChatId
@@ -428,7 +569,7 @@ function Handle-TaskCallback($Callback,$Binding) {
     $pick=$script:taskChoices[$nonce]
     $ack=@{callback_query_id=$Callback.id}
     if (!$pick -or $pick.until -lt [datetime]::UtcNow -or $pick.key -ne (Get-RouteKey $msg.message_id) -or
-        ($topicRoute -and $Binding.thread -ne $pick.thread) -or !$script:config.allowResume) {
+        !(Test-TargetThread $Binding $pick.thread) -or !$script:config.allowResume) {
         $ack.text=Get-Label 'expired'
         Invoke-Api 'answerCallbackQuery' $ack |Out-Null
         return $true

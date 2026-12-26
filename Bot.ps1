@@ -65,6 +65,10 @@ if (Test-Path -LiteralPath $script:statePath) {
         $script:uiLanguage = $saved.language
         $script:state.language = $saved.language
     }
+    if ([string]$saved.telegraphOwner -eq [string]$script:config.codexChatId -and $saved.telegraphSince -gt 0) {
+        $script:state.telegraphOwner=[string]$saved.telegraphOwner
+        $script:state.telegraphSince=[long]$saved.telegraphSince
+    }
     if ($saved.PSObject.Properties['autoPreviews']) { $script:state.autoPreviews = [bool]$saved.autoPreviews }
     $script:state.codexSince = [double]$saved.codexSince
     $script:state.codexReplayApplied = [long]$saved.codexReplayApplied
@@ -107,7 +111,9 @@ function Get-ControlDestination {
     try {
     $chat=Invoke-Api getChat @{chat_id=$group}
     if (!$chat.is_forum -or $chat.username -or (Invoke-Api getChatMemberCount @{chat_id=$group}) -ne 2) {return $owner}
-    if (!(Test-ForumRights $group $owner ($script:config.botToken -split ':')[0])) {return $owner}
+    if ($forumCheck.group -ne $group -or !$forumCheck.allowed) {
+        if (!(Test-ForumRights $group $owner ($script:config.botToken -split ':')[0])) {return $owner}
+    }
     return $group
     } catch {return $owner}
 }
@@ -119,14 +125,44 @@ function Test-ControlRoom($ChatMessage,$Sender) {
     return (Get-ControlDestination) -eq $script:state.forumChat
 }
 
+function Send-CommandFailure($Update) {
+    $callback=$Update.callback_query
+    $msg=if ($callback) {$callback.message} else {$Update.message}
+    $sender=if ($callback) {$callback.from} else {$msg.from}
+    $owner=[string]$script:config.codexChatId
+    if (!$owner -or $sender.is_bot -or [string]$sender.id -ne $owner -or $msg.sender_chat) {return}
+    if ($callback) {
+        Invoke-Api 'answerCallbackQuery' @{callback_query_id=$callback.id;text=(Get-Label 'commandFailed');show_alert=$true}|Out-Null
+        return
+    }
+    if (([string]$msg.text).Trim() -notmatch '^/\w+(?:@(\w+))?(?:\s|$)') {return}
+    if ($Matches[1] -and $Matches[1] -ne $script:forumUsername) {return}
+    $topicRoute=$null
+    if ($msg.chat.type -eq 'supergroup' -and [string]$msg.chat.id -eq $script:state.forumChat) {
+        $topicRoute=Get-CommandRoute $msg
+    } elseif ($msg.chat.type -ne 'private' -or [string]$msg.chat.id -ne $owner) {return}
+    Send-TopicText $owner (Get-Label 'commandFailed')
+}
+
 function Handle-Message($Message) {
     $controlTopic=$null
+    $topicRoute=$null
+    if ($Message.chat.type -eq 'private' -and [string]$Message.from.id -ne [string]$Message.chat.id) {return}
+    $typed=([string]$Message.text).Trim()
+    if ($typed.StartsWith('/')) {
+        if ($Message.sender_chat -or $Message.from.is_bot) {return}
+        if ($typed -match '^/\w+@(\w+)(?:\s|$)') {
+            if ([string]$Message.from.id -ne [string]$script:config.codexChatId -and $Message.chat.type -ne 'private') {return}
+            if ($Matches[1] -ne (Get-ForumBotName)) {return}
+        }
+    }
     $room=$false
     if (!$Message.sender_chat -and ([string]$Message.text).Trim() -match '^(?:меню|/(?:start|menu|help|commands|status|lang|language|updates|apps|open|favorites|running|shutdown|reboot|cancel|screenshot|preview_on|preview_off)(?:@(\w+))?)(?:\s|$)' ) {
         $recipient=$Matches[1]
         $room=Test-ControlRoom $Message $Message.from
-        if ($room -and $Message.is_topic_message -and $Message.message_thread_id -gt 1) {
-            $controlTopic=Get-CommandRoute $Message
+        if ($room) {
+            $origin=Get-CommandRoute $Message
+            if (!$origin.general) {$controlTopic=$origin}
         }
         if ($room -and $recipient -and $recipient -ne (Get-ForumBotName)) {return}
     }
@@ -144,7 +180,7 @@ function Handle-Message($Message) {
         }
         return
     }
-    if ((!$room -and $Message.chat.type -ne 'private') -or $Message.text -match '^/forum(?:_off)?(?:@\w+)?\s*$') {
+    if ((!$room -and $Message.chat.type -ne 'private') -or $typed -match '^/forum(?:_off)?(?:@\w+)?\s*$') {
         Handle-ForumMessage $Message
         return
     }
@@ -152,7 +188,7 @@ function Handle-Message($Message) {
     if ($room) {$owner=[string]$Message.chat.id}
     elseif (!$owner -or $Message.chat.type -ne 'private' -or [string]$Message.chat.id -ne $owner -or [string]$Message.from.id -ne $owner) {return}
     if (([string]$Message.text).Trim() -match '^/commands(?:@\w+)?$') {Show-CommandPicker $owner;return}
-    if (!$room -and $Message.text -match '^/control_(on|off)$') {
+    if (!$room -and $typed -match '^/control_(on|off)(?:@\w+)?$') {
         $script:state.controlGroup=if ($Matches[1] -eq 'on') {$script:state.forumChat} else {''}
         if (!$script:state.controlGroup -or (Get-ControlDestination) -ne $script:state.controlGroup) {
             $script:state.controlGroup=''
@@ -206,6 +242,9 @@ function Handle-Message($Message) {
     Show-BotGuide $owner 'status'
 }
 function Handle-Callback($Callback) {
+    $topicRoute=$null
+    $controlTopic=$null
+    if ($Callback.from.is_bot) {return}
     if (!(Test-CommandButton $Callback.data)) {
         if ([string]$Callback.from.id -eq [string]$script:config.codexChatId) {
             Invoke-Api 'answerCallbackQuery' @{callback_query_id=$Callback.id;text=(Get-Label 'cmdOff')} | Out-Null
@@ -215,8 +254,9 @@ function Handle-Callback($Callback) {
     if ($Callback.data -like 'update:*') { Invoke-ReleaseCallback $Callback; return }
     $room=$Callback.data -match '^(menu|pick|app|power|guide|lang):' -and (Test-ControlRoom $Callback.message $Callback.from)
     $controlTopic=$null
-    if ($room -and $Callback.message.is_topic_message -and $Callback.message.message_thread_id -gt 1) {
-        $controlTopic=Get-CommandRoute $Callback.message
+    if ($room) {
+        $origin=Get-CommandRoute $Callback.message
+        if (!$origin.general) {$controlTopic=$origin}
     }
     if (!$room -and ($Callback.message.chat.type -ne 'private' -or $Callback.data -like 'forum:*')) {
         Handle-ForumCallback $Callback
@@ -281,28 +321,25 @@ try {
     foreach ($key in @($script:state.notified.Keys)) {
         if (-not $key.StartsWith("$script:boot/")) { $script:state.notified.Remove($key) }
     }
-    $nextCodexScan = [DateTime]::MinValue
+    $script:nextCodexScan = [DateTime]::MinValue
+    $script:scanFailures = 0
     while ($true) {
         try {
             try { Send-ConsentAlerts } catch { Write-Log 'Consent notification failed.' }
-            Test-PowerTimer
-            Update-VoiceReply
-            if ($script:config.codexChatId -and [DateTime]::UtcNow -ge $nextCodexScan) {
-                $nextCodexScan = [DateTime]::UtcNow.AddSeconds(15)
-                try { Send-CodexNotifications }
-                catch {
-                    Write-Log 'Codex scan or Telegram notification failed. Will retry.'
-                    $nextCodexScan = [DateTime]::UtcNow.AddMinutes(1)
-                }
-            }
+            try {Test-PowerTimer} catch {Write-Log 'Timer check failed.'}
+            try {Update-VoiceReply} catch {Write-Log 'Voice processing failed.'}
+            Invoke-DueCodexScan
             Sync-BotMenu
-            $updates = @(Invoke-Api 'getUpdates' @{ offset = $script:state.offset; timeout = 5; limit = 20; allowed_updates = @('message', 'callback_query') })
+            $updates = @(Invoke-Api 'getUpdates' @{ offset = $script:state.offset; timeout = (Get-UpdateTimeout); limit = 20; allowed_updates = @('message', 'callback_query') })
             foreach ($update in $updates) {
                 try {
                     if ($update.message) { Handle-Message $update.message }
                     if ($update.callback_query) { Handle-Callback $update.callback_query }
                 }
-                catch { Write-Log $_.Exception.Message }
+                catch {
+                    Write-Log 'Update handler failed. The action was not automatically replayed.'
+                    try {Send-CommandFailure $update} catch {Write-Log 'Could not deliver command status.'}
+                }
                 $script:state.offset = [long]$update.update_id + 1
                 Save-State
                 if ($script:restartForUpdate) {if ($IsMacOS) {exit 42}; return}

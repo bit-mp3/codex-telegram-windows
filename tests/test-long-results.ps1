@@ -23,7 +23,7 @@ function Invoke-CodexBridge($Request){
         return $raw|ConvertFrom-Json
     }
     if ($Request.op -eq 'scan') {
-        $event=@{id=$id;key="$id/$case";long_result=$true;title='Title';brief='Short';at=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()}
+        $event=@{id=$id;key="$id/$case";long_result=$true;edit_stats=@{files=3;added=5;removed=2};title='Title';brief='Short';at=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()}
         if ($case -eq 'file') {$event.documents=@(@{id='doc';path='demo.pdf';size=3})}
         return [pscustomobject]@{events=@($event)}
     }
@@ -57,6 +57,7 @@ foreach ($case in 'detail','file','reject','pages') {
     @{type='event_msg';payload=@{type='task_complete';turn_id=$case;last_agent_message=$long}}|ConvertTo-Json -Compress|Add-Content $log -Encoding UTF8
     try {Send-CodexNotifications} catch {if ($case -ne 'pages' -or !$pageFails){throw}}
     Send-CodexNotifications
+    if ($case -in 'detail','file' -and $blocks[1].text -notlike '*3 *+5*2*') {throw 'Missing file stats in result'}
     if ($case -eq 'detail'){
         if ($blocks[-1].type -ne 'details' -or $blocks[-1].blocks[-1].text -notlike '*END' -or $counter -ne $first){throw 'Lost end of details'}
     } elseif ($case -eq 'file'){

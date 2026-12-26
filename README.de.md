@@ -4,7 +4,7 @@
 
 | Windows | macOS |
 | :---: | :---: |
-| [**Download ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.16.0/codex-telegram-windows-v0.16.0.zip) · [**Anleitung**](#einrichtung) | [**Download ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.16.0/CodexTelegram-macOS-v0.16.0.zip) · [**Anleitung**](docs/macos.md#install) |
+| [**Download ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.17.0/codex-telegram-windows-v0.17.0.zip) · [**Anleitung**](#einrichtung) | [**Download ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.17.0/CodexTelegram-macOS-v0.17.0.zip) · [**Anleitung**](docs/macos.md#install) |
 | PowerShell 5.1 · Python 3.10+ | PowerShell 7.4+ · Python 3.10+ |
 
 Bei der ersten Einrichtung gibt jeder Nutzer seinen eigenen BotFather-Token ein.
@@ -28,7 +28,7 @@ Bei der ersten Einrichtung gibt jeder Nutzer seinen eigenen BotFather-Token ein.
 > `➕ Ergänzen` `🛑 Stoppen`<br>
 > `📊 Statistik` `👁 Vorschau`
 
-**🎛 Steuerzentrale** · Nach der Kopplung kannst du eine Gruppe wählen oder im Privatchat bleiben. Sende `/forum` in einer Gruppe mit Themen und bestätige privat. Sind nur du und der Bot in der privaten Gruppe, sende privat `/control_on`. Öffne `/menu` im allgemeinen Thema für PC-Steuerung und Meldungen. Zurück mit `/control_off` im Privatchat.
+**🎛 Steuerzentrale** · Nach der Kopplung kannst du eine Gruppe wählen oder im Privatchat bleiben. Sende `/forum` in einer Gruppe mit Themen und bestätige privat. Sind nur du und der Bot in der privaten Gruppe, sende privat `/control_on`. Öffne `/menu` in jedem Thema. Für Aufgaben verwendet der Bot den verknüpften Chat oder fragt nach dem gewünschten Chat. Meldungen kommen im allgemeinen Thema an. Zurück mit `/control_off` im Privatchat.
 
 > [!IMPORTANT]
 > Der Bot liest **alle unterstützten lokalen Chats deines Codex-Profils**. Titel, Auszüge, Rückfragen und freigegebene Dateien können Telegram erreichen. Nutze einen eigenen Bot und zunächst den privaten Chat. Halte den Bot-Token geheim. In einer verknüpften Gruppe sehen alle Mitglieder die neuen Meldungen.
@@ -96,7 +96,7 @@ Zum Schluss wählst du die [App-Freigaben](#windows-apps). Die Einstellungen und
 powershell.exe -NoProfile -STA -ExecutionPolicy RemoteSigned -File .\Bot.ps1
 ```
 
-Lass das Fenster geöffnet und den PC eingeschaltet. Sende `/status` und starte eine kurze lokale Aufgabe. Der Bot prüft die Protokolle normalerweise alle 15 Sekunden. Beim ersten Start überspringt er frühere Ergebnisse. Mit **Strg+C** beendest du ihn.
+Lass das Fenster geöffnet und den PC eingeschaltet. Sende `/status` und starte eine kurze lokale Aufgabe. Der Bot prüft die Protokolle normalerweise alle 3-5 Sekunden. Beim ersten Start überspringt er frühere Ergebnisse. Mit **Strg+C** beendest du ihn.
 
 ## Befehle
 

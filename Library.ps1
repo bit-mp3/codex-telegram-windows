@@ -99,7 +99,8 @@ function Handle-LibraryMessage($Message,$Binding) {
         Send-TopicText $owner (Get-Label 'noChat')
         return $true
     }
-    if ($action -eq 'file') {Send-LibraryFile $thread $query}
+    if ($action -eq 'file' -and !$query) {Show-LibraryPage $thread 'files' '' 0}
+    elseif ($action -eq 'file') {Send-LibraryFile $thread $query}
     else {Show-LibraryPage $thread $action $query 0}
     return $true
 }
@@ -112,7 +113,7 @@ function Handle-LibraryCallback($Callback,$Binding) {
     $owner=[string]$script:config.codexChatId
     if (!$owner -or [string]$Callback.from.id -ne $owner) {return $true}
     if (!$entry -or $entry.mid -ne $Callback.message.message_id -or $entry.scope -ne (Get-LibraryScope) -or
-        $entry.expires -lt [datetime]::UtcNow -or ($topicRoute -and $entry.thread -ne $Binding.thread)) {
+        $entry.expires -lt [datetime]::UtcNow -or !(Test-TargetThread $Binding $entry.thread)) {
         Invoke-Api 'answerCallbackQuery' @{callback_query_id=$Callback.id;text=(Get-Label 'questionClosed')}|Out-Null
         return $true
     }

@@ -4,7 +4,7 @@
 
 ## English
 
-Use `/tasks` in a Codex topic or reply to a bot result in private. A private command can also take a chat UUID after its name. Keep group membership restricted. Members see results, voice drafts, search excerpts and requested files. PC controls stay private by default. Commands require the paired account. Enable continuation before running tasks.
+Use `/tasks` in private or in any topic. In a linked topic, commands such as `/history` and `/model` use that topic’s chat. Otherwise reply to the result or choose a chat using the buttons. The picker expires after five minutes and does not link a new topic. Group selection requires an owner-only control room. A private command can also take a chat UUID after its name. Keep group membership restricted. Members see results, voice drafts, search excerpts and requested files. PC controls stay private by default. Commands require the paired account. Enable continuation before running tasks.
 
 ### Live card
 
@@ -12,7 +12,7 @@ The card shows the model and reasoning effort when logged. The bar counts comple
 
 ### Run and monitor
 
-- A topic keeps one progress message per turn. It updates on scans as public Codex messages appear, usually about every 15 seconds. The API does not stream individual tokens. In private use `/live_on` or `/live_off`. A connected group takes precedence.
+- A topic keeps one progress message per turn. It updates on scans as public Codex messages appear, normally after a 3 second pause during active work or 5 seconds when idle. The API does not stream individual tokens. In private use `/live_on` or `/live_off`. A connected group takes precedence.
 - `/add Fix the title too` uses the Codex queue during a running turn. An idle chat receives a new prompt. `/stop` targets only a still-running CLI process started by this bot. It cannot stop a Desktop-owned turn or undo edits. `/repeat` repeats the most recent plain request after confirmation.
 - `/model` selects the model and reasoning effort for future bot CLI launches in that chat. Desktop sessions and already running tasks keep their own settings.
 - `/queue` lists pending tasks. Add one with `/queue Check the report`. To add up to ten at a time, separate prompts with a line containing only `---`. A chat holds up to 30 tasks. `/dequeue 2` cancels pending item 2.
@@ -37,7 +37,7 @@ Optional SOCKS fallback is disabled by default. Stop the bot. In `%LOCALAPPDATA%
 
 Отправьте `/tasks` в теме Codex или ответьте командой на результат в личке. В личке после команды можно указать ID из `/codex`. Для запуска заданий включите продолжение чатов. Все участники группы видят запрошенные файлы и фрагменты истории. Управляет ботом только владелец.
 
-- В теме бот редактирует сообщение по мере появления публичных обновлений Codex. Проверка обычно идёт раз в 15 секунд. Посимвольной трансляции нет. Для лички есть `/live_on` и `/live_off`. Подключённая группа имеет приоритет.
+- В теме бот редактирует сообщение по мере появления публичных обновлений Codex. Пауза между проверками обычно составляет 3 секунды при активной работе и 5 секунд в ожидании. Посимвольной трансляции нет. Для лички есть `/live_on` и `/live_off`. Подключённая группа имеет приоритет.
 - `/add Проверь также заголовок` добавляет сообщение в очередь Codex или запускает задание в свободном чате. `/stop` останавливает только процесс CLI, запущенный ботом. Остановить чужой процесс Desktop и отменить уже внесённые изменения так нельзя. `/repeat` повторяет последний текстовый запрос с подтверждением.
 - `/model` задаёт модель и глубину рассуждения для следующих запусков CLI из бота. Настройки открытого окна Codex не меняются.
 - `/queue` показывает очередь. `/queue Проверь отчёт` добавляет задачу. Разделяйте задания строкой `---`. За раз можно добавить до 10 заданий, в очереди одного чата до 30. `/dequeue 2` снимает с очереди задание номер 2.

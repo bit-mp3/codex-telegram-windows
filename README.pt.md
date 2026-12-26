@@ -4,7 +4,7 @@
 
 | Windows | macOS |
 | :---: | :---: |
-| [**Baixar ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.16.0/codex-telegram-windows-v0.16.0.zip) · [**Guia**](#instalação) | [**Baixar ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.16.0/CodexTelegram-macOS-v0.16.0.zip) · [**Guia**](docs/macos.md#install) |
+| [**Baixar ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.17.0/codex-telegram-windows-v0.17.0.zip) · [**Guia**](#instalação) | [**Baixar ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.17.0/CodexTelegram-macOS-v0.17.0.zip) · [**Guia**](docs/macos.md#install) |
 | PowerShell 5.1 · Python 3.10+ | PowerShell 7.4+ · Python 3.10+ |
 
 Cada usuário informa seu próprio token do BotFather na primeira configuração.
@@ -28,7 +28,7 @@ Cada usuário informa seu próprio token do BotFather na primeira configuração
 > `➕ Adicionar` `🛑 Parar`<br>
 > `📊 Estatísticas` `👁 Prévia`
 
-**🎛 Painel de controle** · Após vincular o bot, escolha um grupo ou continue no privado. Envie `/forum` no grupo com tópicos e confirme no privado. Se só você e o bot estiverem no grupo privado, envie `/control_on` no privado. Abra `/menu` no tópico geral para controlar o PC e receber avisos. Volte com `/control_off` no privado.
+**🎛 Painel de controle** · Após vincular o bot, escolha um grupo ou continue no privado. Envie `/forum` no grupo com tópicos e confirme no privado. Se só você e o bot estiverem no grupo privado, envie `/control_on` no privado. Abra `/menu` em qualquer tópico. Para tarefas, o bot usa a conversa vinculada ou pede que você escolha uma. Os avisos chegam ao tópico geral. Volte com `/control_off` no privado.
 
 > [!IMPORTANT]
 > Use um bot exclusivo e comece em uma conversa privada. O bot consulta **todas as conversas locais compatíveis do seu perfil do Codex**. Títulos, trechos de respostas, perguntas e informações sobre o andamento das tarefas podem chegar ao Telegram. Se você trabalha com dados confidenciais, confira o que pode compartilhar e mantenha desativado o envio automático de arquivos. Nunca cole o token em conversas, comandos ou relatos de problemas no GitHub.
@@ -96,7 +96,7 @@ Cole o token no campo oculto do PowerShell. Em até três minutos, envie a linha
 powershell.exe -NoProfile -STA -ExecutionPolicy RemoteSigned -File .\Bot.ps1
 ```
 
-Deixe a janela aberta e mantenha a sessão do Windows conectada. Envie `/status` e peça ao Codex uma resposta curta em uma nova conversa local. O bot costuma verificar os registros a cada 15 segundos. Na primeira execução, ignora os resultados anteriores. Pressione **Ctrl+C** para parar e repita o comando para iniciar novamente.
+Deixe a janela aberta e mantenha a sessão do Windows conectada. Envie `/status` e peça ao Codex uma resposta curta em uma nova conversa local. O bot costuma verificar os registros a cada 3-5 segundos. Na primeira execução, ignora os resultados anteriores. Pressione **Ctrl+C** para parar e repita o comando para iniciar novamente.
 
 ## Comandos
 

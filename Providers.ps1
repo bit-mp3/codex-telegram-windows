@@ -25,7 +25,7 @@ function Handle-ProviderMessage($Message,$Binding) {
     if ($Message.chat.type -eq 'private' -and $group -eq $owner) {
         $topicRoute=$null
         $Binding=$script:state.codexReplies[[string]$Message.reply_to_message.message_id]
-    } elseif ($Message.chat.type -eq 'supergroup' -and $group -eq $script:state.forumChat -and $Message.is_topic_message -and [long]$Message.message_thread_id -gt 1) {
+    } elseif ($Message.chat.type -eq 'supergroup' -and $group -eq $script:state.forumChat) {
         $topicRoute=Get-CommandRoute $Message
         $Binding=Get-TopicBinding $group $topicRoute.topic
     } else {return $false}
@@ -65,7 +65,7 @@ function Handle-ProviderMessage($Message,$Binding) {
     $messageId=if ($topicRoute) {Get-ForumJobId $group $Message.message_id} else {[string]$Message.message_id}
     try {
         $result=Invoke-CodexBridge @{op='provider';action=$action;source=$source;thread=$thread;message=$messageId;prompt=$prompt}
-        if ($result.status -eq 'accepted' -and $topicRoute -and !$thread -and $result.thread -match "^$source/[0-9a-f]{32}$") {
+        if ($result.status -eq 'accepted' -and $topicRoute -and !$topicRoute.general -and !$thread -and $result.thread -match "^$source/[0-9a-f]{32}$") {
             $script:state.forumTopics["$group/$($result.thread)"]=@{group=$group;topic=$topicRoute.topic;thread=$result.thread;turn='';progress=0;last=''}
             Save-State
         }

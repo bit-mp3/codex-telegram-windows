@@ -1,4 +1,4 @@
-﻿param([string]$PythonPath, [ValidateSet('ru','en','es','de','fr','pt','uk')][string]$Language)
+﻿param([string]$PythonPath, [ValidateSet('ru','en','es','de','fr','pt','uk')][string]$Language, [switch]$PassThru)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Language.ps1')
 if ($Language) { $script:uiLanguage = $Language.ToLowerInvariant() }
@@ -70,3 +70,4 @@ $settings | ConvertTo-Json | Set-Content -LiteralPath "$path.tmp" -Encoding UTF8
 Move-Item -LiteralPath "$path.tmp" -Destination $path -Force
 & (Join-Path $PSScriptRoot 'ConfigureApps.ps1') -Language $script:uiLanguage
 Write-Host (Get-Label 'done')
+if ($PassThru) {return $true}

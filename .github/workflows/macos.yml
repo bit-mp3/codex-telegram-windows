@@ -24,7 +24,7 @@ jobs:
         run: |
           export TEMP="$RUNNER_TEMP"
           failed=0
-          for test in mac-runtime mac-apps update commands guide forum-commands menu tables documents additions hooks reply-routing long-results; do
+          for test in mac-runtime mac-apps update commands guide forum-commands command-routes menu tables documents additions hooks reply-routing long-results telegraph polling; do
             pwsh -NoLogo -NoProfile -File "./tests/test-$test.ps1" -Source "$PWD" || failed=1
           done
           exit "$failed"

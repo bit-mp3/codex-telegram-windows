@@ -4,7 +4,7 @@
 
 | Windows | macOS |
 | :---: | :---: |
-| [**Download ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.16.0/codex-telegram-windows-v0.16.0.zip) · [**Setup**](#installation) | [**Download ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.16.0/CodexTelegram-macOS-v0.16.0.zip) · [**Setup**](docs/macos.md#install) |
+| [**Download ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.17.0/codex-telegram-windows-v0.17.0.zip) · [**Setup**](#installation) | [**Download ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.17.0/CodexTelegram-macOS-v0.17.0.zip) · [**Setup**](docs/macos.md#install) |
 | PowerShell 5.1 · Python 3.10+ | PowerShell 7.4+ · Python 3.10+ |
 
 Each user enters their own BotFather token at first setup.
@@ -30,7 +30,7 @@ Each user enters their own BotFather token at first setup.
 > `➕ Add` `🛑 Stop`<br>
 > `📊 Stats` `👁 Preview`
 
-**🎛 Control room** · After pairing, choose a group or stay in the private chat. Send `/forum` in a group with topics and confirm privately. If the private group contains only you and your bot, send `/control_on` privately. Open `/menu` in General for PC controls and account alerts. Use `/control_off` privately to switch back.
+**🎛 Control room** · After pairing, choose a group or stay in the private chat. Send `/forum` in a group with topics and confirm privately. If the private group contains only you and your bot, send `/control_on` privately. Open `/menu` in any topic. Task commands use the linked chat or offer a chat picker. Account alerts go to General. Use `/control_off` privately to switch back.
 
 | Integration | What you can do |
 | --- | --- |
@@ -76,6 +76,12 @@ Upgrade older installations manually once. Starting with v0.13.0, use /updates a
 
 Use Windows 10 or 11, Windows PowerShell 5.1, the system `curl.exe`, [Python 3.10+](https://www.python.org/downloads/) and [Codex](https://developers.openai.com/codex/). Finish one local Codex task first. To continue chats, sign in to [Codex CLI](https://developers.openai.com/codex/cli/) on the same account.
 
+**Quick setup for the current source tree.** Open PowerShell in the extracted project directory. This command creates or reuses `.venv`, installs a binary Pillow package if needed, asks for your token and permissions, then runs offline checks. Omit `-Start` to keep the bot stopped. Run `.\Doctor.ps1` separately for diagnostics. For optional voice input during pairing, use the manual instructions below.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Install.ps1 -Language en -Start
+```
+
 Run PowerShell as your regular user. Clone the repository or [download the ZIP](https://github.com/bit-mp3/codex-telegram-windows/archive/refs/heads/main.zip) and open the extracted folder. Skip the first two commands if using the ZIP.
 
 ```powershell
@@ -113,7 +119,7 @@ Paste the token into the hidden prompt. Within three minutes, send the complete 
 powershell.exe -NoProfile -STA -ExecutionPolicy RemoteSigned -File .\Bot.ps1
 ```
 
-Keep the window open. Send `/status` and ask Codex to reply with a single word in a new local chat. The bot normally checks logs every 15 seconds. Earlier completions are skipped on first launch. Press **Ctrl+C** to stop. Use the same command to restart.
+Keep the window open. Send `/status` and ask Codex to reply with a single word in a new local chat. The bot normally checks logs every 3-5 seconds. Earlier completions are skipped on first launch. Press **Ctrl+C** to stop. Use the same command to restart.
 
 ## Telegram topics
 
