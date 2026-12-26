@@ -8,8 +8,11 @@ $script:commandPages=@(
     [ordered]@{forum='menuForum';forum_off='menuForumOff';control_on='cmdControl';control_off='cmdControl';live_on='cmdLive';live_off='cmdLive'}
     [ordered]@{stats='btnStats';changes='btnDiff';claude='Claude Code';gemini='Gemini CLI';apps='menuApps';open='menuOpen';favorites='menuFavorites';running='menuRunning'}
     [ordered]@{screenshot='menuScreen';shutdown='menuShutdown';reboot='menuReboot';cancel='menuCancel'}
+    [ordered]@{attach='ws_attach';rename='ws_rename';topicstatus='ws_topicstatus';mirror='ws_mirror';approvals='ws_approvals'}
+    [ordered]@{projects='ws_projects';project='ws_project';tree='ws_tree';read='ws_read';diff='ws_diff';usage='ws_usage';doctor='ws_doctor'}
+    [ordered]@{agents='ws_agents';fork='ws_fork';plan='ws_plan';goal='ws_goal';compact='ws_compact'}
 )
-$script:pageTitles='guideBot','guideChats','taskQueue','guideResults','menuForum','navApps','navComputer'
+$script:pageTitles='guideBot','guideChats','taskQueue','guideResults','menuForum','navApps','navComputer','menuForum','ws_projects','guideChats'
 $script:optionalCommands=@(foreach ($pageMap in $script:commandPages) {$pageMap.Keys})
 $script:basicCommands='status','active','codex','tasks','hooks','language','updates','pause','resume','paused','stop','add','preview','forum','forum_off'
 

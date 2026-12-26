@@ -416,6 +416,9 @@ function Handle-TaskMessage($Message,$Binding) {
         if (!$Matches[1] -or $Matches[1] -eq (Get-ForumBotName)) {Show-HookStatus $owner $Binding.thread}
         return $true
     }
+    if (Handle-TopicCommand $Message $Binding) {return $true}
+    if (Handle-ProjectCommand $Message $Binding) {return $true}
+    if (Handle-WorkspaceCommand $Message $Binding) {return $true}
     if (Handle-ProviderMessage $Message $Binding) {return $true}
     $typed=([string]$Message.text).Trim()
     if (!$Binding.thread -and $typed -match '(?is)^/(model|repeat|pause|stop|add|archive|unarchive|queue|later|dequeue|compare|history|search|stats|changes|files|file|preview)(?:@(\w+))?(?:\s+(.+))?$') {
@@ -506,6 +509,8 @@ function Handle-TaskMessage($Message,$Binding) {
 }
 
 function Handle-TaskCallback($Callback,$Binding) {
+    if (Handle-CompactCallback $Callback $Binding) {return $true}
+    if (Handle-ProjectCallback $Callback $Binding) {return $true}
     if ($Callback.data -match '^target:([a-f0-9]{32})/(p?\d{1,5}|x)$') {
         Invoke-TargetCallback $Callback $Binding $Matches[1] $Matches[2]
         return $true

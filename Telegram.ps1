@@ -9,11 +9,22 @@
     $viaProxy=$port -and $script:preferProxyUntil -gt [datetime]::UtcNow
     try {return Invoke-TelegramTransport @PSBoundParameters -SocksPort $(if ($viaProxy) {$port} else {0})}
     catch {
-        if (!$port -or $_.Exception.Message -notmatch '^Telegram connection failed \((6|7|28|35|56)\)') {throw}
+        # A rate-limit rejection contains a definite retry window. Do not retry
+        # an ambiguous send, even after the connection recovers.
+        if ($_.Exception.Message -match '^Telegram API: Too Many Requests: retry after ([1-5])$') {
+            Start-Sleep -Seconds ([int]$Matches[1])
+            return Invoke-TelegramTransport @PSBoundParameters -SocksPort $(if ($viaProxy) {$port} else {0})
+        }
+        if ($_.Exception.Message -notmatch '^Telegram connection failed \((5|6|7|28|35|52|55|56|97)\)') {throw}
         $code=$Matches[1]
+        if (!$port) {
+            if ($Method -notmatch '^(get|download)') {throw}
+            Start-Sleep -Milliseconds 400
+            return Invoke-TelegramTransport @PSBoundParameters -SocksPort 0
+        }
         $script:preferProxyUntil=if ($viaProxy) {[datetime]::MinValue} else {[datetime]::UtcNow.AddMinutes(5)}
         # A timed out write may already have reached Telegram. Never replay it here.
-        if ($code -in '28','56' -and $Method -notmatch '^(get|download)') {throw}
+        if ($code -in '28','52','55','56' -and $Method -notmatch '^(get|download)') {throw}
         return Invoke-TelegramTransport @PSBoundParameters -SocksPort $(if ($viaProxy) {0} else {$port})
     }
 }

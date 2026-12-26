@@ -133,6 +133,7 @@ function Submit-CodexFiles($Items) {
         return
     }
     $sent = Invoke-TopicApi 'sendMessage' @{chat_id=$owner;text=(Get-Label 'uploadAccepted' @($res.title,$ordered.Count))}
+    if ($res.receipt) {Watch-Delivery $res.receipt $ref.thread $sent.message_id}
     if ($sent.message_id) {
         $script:state.codexReplies[(Get-RouteKey $sent.message_id)] = @{
             thread=$ref.thread;title=$res.title;at=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
@@ -145,7 +146,10 @@ function Send-CodexPrompt($ChatId,$Thread,$Prompt,$MessageId) {
     $tracking=@{}
     $response=Submit-CodexPrompt $Thread $Prompt $MessageId -TextMessage -Tracking $tracking
     if (!$tracking.accepted -or $topicRoute) {
-        if ($response) {Send-TopicText $ChatId $response}
+        if ($response -and $tracking.receipt) {
+            $sent=Invoke-TopicApi 'sendMessage' @{chat_id=$ChatId;text=$response}
+            Watch-Delivery $tracking.receipt $Thread $sent.message_id
+        } elseif ($response) {Send-TopicText $ChatId $response}
         return
     }
     # Private chats have no topic binding. Remember only IDs of accepted prompts
@@ -155,6 +159,7 @@ function Send-CodexPrompt($ChatId,$Thread,$Prompt,$MessageId) {
     if ($response) {
         $sent=Invoke-TopicApi 'sendMessage' @{chat_id=$ChatId;text=$response}
         if ($sent.message_id) {$script:state.codexReplies[[string]$sent.message_id]=$ref}
+        if ($tracking.receipt) {Watch-Delivery $tracking.receipt $Thread $sent.message_id}
     }
     Save-State
 }
@@ -170,7 +175,7 @@ function Submit-CodexPrompt([string]$Thread, [string]$Prompt, [string]$MessageId
             return
         }
         if ($result.accepted) {
-            if ($null -ne $Tracking) {$Tracking.accepted=$true}
+            if ($null -ne $Tracking) {$Tracking.accepted=$true;$Tracking.receipt=$result.receipt}
             return (Get-Label 'accepted' @($result.title))
         }
     } catch { Write-Log 'Codex request failed.' }
@@ -746,10 +751,14 @@ function Send-CodexNotifications {
     }
     $since = [Math]::Max([double]$script:state.codexSince, $now - 604800)
     $checkPause=$script:config.allowResume -and [datetime]::UtcNow -ge $script:nextPauseCheck
-    $result = Invoke-CodexBridge @{ op = 'scan'; paused=$checkPause; runQueue = [bool]$script:config.allowResume; forum = [bool]($script:state.forumChat -or $script:state.liveSince); since = $since; dialogs = [bool]$script:config.allowAlerts }
+    $mirrorSince=if ($script:state.forumChat -and $script:state.mirrorGroup -eq $script:state.forumChat -and (Test-BotCommand 'mirror')) {[double]$script:state.mirrorSince} else {0}
+    $topicIds=@($script:state.forumTopics.Values | Where-Object {$_.group -eq $script:state.forumChat} | ForEach-Object {$_.thread})
+    $result = Invoke-CodexBridge @{ op = 'scan'; topicIds=$topicIds; mirrorSince=$mirrorSince; receipts=@($script:state.deliveryStatus.Keys); paused=$checkPause; runQueue = [bool]$script:config.allowResume; forum = [bool]($script:state.forumChat -or $script:state.liveSince); since = $since; dialogs = [bool]$script:config.allowAlerts }
     if ($result.error -or -not $result.PSObject.Properties['events']) { throw 'Could not read Codex events.' }
     try {Sync-QuestionAnswers} catch {Write-Log 'Question receipt check failed.'}
     Sync-TopicStarts
+    try {Send-NativeInteractions $result.native} catch {Write-Log 'Native interaction pending.'}
+    try {Sync-DeliveryStatus $result.receipts} catch {Write-Log 'Delivery receipt pending.'}
     try {Sync-PausedTasks -Snapshot $result.paused} catch {Write-Log 'Pause scan failed.'}
     foreach ($item in $result.activity) {
         if (!$item.ended -and $item.live.fresh) {$script:scanActive=$true;break}
@@ -770,6 +779,10 @@ function Send-CodexNotifications {
         foreach ($item in $result.activity) {
             try { Update-ForumActivity $item } catch { Write-Log 'Topic progress failed.' }
         }
+    }
+    try {Sync-TopicLifecycle $result} catch {Write-Log 'Topic lifecycle sync failed.'}
+    if ($mirrorSince -and $result.mirrored) {
+        try {Send-MirroredMessages $result.mirrored} catch {$retryDocuments=$true;Write-Log 'Message sync pending.'}
     }
     foreach ($event in @($result.events)) {
         $sent = $script:state.codexSent.ContainsKey([string]$event.key)

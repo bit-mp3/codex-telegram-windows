@@ -18,7 +18,15 @@ After connecting a private group with only the owner and bot, send `/control_on`
 
 ### Writing in a topic
 
-The paired owner can send plain text directly in a linked Codex topic. In a new topic, send the first prompt as text and choose a model from the buttons within 15 minutes. Restarting the bot clears unconfirmed prompts. A confirmed task uses its own folder under `Documents/Codex/Telegram`. Further messages go to that same conversation. Chat continuation must be enabled.
+The paired owner can send plain text directly in a linked Codex topic. In a new topic, send the first prompt as text and choose a model from the buttons within 15 minutes. Restarting the bot clears unconfirmed prompts. By default a confirmed task uses its own folder under `Documents/Codex/Telegram`. Further messages go to that same conversation. Chat continuation must be enabled.
+
+### Names, status and linking
+
+- In a new topic, choose `/project` before sending the first task to allow edits in a recent project instead of the default folder. Confirm only a directory you trust. Use `/tree` to browse the selected directory. `/read` and `/diff` open the picker for supported text files. Check the recipient before sharing code.
+- To continue an existing chat, send `/attach` or `/attach invoice` in an empty topic. The picker shows matching unlinked chats among the 100 most recent local conversations for five minutes. It cannot replace another binding or a pending model selection. Use `/fork Name` in a linked topic to start a separate conversation with the parent context. In private, reply to the fork card to continue. A fork shares the project directory.
+- Telegram creation and rename events synchronize the name with Codex in your private control group. When an old topic has no recorded title, the next task can adopt the Codex name in the private control group. Use `/rename Invoice export` to set both names or `/topicstatus on` inside the topic to adopt the Codex title. The bot keeps the numeric job folder for file compatibility.
+- 🟢 Working · 🟡 Waiting for an answer · ⏳ No recent activity · ⏸ Paused · ⏹ Stopped · ✅ Done · 🔴 Error. Percentages can be estimates. While working, the percentage in the title refreshes at most once a minute. Telegram can delay updates. After ten minutes of inactivity or a pending long-running question, check `/active`. Silence alone does not mean a crash. `/topicstatus off` restores the base names gradually and disables delay reminders.
+- `/mirror on` copies future desktop prompts to linked topics, where other readers may see personal content. Keep it off for sensitive projects. `/mirror off` stops new copies. Previously sent messages remain. Supported one-time decisions for bot tasks require `/approvals on` in private chat. Neither setting grants Windows or macOS permissions.
 
 ## Настройка
 
@@ -32,7 +40,15 @@ The paired owner can send plain text directly in a linked Codex topic. In a new 
 
 ### Как писать в тему
 
-Владелец может писать прямо в связанную тему Codex. Чтобы начать новый чат, создайте тему, отправьте первое задание текстом и выберите модель кнопкой в течение 15 минут. Перезапуск бота сбрасывает неподтверждённые запросы. Для работы создаётся отдельная папка в `Documents/Codex/Telegram`. Следующие сообщения продолжат тот же чат. В настройках нужно включить продолжение чатов.
+Владелец может писать прямо в связанную тему Codex. Чтобы начать новый чат, создайте тему, отправьте первое задание текстом и выберите модель кнопкой в течение 15 минут. Перезапуск бота сбрасывает неподтверждённые запросы. По умолчанию для работы создаётся отдельная папка в `Documents/Codex/Telegram`. Следующие сообщения продолжат тот же чат. В настройках нужно включить продолжение чатов.
+
+### Названия, статусы и привязка
+
+- Чтобы первое задание могло менять файлы в существующем проекте, перед отправкой текста выполните `/project` и подтвердите выбор папки. Выбирайте только доверенный каталог. `/tree` показывает содержимое папки. `/read` и `/diff` предлагают выбрать поддерживаемый текстовый файл. Перед отправкой кода проверьте, кому он будет виден.
+- Чтобы продолжить существующий чат, отправьте в пустой теме `/attach` или `/attach смета`. Бот найдёт среди ста последних локальных чатов подходящие без привязки. Кнопки работают пять минут. Заменить существующую привязку или обойти выбор модели нельзя. В связанной теме `/fork Имя` создаёт отдельную беседу с контекстом родителя. В личке продолжайте ответом на карточку. Папка проекта у обеих бесед общая.
+- В закрытой группе управления бот переносит название новой темы в Codex и синхронизирует переименования. Если у старой темы название не сохранено, задайте его командой `/rename Расчёт сметы` или отправьте `/topicstatus on` в самой теме, чтобы взять название из Codex. Числовое имя рабочей папки сохраняется для совместимости.
+- 🟢 В работе · 🟡 Ждёт ответа · ⏳ Давно нет событий · ⏸ Пауза · ⏹ Остановлено · ✅ Готово · 🔴 Ошибка. Процент может быть приблизительным. Во время работы процент в названии обновляется не чаще раза в минуту. Telegram может задерживать изменения. Через десять минут без событий или при долгом ожидании ответа проверьте `/active`. Отсутствие событий само по себе не означает сбой. `/topicstatus off` постепенно убирает метки и отключает напоминания о задержках.
+- `/mirror on` копирует новые запросы с компьютера в связанные темы. Их смогут прочитать другие участники с доступом к темам. Для личных проектов оставьте копирование выключенным. `/mirror off` остановит отправку новых копий. Старые сообщения останутся. Для разовых решений по поддерживаемым запросам заданий бота включите `/approvals on` в личке. Обе настройки сохраняют действующие ограничения Windows и macOS.
 
 ## Claude Code, Gemini CLI and custom apps
 

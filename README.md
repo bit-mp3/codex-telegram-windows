@@ -4,7 +4,7 @@
 
 | Windows | macOS |
 | :---: | :---: |
-| [**Download ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.17.0/codex-telegram-windows-v0.17.0.zip) · [**Setup**](#installation) | [**Download ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.17.0/CodexTelegram-macOS-v0.17.0.zip) · [**Setup**](docs/macos.md#install) |
+| [**Download ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.18.0/codex-telegram-windows-v0.18.0.zip) · [**Setup**](#installation) | [**Download ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.18.0/CodexTelegram-macOS-v0.18.0.zip) · [**Setup**](docs/macos.md#install) |
 | PowerShell 5.1 · Python 3.10+ | PowerShell 7.4+ · Python 3.10+ |
 
 Each user enters their own BotFather token at first setup.
@@ -126,7 +126,7 @@ Keep the window open. Send `/status` and ask Codex to reply with a single word i
 1. After pairing, enable **Topics** in a private supergroup. You and the bot must be administrators. Grant the bot **Manage Topics** and permission to send messages and media.
 2. As yourself, send `/forum@YourBotName` in the group. In the bot's private chat, check the group name and ID and confirm within five minutes.
 3. Start a local task. The first new event creates a topic. Progress, questions, context warnings and results go there without a second copy in private. Existing history is not imported.
-4. To start from Telegram, create a topic and type your task. **Pick a model within 15 minutes.** The list comes from your local Codex model cache. Restarting the bot clears pending choices. The first task runs with `workspace-write` in a separate folder under `Documents\Codex\Telegram`. Later replies and context handoffs use `read-only`.
+4. To start from Telegram, create a topic and type your task. **Pick a model within 15 minutes.** The list comes from your local Codex model cache. Restarting the bot clears pending choices. By default, the first task runs with `workspace-write` in a separate folder under `Documents\Codex\Telegram`. Later replies and context handoffs use `read-only`.
 5. Type directly in a linked topic to continue. You can also send voice notes or files when enabled. Reply to a particular question to answer it or reply to a result with `/preview` for screenshots.
 
 Only the paired owner can control the bot. **Everyone in the group can read posted files and voice drafts from all connected chats.** PC controls, global settings and account alerts stay private by default. Use `/forum_off` privately to disconnect. This keeps messages already posted in the group.
@@ -181,6 +181,18 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\ConfigureApps.ps
 ```
 
 Apps open in your signed-in Windows session. A launch request does not guarantee a visible window. The bot uses the local catalog and accepts no paths, URLs or command arguments. Some shortcuts, administrative tools and installers are excluded.
+
+## Projects and topics
+
+In a new topic, choose a recent folder with `/projects` or `/project`. Confirm only if the first task may edit that folder. With file access enabled, use `/tree`, `/read` and `/diff` to browse folders, preview text and compare a file with Git HEAD.
+
+Use `/attach` in an empty topic to pick an unlinked chat. `/rename Name` updates both titles. `/topicstatus off` hides live markers and stops delay alerts. Switch them back on with `/topicstatus on`.
+
+`/fork Name` branches the conversation into a new topic. `/plan on` enables planning for subsequent supported tasks. Use `/plan off` to exit. `/goal` shows the goal. Add an objective or `pause`, `resume`, `clear`. Confirm `/compact` to summarize the context. These features depend on your experimental Codex App Server version.
+
+`/agents` detects supported local tools. `/usage` shows available limits and context. `/doctor` checks local components. Selecting a tool does not sign you in.
+
+**Opt in separately.** In your private control group, `/mirror on` copies new desktop prompts into linked topics. Anyone who can read those topics can see them. `/mirror off` stops future copies. Only in private chat, `/approvals on` enables supported one-time Codex decisions for bot tasks. Turn it off with `/approvals off`. System dialogs stay on the computer.
 
 ## Commands
 

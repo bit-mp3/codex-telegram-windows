@@ -2,6 +2,7 @@
 
 import task_control
 import task_queue
+import workspace_control as workspace
 import base64
 import hashlib
 import html
@@ -125,17 +126,19 @@ def titles():
 def summary(info, names):
     cwd = Path(info["cwd"])
     name = names.get(info["id"]) or cwd.name or info["id"]
+    if re.fullmatch(r"9[0-9]{18}", name):
+        name = "Codex · " + info["id"][:8]
     return {"id": info["id"], "title": " ".join(brief_result(name).split())[:120] or "Codex"}
 
 
-def recent():
+def recent(limit=8):
     names = titles()
     result = []
     for path in session_paths():
         info = metadata(path)
         if info:
             result.append(summary(info, names))
-        if len(result) >= 8:
+        if len(result) >= limit:
             break
     return {"threads": result}
 
@@ -349,11 +352,16 @@ def progress_estimate(elapsed, history, steps, baseline=None):
         if done and elapsed:
             return None, max(1, round(elapsed * (total - done) / done))
     samples = [v for v in history[-30:] if 0 < v < 14400]
+    # Short past turns should not dominate the estimate after a long task
+    # already outlasted them. Require enough survivors to ignore single outliers.
+    survivors = [v for v in samples if v > elapsed]
+    if len(survivors) >= 3 and len(survivors) * 2 <= len(samples):
+        samples = survivors
     typical = statistics.median(samples) if samples else baseline
     if not typical:
         return None, None
     # Beyond the typical duration keep a tail instead of claiming completion.
-    remaining = max(1, round(max(typical - elapsed, typical / 5)))
+    remaining = max(1, round(max(typical - elapsed, typical / 5, (elapsed * typical) ** 0.5 / 8)))
     pct = min(99, int(100 * elapsed / (elapsed + remaining)))
     return (None if steps else pct), remaining
 
@@ -611,7 +619,8 @@ def scan_entry(path, names, since, cached):
                 usage=usage, activity=state)
 
 
-def scan(since, dialogs=False, forum=False):
+def scan(since, dialogs=False, forum=False, mirror_since=0, topics=()):
+    mirrored = []
     activity = {}
     names = titles()
     events = []
@@ -635,6 +644,19 @@ def scan(since, dialogs=False, forum=False):
             # A chat can be archived while we are scanning.
             continue
         updated_files[str(path)] = entry
+        if forum and mirror_since and state.get("thread", {}).get("id") in topics:
+            try:
+                mirrored.extend(workspace.desktop_prompts(sys.modules[__name__], path, state["thread"]["id"],
+                                                          entry["cursor"], max(since, mirror_since)))
+            except (OSError, ValueError, TypeError, KeyError):
+                pass
+        if state and state.get("thread", {}).get("id") in names:
+            current_title = brief_result(names[state["thread"]["id"]])[:120]
+            if current_title and not re.fullmatch(r"9[0-9]{18}", current_title):
+                state["thread"]["title"] = current_title
+                for event in found:
+                    if event.get("id") == state["thread"]["id"]:
+                        event["title"] = current_title
         if forum and state:
             entry = forum_activity(state, since, now, baseline)
             if entry and not entry["ended"] and task_control.was_stopped(entry["id"], entry["turn"], JOBS):
@@ -669,6 +691,8 @@ def scan(since, dialogs=False, forum=False):
         pass
     if forum:
         result["activity"] = sorted(activity.values(), key=lambda entry: entry["at"])
+        if mirror_since:
+            result["mirrored"] = sorted(mirrored, key=lambda x: x["at"])
     if (JOBS.parent / "assistant-events").is_dir():
         from assistant_events import collect_events
         result["events"].extend(collect_events(JOBS.parent, since, result_content))
@@ -1580,6 +1604,12 @@ def read_completions(path, names, since, usage=None, questions_only=False, activ
         if row.get("type") != "event_msg":
             continue
         event = row["payload"]
+        if incremental and event.get("type") == "user_message":
+            at = timestamp(row.get("timestamp"))
+            if at >= since:
+                # The cache holds offsets, never raw prompt text.
+                cursor.setdefault("inputs", []).append((at, position))
+                cursor["inputs"] = cursor["inputs"][-100:]
         if not questions_only:
             update_activity(tracking, row, plain=True, cwd=cwd)
             current = tracking.get("current")
@@ -2053,7 +2083,7 @@ def resume(request):
     )
     with worker.stdin:
         worker.stdin.write(data.encode("utf-8"))
-    return {"accepted": True, "title": title, "waiting": bool(active)}
+    return {"accepted": True, "title": title, "waiting": bool(active), "receipt": None if fresh else job.name}
 
 
 def deliver(data):
@@ -2070,6 +2100,7 @@ def deliver(data):
     for arg in args:
         if arg.startswith("model_reasoning_effort="):
             config["model_reasoning_effort"] = json.loads(arg.split("=", 1)[1])
+    options["_receipt"] = data.get("receipt")
     return interactive_job([args[0], "app-server"], options, prompt, None)
 
 
@@ -2091,12 +2122,27 @@ def launch_topic(request):
     codex = find_codex()
     if not codex:
         return {"error": label("noCli")}
+    if job.exists():
+        return topic_status(message)
+    import project_tools
+    try:
+        selected = project_tools.selected_path(request.get("group"), request.get("topic"), JOBS)
+    except (ValueError, OSError):
+        return {"error": label("noFolder")}
+    if selected and request.get("projectAllowed") is not True:
+        return {"error": label("noFolder")}
     try:
         job.mkdir(parents=True)
     except FileExistsError:
         return topic_status(message)
-    cwd = topic_root() / message
-    cwd.mkdir(parents=True, exist_ok=True)
+    if selected:
+        cwd = selected
+    else:
+        cwd = topic_root() / message
+        cwd.mkdir(parents=True, exist_ok=True)
+    title = workspace.title_for(redact_secrets(request.get("title") or ""))
+    if not title:
+        title = workspace.title_for(brief_result(prompt)[:65], "Codex")
     args = [codex, "app-server"]
     worker = subprocess.Popen(
         [sys.executable, str(Path(__file__).resolve()), "--topic-job", str(job)],
@@ -2104,7 +2150,7 @@ def launch_topic(request):
         creationflags=HIDDEN,
     )
     with worker.stdin:
-        worker.stdin.write(json.dumps({"args": args, "prompt": prompt, "cwd": str(cwd), "model": model, "effort": effort}).encode())
+        worker.stdin.write(json.dumps({"args": args, "prompt": prompt, "cwd": str(cwd), "model": model, "effort": effort, "title": title}).encode())
     for _ in range(60):
         if (job / "status.json").exists():
             break
@@ -2136,11 +2182,19 @@ def run_topic_job(job):
                    "writable_roots": [], "network_access": False}}}
     if data.get("effort"):
         options["config"]["model_reasoning_effort"] = data["effort"]
+    options["_title"] = data.get("title")
     interactive_job(data["args"], options, data["prompt"], save)
 
 
 def interactive_job(args, options, prompt, save, recovery=None):
+    import native_interaction
+    options = dict(options)
+    name = options.pop("_title", None)
+    delivery = options.pop("_receipt", None)
+    mode = workspace.plan(JOBS, options["threadId"]) if prompt and options.get("threadId") else None
+    session = native_interaction.Session(JOBS, options, prompt is not None)
     thread = None
+    turn = None
     tracking = None
     failed = True
     try:
@@ -2177,10 +2231,12 @@ def interactive_job(args, options, prompt, save, recovery=None):
                             req = task_control.take_steer(tracking)
                             if req and req["until"] > time.time():
                                 rid = "steer-" + req["nonce"]
+                                workspace.remember(JOBS, thread, req["prompt"])
                                 pending[rid] = req
                                 send({"id": rid, "method": "turn/steer", "params": {
                                     "threadId": thread, "expectedTurnId": req["turn"],
                                     "input": [{"type": "text", "text": req["prompt"], "text_elements": []}]}})
+                        session.poll(send)
                         try:
                             packet = packets.get(timeout=0.2)
                         except packet_queue.Empty:
@@ -2193,13 +2249,17 @@ def interactive_job(args, options, prompt, save, recovery=None):
                                 (packet.get("result") or {}).get("turnId") == req["turn"])
                             continue
                         if (packet.get("method") == "turn/started" and
-                                packet.get("params", {}).get("threadId") == options.get("threadId")):
+                                packet.get("params", {}).get("threadId") == (thread or options.get("threadId"))):
                             startup.cancel()
                             observed_turn = packet["params"]["turn"]["id"]
                             if tracking:
                                 tracking.bind_turn(observed_turn)
                         if "method" in packet and "id" in packet:
-                            send({"id": packet["id"], "error": {"code": -32601, "message": "Unsupported request"}})
+                            session.open(packet, thread, turn or observed_turn, send)
+                            continue
+                        if "method" in packet:
+                            session.observe(packet, thread, turn or observed_turn)
+                        if packet.get("method") == "serverRequest/resolved":
                             continue
                         yield packet
 
@@ -2220,14 +2280,22 @@ def interactive_job(args, options, prompt, save, recovery=None):
                             return packet["result"]
                     raise EOFError()
 
-                call(1, "initialize", {"clientInfo": {"name": "telegram_bridge", "version": "1.0"}})
+                init = {"clientInfo": {"name": "telegram_bridge", "version": "1.0"}}
+                if mode:
+                    init["capabilities"] = {"experimentalApi": True}
+                call(1, "initialize", init)
                 send({"method": "initialized", "params": {}})
                 if prompt is None:
                     # An idle session has no Desktop listener. Wake the queued turn only.
                     try:
+                        thread = options["threadId"]
                         resumed = call(2, "thread/resume", options)
                         if resumed["thread"]["status"]["type"] == "active":
                             startup.cancel()
+                            # An already running turn need not emit a second turn/started after subscribe.
+                            if not observed_turn:
+                                observed_turn = next((t["id"] for t in reversed(resumed["thread"].get("turns") or [])
+                                                      if t.get("status") == "inProgress" and t.get("id")), None)
                     except ValueError as exc:
                         return "already has an active writer" in str(exc)
                     thread = options["threadId"]
@@ -2236,6 +2304,9 @@ def interactive_job(args, options, prompt, save, recovery=None):
                     try:
                         result = call(2, "thread/resume" if "threadId" in options else "thread/start", options)
                     except DesktopWriterBusy:
+                        if mode == "plan":
+                            # Never run a plan-only request in an uncontrolled Desktop mode.
+                            return False
                         # Desktop owns this idle conversation. No turn/start was submitted.
                         # Queue this new turn exactly once. Never reroute a steer or a timeout.
                         try:
@@ -2246,12 +2317,23 @@ def interactive_job(args, options, prompt, save, recovery=None):
                             )
                         except subprocess.TimeoutExpired:
                             return False
+                        if queued.returncode == 0:
+                            workspace.remember(JOBS, options["threadId"], prompt)
+                            workspace.receipt(delivery, options["threadId"], "queued")
                         return queued.returncode == 0
                     candidate = result["thread"]["id"]
                     if not UUID.fullmatch(candidate) or candidate != options.get("threadId", candidate):
                         return False
-                    turn = call(3, "turn/start", {"threadId": candidate, "input": [
-                        {"type": "text", "text": prompt, "text_elements": []}]})["turn"]["id"]
+                    thread = candidate
+                    if name:
+                        try:
+                            call(20, "thread/name/set", {"threadId": candidate, "name": name})
+                        except ValueError:
+                            pass  # Older servers may not implement naming.
+                    workspace.remember(JOBS, candidate, prompt)
+                    params = workspace.turn_params(call, result, mode, candidate, prompt)
+                    turn = call(3, "turn/start", params)["turn"]["id"]
+                    workspace.receipt(delivery, candidate, "started")
                     startup.cancel()
                     thread = candidate
                     effort = options["config"].get("model_reasoning_effort")
@@ -2259,7 +2341,7 @@ def interactive_job(args, options, prompt, save, recovery=None):
                         task_control._write(task_control._base(JOBS, thread) / "model.json",
                                             dict(model=options["model"], effort=effort))
                     if save:
-                        save("status", {"thread": thread})
+                        save("status", {"thread": thread, "title": name or ""})
                 tracking = task_control.track_process(run, thread, JOBS, turn=turn or observed_turn, recovery=prompt or recovery, steer=True)
                 for packet in receive():
                     if packet.get("method") != "turn/completed":
@@ -2270,6 +2352,7 @@ def interactive_job(args, options, prompt, save, recovery=None):
                         break
             finally:
                 startup.cancel()
+                session.close()
                 for req in pending.values():
                     task_control.ack_steer(tracking, req, False)
                 try:
@@ -2287,7 +2370,7 @@ def interactive_job(args, options, prompt, save, recovery=None):
     except (OSError, ValueError, KeyError, EOFError):
         failed = True
     finally:
-        if save and not thread:
+        if save and not turn:
             save("status", {"error": label("workerError")})
         elif save and failed:
             save("failure", {"id": thread, "key": "job/topic-" + thread, "at": time.time(),
@@ -2298,6 +2381,7 @@ def interactive_job(args, options, prompt, save, recovery=None):
 def run_job(job):
     data = json.load(sys.stdin.buffer)
     thread = data["thread"]
+    data["receipt"] = job if not data.get("source") else None
     failed = False
     lock_name = thread + (".fresh.lock" if data.get("source") else ".lock")
     with (JOBS / lock_name).open("a+b") as lock:
@@ -2307,6 +2391,7 @@ def run_job(job):
         except OSError:
             failed = True
     if failed:
+        workspace.receipt(data["receipt"], thread, "failed")
         event = {
             "id": thread, "key": f"job/{job.name}", "at": time.time(),
             "title": data["title"], "failed": True,
@@ -2401,6 +2486,8 @@ def main():
             LANGUAGE = request["language"]
         import providers
         import library_tools
+        import native_interaction
+        import project_tools
         bridge = sys.modules[__name__]
         if request.get("op") == "scan" and request.get("runQueue") is True:
             try:
@@ -2408,6 +2495,11 @@ def main():
             except (OSError, ValueError, sqlite3.Error, subprocess.TimeoutExpired):
                 pass
         handlers = {
+            "workspace": lambda: workspace.handle(request, bridge),
+            "rename_thread": lambda: workspace.handle(request, bridge),
+            "attachable": lambda: recent(100),
+            "native": lambda: native_interaction.handle(request, JOBS),
+            "project_tools": lambda: project_tools.handle(request, bridge),
             "control": lambda: task_control.handle_control(request, bridge),
             "schedule": lambda: task_queue.command(request, bridge),
             "compare": lambda: task_queue.comparison(request["thread"], bridge),
@@ -2426,11 +2518,19 @@ def main():
             "full_answer": lambda: full_answer(request),
             "document": lambda: document_chunk(request),
             "preview": lambda: preview(request["key"], int(request.get("number", 1))),
-            "scan": lambda: scan(float(request["since"]), request.get("dialogs", False), request.get("forum") is True),
+            "scan": lambda: scan(float(request["since"]), request.get("dialogs", False), request.get("forum") is True,
+                                 float(request.get("mirrorSince") or 0), request.get("topicIds") or []),
             "fresh": lambda: resume(request),
             "resume": lambda: resume(request),
         }
         result = handlers[request["op"]]()
+        if request["op"] == "scan":
+            result["native"] = native_interaction.pending(JOBS, result.get("events"))
+            result["receipts"] = workspace.receipts(JOBS, request.get("receipts"))
+            if request.get("topicIds"):
+                index = titles()
+                result["threadNames"] = {k: redact_secrets(index[k])[:120] for k in request["topicIds"]
+                                         if isinstance(k, str) and UUID.fullmatch(k) and index.get(k)}
         if request["op"] == "scan" and request.get("paused") is True:
             try:
                 result["paused"] = task_control.handle_control({"action": "paused"}, bridge)

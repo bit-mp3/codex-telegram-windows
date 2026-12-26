@@ -131,7 +131,9 @@ function Complete-VoiceReply($Callback, [string]$Choice, [string]$Id) {
     $status = Get-Label 'actionCancelled'
     if ($Choice -eq 'send') {
         # Only send to the original Codex thread. Never parse speech as a bot command.
-        $status = Submit-CodexPrompt $draft.thread $draft.prompt $draft.message
+        $delivery=@{}
+        $status = Submit-CodexPrompt $draft.thread $draft.prompt $draft.message -Tracking $delivery
+        if ($delivery.receipt) {Watch-Delivery $delivery.receipt $draft.thread $draft.preview}
     }
     try {
         Invoke-Api 'editMessageText' @{

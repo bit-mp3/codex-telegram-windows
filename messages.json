@@ -2491,5 +2491,221 @@
     "fr": "Contrôle du groupe",
     "pt": "Controle no grupo",
     "uk": "Керування в групі"
+  },
+  "ws_attach": {
+    "ru": "Привязать чат",
+    "en": "Link a chat",
+    "es": "Vincular chat",
+    "de": "Chat verknüpfen",
+    "fr": "Associer un chat",
+    "pt": "Vincular conversa",
+    "uk": "Прив’язати чат"
+  },
+  "ws_rename": {
+    "ru": "Переименовать чат",
+    "en": "Rename chat",
+    "es": "Renombrar chat",
+    "de": "Chat umbenennen",
+    "fr": "Renommer le chat",
+    "pt": "Renomear conversa",
+    "uk": "Перейменувати чат"
+  },
+  "ws_topicstatus": {
+    "ru": "Статусы в названиях тем",
+    "en": "Topic status labels",
+    "es": "Estado en títulos",
+    "de": "Themenstatus",
+    "fr": "État des sujets",
+    "pt": "Estado dos tópicos",
+    "uk": "Статуси в назвах тем"
+  },
+  "ws_approvals": {
+    "ru": "Разовые подтверждения в личке",
+    "en": "One-time approvals in private",
+    "es": "Aprobaciones en privado",
+    "de": "Einzelfreigabe im Privatchat",
+    "fr": "Autorisations en privé",
+    "pt": "Aprovações em privado",
+    "uk": "Разові дозволи в особистому чаті"
+  },
+  "ws_projects": {
+    "ru": "Список проектов",
+    "en": "List projects",
+    "es": "Proyectos",
+    "de": "Projekte",
+    "fr": "Projets",
+    "pt": "Projetos",
+    "uk": "Проєкти"
+  },
+  "ws_project": {
+    "ru": "Папка проекта",
+    "en": "Project folder",
+    "es": "Carpeta del proyecto",
+    "de": "Projektordner",
+    "fr": "Dossier du projet",
+    "pt": "Pasta do projeto",
+    "uk": "Папка проєкту"
+  },
+  "ws_tree": {
+    "ru": "Файлы проекта",
+    "en": "Project tree",
+    "es": "Árbol de archivos",
+    "de": "Dateibaum",
+    "fr": "Arborescence",
+    "pt": "Árvore de arquivos",
+    "uk": "Файли проєкту"
+  },
+  "ws_read": {
+    "ru": "Чтение файла",
+    "en": "Read a file",
+    "es": "Leer archivo",
+    "de": "Datei lesen",
+    "fr": "Lire un fichier",
+    "pt": "Ler arquivo",
+    "uk": "Перегляд файлу"
+  },
+  "ws_diff": {
+    "ru": "Изменения Git",
+    "en": "Git changes",
+    "es": "Cambios Git",
+    "de": "Git-Änderungen",
+    "fr": "Modifications Git",
+    "pt": "Alterações Git",
+    "uk": "Зміни Git"
+  },
+  "ws_usage": {
+    "ru": "Лимиты и контекст",
+    "en": "Limits and context",
+    "es": "Límites y contexto",
+    "de": "Limits und Kontext",
+    "fr": "Limites et contexte",
+    "pt": "Limites e contexto",
+    "uk": "Ліміти й контекст"
+  },
+  "ws_doctor": {
+    "ru": "Диагностика бота",
+    "en": "Bot diagnostics",
+    "es": "Diagnóstico",
+    "de": "Diagnose",
+    "fr": "Diagnostic",
+    "pt": "Diagnóstico",
+    "uk": "Діагностика"
+  },
+  "ws_agents": {
+    "ru": "Выбор агента",
+    "en": "Choose an agent",
+    "es": "Elegir agente",
+    "de": "Agent wählen",
+    "fr": "Choisir un agent",
+    "pt": "Escolher agente",
+    "uk": "Вибір агента"
+  },
+  "ws_fork": {
+    "ru": "Ответвление с историей",
+    "en": "Fork with history",
+    "es": "Bifurcar con historial",
+    "de": "Chat verzweigen",
+    "fr": "Dupliquer avec historique",
+    "pt": "Ramificar com histórico",
+    "uk": "Відгалуження з історією"
+  },
+  "ws_plan": {
+    "ru": "План для следующих запросов",
+    "en": "Plan mode for future turns",
+    "es": "Modo plan",
+    "de": "Planungsmodus",
+    "fr": "Mode plan",
+    "pt": "Modo plano",
+    "uk": "Режим плану"
+  },
+  "ws_goal": {
+    "ru": "Цель чата",
+    "en": "Chat goal",
+    "es": "Objetivo",
+    "de": "Ziel",
+    "fr": "Objectif",
+    "pt": "Objetivo",
+    "uk": "Мета чату"
+  },
+  "ws_compact": {
+    "ru": "Сжать контекст",
+    "en": "Compact context",
+    "es": "Compactar contexto",
+    "de": "Kontext kürzen",
+    "fr": "Compacter le contexte",
+    "pt": "Compactar contexto",
+    "uk": "Стиснути контекст"
+  },
+  "ws_mirror": {
+    "ru": "Показывать запросы с ПК",
+    "en": "Mirror desktop prompts",
+    "es": "Mostrar mensajes del PC",
+    "de": "PC-Anfragen spiegeln",
+    "fr": "Afficher les messages du PC",
+    "pt": "Mostrar mensagens do PC",
+    "uk": "Показувати запити з ПК"
+  },
+  "ws_started": {
+    "ru": "Codex начал работу",
+    "en": "Codex started",
+    "es": "Codex inició la tarea",
+    "de": "Codex arbeitet",
+    "fr": "Codex a commencé",
+    "pt": "Codex iniciou",
+    "uk": "Codex розпочав роботу"
+  },
+  "ws_queued": {
+    "ru": "В очереди Codex",
+    "en": "Queued in Codex",
+    "es": "En cola en Codex",
+    "de": "In Codex-Warteschlange",
+    "fr": "En attente dans Codex",
+    "pt": "Na fila do Codex",
+    "uk": "У черзі Codex"
+  },
+  "ws_compacted": {
+    "ru": "Контекст сжат",
+    "en": "Context compacted",
+    "es": "Contexto compactado",
+    "de": "Kontext verkürzt",
+    "fr": "Contexte compacté",
+    "pt": "Contexto compactado",
+    "uk": "Контекст стиснуто"
+  },
+  "ws_unknown": {
+    "ru": "Нет подтверждения от Codex. Проверь /history",
+    "en": "No confirmation from Codex. Check /history",
+    "es": "Sin confirmación. Consulta /history",
+    "de": "Keine Bestätigung. Siehe /history",
+    "fr": "Sans confirmation. Voir /history",
+    "pt": "Sem confirmação. Veja /history",
+    "uk": "Немає підтвердження. Див. /history"
+  },
+  "ws_mirrorNote": {
+    "ru": "Новые запросы с ПК будут видны в связанных темах закрытой группы. Не включай для конфиденциальных чатов.",
+    "en": "New desktop prompts appear in linked topics of the private group. Leave off for sensitive chats.",
+    "es": "Los mensajes aparecerán en temas vinculados. Evita chats privados.",
+    "de": "PC-Anfragen erscheinen in verknüpften Themen. Für vertrauliche Chats deaktivieren.",
+    "fr": "Les messages seront visibles dans les sujets liés. Évitez les chats confidentiels.",
+    "pt": "Mensagens aparecerão nos tópicos vinculados. Evite conversas confidenciais.",
+    "uk": "Нові запити з ПК побачать у прив’язаних темах. Не вмикай для приватних чатів."
+  },
+  "ws_forkFallback": {
+    "ru": "Копия создана. Не удалось привязать тему, используй /attach",
+    "en": "Fork created. Link it with /attach",
+    "es": "Copia creada. Usa /attach",
+    "de": "Kopie erstellt. Verwende /attach",
+    "fr": "Copie créée. Utilisez /attach",
+    "pt": "Cópia criada. Use /attach",
+    "uk": "Копію створено. Скористайся /attach"
+  },
+  "ws_workspaceError": {
+    "ru": "Codex не подтвердил действие. Проверь, свободен ли чат и поддерживается ли команда.",
+    "en": "Codex did not confirm. Check the chat is idle and the command is supported.",
+    "es": "Sin confirmación. Comprueba el chat y la versión.",
+    "de": "Keine Bestätigung. Chat und Version prüfen.",
+    "fr": "Sans confirmation. Vérifiez le chat et la version.",
+    "pt": "Sem confirmação. Verifique a conversa e a versão.",
+    "uk": "Немає підтвердження. Перевір чат і версію."
   }
 }

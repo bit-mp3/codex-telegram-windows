@@ -22,6 +22,10 @@ if ($IsMacOS) {$script:config | Add-Member -NotePropertyName allowAlerts -NotePr
 . (Join-Path $PSScriptRoot 'Library.ps1')
 . (Join-Path $PSScriptRoot 'Providers.ps1')
 . (Join-Path $PSScriptRoot 'Tasks.ps1')
+. (Join-Path $PSScriptRoot 'Topics.ps1')
+. (Join-Path $PSScriptRoot 'ProjectTools.ps1')
+. (Join-Path $PSScriptRoot 'NativeInteraction.ps1')
+. (Join-Path $PSScriptRoot 'WorkspaceControl.ps1')
 . (Join-Path $PSScriptRoot 'Releases.ps1')
 . (Join-Path $PSScriptRoot 'Voice.ps1')
 . (Join-Path $PSScriptRoot 'Power.ps1')
@@ -39,6 +43,8 @@ $script:state.forumTopics = @{}
 $script:state.topicStarts = @{}
 $script:modelPicks = @{}
 $script:state.appFavorites = @()
+$script:state.deliveryStatus=@{}
+$script:state.topicStatusSince=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
 $script:state.disabledCommands=@()
 $script:menuSet=$false
 $script:nextMenuSync=[datetime]::MinValue
@@ -51,6 +57,11 @@ if (Test-Path -LiteralPath $script:statePath) {
     $script:state.liveSince = [double]$saved.liveSince
     $script:state.forumChat = [string]$saved.forumChat
     $script:state.controlGroup=[string]$saved.controlGroup
+    if ($saved.topicStatusSince) {$script:state.topicStatusSince=[long]$saved.topicStatusSince}
+    $script:state.topicStatusOff=[bool]$saved.topicStatusOff
+    $script:state.mirrorGroup=[string]$saved.mirrorGroup
+    $script:state.mirrorSince=[double]$saved.mirrorSince
+    foreach ($pair in $saved.deliveryStatus.PSObject.Properties) {$script:state.deliveryStatus[$pair.Name]=$pair.Value}
     $script:state.disabledCommands=@($script:optionalCommands | Where-Object {$_ -in $saved.disabledCommands})
     $script:state.commandPickerShown=[bool]$saved.commandPickerShown
     $script:state.groupInviteShown=[bool]$saved.groupInviteShown
@@ -180,6 +191,7 @@ function Handle-Message($Message) {
         }
         return
     }
+    if (Handle-NativeMessage $Message) {return}
     if ((!$room -and $Message.chat.type -ne 'private') -or $typed -match '^/forum(?:_off)?(?:@\w+)?\s*$') {
         Handle-ForumMessage $Message
         return
@@ -251,6 +263,7 @@ function Handle-Callback($Callback) {
         }
         return
     }
+    if (Handle-NativeCallback $Callback) {return}
     if ($Callback.data -like 'update:*') { Invoke-ReleaseCallback $Callback; return }
     $room=$Callback.data -match '^(menu|pick|app|power|guide|lang):' -and (Test-ControlRoom $Callback.message $Callback.from)
     $controlTopic=$null
@@ -346,6 +359,13 @@ try {
             }
             if ($updates.Count -lt 20) { Flush-CodexFiles }
             Update-ReleaseAlerts
-        } catch { Write-Log $_.Exception.Message; Start-Sleep -Seconds 5 }
+            $script:pollFailures=0
+        } catch {
+            Write-Log $_.Exception.Message
+            $seconds=@(1,2,4,8,15)[[int]$script:pollFailures]
+            $script:pollFailures=[Math]::Min(4,[int]$script:pollFailures+1)
+            if ($_.Exception.Message -match 'retry after (\d{1,5})') {$seconds=[Math]::Max($seconds,[int]$Matches[1])}
+            Start-Sleep -Seconds $seconds
+        }
     }
 } finally { Stop-VoiceWorker; $mutex.ReleaseMutex(); $mutex.Dispose() }

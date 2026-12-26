@@ -4,7 +4,7 @@
 
 | Windows | macOS |
 | :---: | :---: |
-| [**Téléchargement ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.17.0/codex-telegram-windows-v0.17.0.zip) · [**Guide**](#installation) | [**Téléchargement ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.17.0/CodexTelegram-macOS-v0.17.0.zip) · [**Guide**](docs/macos.md#install) |
+| [**Téléchargement ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.18.0/codex-telegram-windows-v0.18.0.zip) · [**Guide**](#installation) | [**Téléchargement ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.18.0/CodexTelegram-macOS-v0.18.0.zip) · [**Guide**](docs/macos.md#install) |
 | PowerShell 5.1 · Python 3.10+ | PowerShell 7.4+ · Python 3.10+ |
 
 Chaque utilisateur saisit son propre jeton BotFather à la première installation.
@@ -98,6 +98,18 @@ powershell.exe -NoProfile -STA -ExecutionPolicy RemoteSigned -File .\Bot.ps1
 
 Gardez la fenêtre ouverte et le PC éveillé. Envoyez `/status` puis lancez une courte tâche locale. Le bot consulte normalement les journaux toutes les 3-5 secondes. Au premier démarrage, il ignore les résultats antérieurs. Utilisez **Ctrl+C** pour l’arrêter.
 
+## Projets et sujets
+
+Dans un nouveau sujet, ouvrez `/projects` ou `/project` et choisissez un dossier récent. Confirmez uniquement si la première tâche peut le modifier. Avec accès aux fichiers, `/tree` affiche les dossiers, `/read` le texte et `/diff` les écarts avec Git HEAD.
+
+Envoyez `/attach` dans un sujet vide pour associer une conversation libre. `/rename Nom` modifie les deux titres. `/topicstatus off` masque les indicateurs et désactive les alertes de retard. Réactivez-les avec `/topicstatus on`.
+
+`/fork Nom` crée une branche de la conversation dans un nouveau sujet. `/plan on` active la planification pour les prochaines tâches compatibles et `/plan off` la désactive. `/goal` affiche l’objectif. Ajoutez un objectif ou `pause`, `resume`, `clear`. Confirmez `/compact` pour résumer le contexte. Ces fonctions dépendent de la version expérimentale de Codex App Server.
+
+`/agents` détecte les outils compatibles, `/usage` affiche les limites et le contexte disponibles, `/doctor` vérifie les composants. Connectez-vous aux outils sur l’ordinateur.
+
+**Options désactivées par défaut.** Dans le groupe privé de contrôle, `/mirror on` copie les nouvelles demandes saisies sur l’ordinateur dans les sujets associés. Toute personne ayant accès aux sujets peut les lire. `/mirror off` arrête la copie. En privé uniquement, `/approvals on` active les autorisations ponctuelles pour les demandes Codex compatibles des tâches du bot. Désactivez-les avec `/approvals off`. Les confirmations système restent sur l’ordinateur.
+
 ## Commandes
 
 Utilisez ces commandes en privé. Pour associer un groupe, envoyez aussi `/forum` dans le groupe.
@@ -127,7 +139,7 @@ Utilisez ces commandes en privé. Pour associer un groupe, envoyez aussi `/forum
 2. Vous et le bot devez être administrateurs. Autorisez le bot à gérer les sujets et à publier des messages et des médias.
 3. Envoyez `/forum@NomDuBot` dans le groupe avec votre identité personnelle. Vérifiez en privé le nom et l’identifiant du groupe, puis confirmez dans les cinq minutes.
 4. Dès la prochaine activité, le bot crée un sujet par conversation. Pour les tâches longues, il actualise le même message. Les résultats, questions, alertes de contexte, fichiers et aperçus arrivent dans ce sujet sans copie privée. Seul le compte associé peut piloter les tâches. Les membres voient aussi les transcriptions en attente de validation.
-5. Écrivez directement dans un sujet lié à Codex. Pour **créer une conversation**, ouvrez un nouveau sujet et envoyez une première consigne écrite. Choisissez un modèle dans les 15 minutes. Un redémarrage du bot efface les demandes non confirmées. La première tâche peut écrire dans un dossier dédié sous `Documents\Codex\Telegram`. Les messages suivants reprennent cette conversation en lecture seule.
+5. Écrivez directement dans un sujet lié à Codex. Pour **créer une conversation**, ouvrez un nouveau sujet et envoyez une première consigne écrite. Choisissez un modèle dans les 15 minutes. Un redémarrage du bot efface les demandes non confirmées. Par défaut, la première tâche peut écrire dans un dossier dédié sous `Documents\Codex\Telegram`. Les messages suivants reprennent cette conversation en lecture seule.
 
 Un seul groupe peut être associé à la fois. Les anciennes conversations ne sont pas importées automatiquement. En privé, `/forum_off` conserve les sujets et leurs messages dans le groupe. Les commandes du PC, les alertes Windows, les limites du compte et les réglages généraux restent privés par défaut.
 

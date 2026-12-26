@@ -4,7 +4,7 @@
 
 | Windows | macOS |
 | :---: | :---: |
-| [**Baixar ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.17.0/codex-telegram-windows-v0.17.0.zip) · [**Guia**](#instalação) | [**Baixar ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.17.0/CodexTelegram-macOS-v0.17.0.zip) · [**Guia**](docs/macos.md#install) |
+| [**Baixar ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.18.0/codex-telegram-windows-v0.18.0.zip) · [**Guia**](#instalação) | [**Baixar ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.18.0/CodexTelegram-macOS-v0.18.0.zip) · [**Guia**](docs/macos.md#install) |
 | PowerShell 5.1 · Python 3.10+ | PowerShell 7.4+ · Python 3.10+ |
 
 Cada usuário informa seu próprio token do BotFather na primeira configuração.
@@ -98,6 +98,18 @@ powershell.exe -NoProfile -STA -ExecutionPolicy RemoteSigned -File .\Bot.ps1
 
 Deixe a janela aberta e mantenha a sessão do Windows conectada. Envie `/status` e peça ao Codex uma resposta curta em uma nova conversa local. O bot costuma verificar os registros a cada 3-5 segundos. Na primeira execução, ignora os resultados anteriores. Pressione **Ctrl+C** para parar e repita o comando para iniciar novamente.
 
+## Projetos e tópicos
+
+Em um tópico novo, escolha uma pasta recente com `/projects` ou `/project`. Confirme apenas se a primeira tarefa puder alterar arquivos nela. Com acesso a arquivos, `/tree` mostra as pastas, `/read` exibe o texto e `/diff` compara com o Git HEAD.
+
+Envie `/attach` em um tópico vazio para vincular uma conversa livre. `/rename Nome` altera os dois títulos. `/topicstatus off` esconde os indicadores e desativa avisos de atraso. Reative com `/topicstatus on`.
+
+`/fork Nome` cria uma ramificação da conversa em outro tópico. `/plan on` ativa o planejamento para as próximas tarefas compatíveis e `/plan off` o desativa. `/goal` exibe o objetivo. Adicione uma meta ou `pause`, `resume`, `clear`. Confirme `/compact` para resumir o contexto. Os recursos dependem da versão experimental do Codex App Server.
+
+`/agents` detecta os programas compatíveis, `/usage` mostra limites e contexto disponíveis, `/doctor` verifica os componentes. Faça login nos programas pelo computador.
+
+**Opções desativadas por padrão.** No grupo privado de controle, `/mirror on` copia novas solicitações do computador para os tópicos vinculados. Todos com acesso aos tópicos poderão lê-las. `/mirror off` interrompe a cópia. Apenas no privado, `/approvals on` ativa autorizações pontuais para solicitações compatíveis do Codex em tarefas do bot. Desative com `/approvals off`. Os avisos do sistema permanecem no computador.
+
 ## Comandos
 
 | Comando | Função |
@@ -131,7 +143,7 @@ Deixe a janela aberta e mantenha a sessão do Windows conectada. Envie `/status`
 
 **Continuar uma conversa.** Ative a continuação e escreva diretamente no tópico vinculado. Também é possível responder a um resultado com texto, voz, arquivos ou `/preview`.
 
-**Criar uma conversa.** Crie um tópico, envie a primeira tarefa por escrito e escolha um dos modelos disponíveis pelos botões em até 15 minutos. Se você reiniciar o bot antes da escolha, o pedido será descartado. A primeira tarefa usa `workspace-write` em uma pasta própria dentro de `Documents\Codex\Telegram`. As mensagens seguintes voltam à mesma conversa no modo somente leitura.
+**Criar uma conversa.** Crie um tópico, envie a primeira tarefa por escrito e escolha um dos modelos disponíveis pelos botões em até 15 minutos. Se você reiniciar o bot antes da escolha, o pedido será descartado. Por padrão, a primeira tarefa usa `workspace-write` em uma pasta própria dentro de `Documents\Codex\Telegram`. As mensagens seguintes voltam à mesma conversa no modo somente leitura.
 
 ## Voz e arquivos
 

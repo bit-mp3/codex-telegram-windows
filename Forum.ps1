@@ -103,7 +103,8 @@ function Resolve-ForumRoute($Event) {
         if ($name.Length -gt 120) { $name=$name.Substring(0,120) -replace '[\uD800-\uDBFF]$','' }
         $created = Invoke-Api 'createForumTopic' @{chat_id=$group;name=$name}
         if ([long]$created.message_thread_id -le 1) { throw 'Invalid topic ID' }
-        $script:state.forumTopics[$key] = @{group=$group;topic=$created.message_thread_id;thread=$Event.id;turn='';progress=0;last=''}
+        $script:state.forumTopics[$key] = @{group=$group;topic=$created.message_thread_id;thread=$Event.id;turn='';progress=0;last=''
+            baseName=$name;shownName=$name;codexName=$name}
         Save-State
     }
     return $script:state.forumTopics[$key]
@@ -263,7 +264,14 @@ function Complete-TopicStart($Key,$Result) {
     $status=Get-Label 'unavailable'
     if ($Result.thread -and $start.group -eq $script:state.forumChat -and !(Get-TopicBinding $start.group $start.topic)) {
         $id=[string]$Result.thread
-        $script:state.forumTopics["$($start.group)/$id"]=@{group=$start.group;topic=$start.topic;thread=$id;turn='';progress=0;last=''}
+        $script:state.forumTopics["$($start.group)/$id"]=@{group=$start.group;topic=$start.topic;thread=$id;turn='';progress=0;last=''
+            baseName=$start.title;shownName=$start.title;codexName=$start.title}
+        if (!$start.title -and $Result.title) {
+            $route=$script:state.forumTopics["$($start.group)/$id"]
+            $route.baseName=$Result.title
+            $route.codexName=$Result.title
+        }
+        $script:state.lowUsage.Remove("topicName/$Key")
         $status=Get-Label 'topicStarted' @($start.model)
     }
     $script:state.topicStarts.Remove($Key)
@@ -313,9 +321,12 @@ function Select-TopicModel($Callback,$Nonce,$Choice) {
         return
     }
     $script:modelPicks.Remove($key)
-    $script:state.topicStarts[$key]=@{group=[string]$msg.chat.id;topic=$msg.message_thread_id;mid=$msg.message_id;model=$model.name;job=$pick.job}
+    $title=[string]$script:state.lowUsage["topicName/$key"].title
+    $group=[string]$msg.chat.id
+    $script:state.topicStarts[$key]=@{group=$group;topic=$msg.message_thread_id;mid=$msg.message_id;model=$model.name;job=$pick.job;title=$title}
     Save-State
-    $result=Invoke-CodexBridge @{op='new_topic';model=$model.id;effort=[string]$model.effort;prompt=$pick.prompt;message=$pick.job}
+    $result=Invoke-CodexBridge @{op='new_topic';model=$model.id;effort=[string]$model.effort;prompt=$pick.prompt;message=$pick.job
+        group=$group;topic=$msg.message_thread_id;title=$title;projectAllowed=((Get-ControlDestination) -eq $group)}
     Complete-TopicStart $key $result
 }
 
@@ -339,6 +350,9 @@ function Get-ForumBotName {
 function Get-CommandRoute($ChatMessage) {
     $group=[string]$ChatMessage.chat.id
     $threadId=[long]$ChatMessage.message_thread_id
+    if ($ChatMessage.forum_topic_created -and [long]$ChatMessage.message_id -gt 1) {
+        return @{group=$group;topic=[long]$ChatMessage.message_id}
+    }
     if (($ChatMessage.is_topic_message -and $threadId -ne 1) -or
         ($null -eq $ChatMessage.is_topic_message -and $threadId -gt 1 -and (Get-TopicBinding $group $threadId))) {
         if ([long]$ChatMessage.message_thread_id -le 1) {throw 'Invalid forum topic'}
@@ -448,6 +462,7 @@ function Handle-ForumMessage($Message) {
     }
     $topicRoute=Get-CommandRoute $Message
     $binding=Get-TopicBinding $group $topicRoute.topic
+    if (!$topicRoute.general -and (Register-TopicMessage $Message $binding)) {return}
     if ($text -match '^(?:/?превью|preview)$') {
         $text='/preview'
         $Message.text=$text
@@ -512,6 +527,7 @@ function Handle-ForumMessage($Message) {
     $parent=$quoted.message_id
     if ($quoted.chat.id -and [string]$quoted.chat.id -ne $group) {return}
     if ($quoted.message_thread_id -and $quoted.message_thread_id -ne $topicRoute.topic) {return}
+    if (!$binding -and $text -and !$text.StartsWith('/') -and (Invoke-SelectedAgent $Message $binding)) {return}
     $direct=(!$parent -or $parent -eq $topicRoute.topic)
     if (!$direct -and !$script:state.codexReplies[(Get-RouteKey $parent)]) {
         # The topic is the destination even when the parent is the owner's own
@@ -582,6 +598,7 @@ function Handle-ForumCallback($Callback) {
             return
         }
         Assert-ForumRights
+        if ($Callback.data -like 'attach:*') {Invoke-AttachChoice $Callback;return}
         if ($Callback.data -match '^unlink:(no)?([a-f0-9]{32})$') {
             $cancel=$Matches[1];$nonce=$Matches[2];$pending=$script:unlinkRequest
             $valid=($pending -and $pending.until -gt [datetime]::UtcNow -and $pending.nonce -ceq $nonce -and

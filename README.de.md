@@ -4,7 +4,7 @@
 
 | Windows | macOS |
 | :---: | :---: |
-| [**Download ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.17.0/codex-telegram-windows-v0.17.0.zip) · [**Anleitung**](#einrichtung) | [**Download ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.17.0/CodexTelegram-macOS-v0.17.0.zip) · [**Anleitung**](docs/macos.md#install) |
+| [**Download ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.18.0/codex-telegram-windows-v0.18.0.zip) · [**Anleitung**](#einrichtung) | [**Download ZIP**](https://github.com/bit-mp3/codex-telegram-windows/releases/download/v0.18.0/CodexTelegram-macOS-v0.18.0.zip) · [**Anleitung**](docs/macos.md#install) |
 | PowerShell 5.1 · Python 3.10+ | PowerShell 7.4+ · Python 3.10+ |
 
 Bei der ersten Einrichtung gibt jeder Nutzer seinen eigenen BotFather-Token ein.
@@ -98,6 +98,18 @@ powershell.exe -NoProfile -STA -ExecutionPolicy RemoteSigned -File .\Bot.ps1
 
 Lass das Fenster geöffnet und den PC eingeschaltet. Sende `/status` und starte eine kurze lokale Aufgabe. Der Bot prüft die Protokolle normalerweise alle 3-5 Sekunden. Beim ersten Start überspringt er frühere Ergebnisse. Mit **Strg+C** beendest du ihn.
 
+## Projekte und Themen
+
+Wähle im neuen Thema mit `/projects` oder `/project` einen zuletzt genutzten Ordner. Bestätige nur, wenn die erste Aufgabe dort Dateien ändern darf. Mit Dateizugriff zeigt `/tree` die Ordner, `/read` Text und `/diff` die Unterschiede zu Git HEAD.
+
+Mit `/attach` verknüpfst du ein leeres Thema mit einem freien Chat. `/rename Name` ändert beide Titel. `/topicstatus off` blendet Statussymbole aus und deaktiviert Warnungen bei Verzögerungen. Mit `/topicstatus on` aktivierst du sie wieder.
+
+`/fork Name` verzweigt den Chat in ein neues Thema. `/plan on` aktiviert die Planung für folgende unterstützte Aufgaben, `/plan off` deaktiviert sie. `/goal` zeigt das Ziel. Ergänze einen Zieltext oder `pause`, `resume`, `clear`. Bestätige `/compact`, um den Kontext zu kürzen. Die Funktionen hängen von der experimentellen Codex-App-Server-Version ab.
+
+`/agents` erkennt unterstützte Programme, `/usage` zeigt verfügbare Limits und Kontext, `/doctor` prüft Komponenten. Melde dich auf dem Computer bei den Programmen an.
+
+**Standardmäßig deaktiviert.** In der privaten Steuergruppe kopiert `/mirror on` neue Eingaben vom Computer in verknüpfte Themen. Alle mit Lesezugriff können sie sehen. `/mirror off` stoppt das Kopieren. Nur im Privatchat aktiviert `/approvals on` einmalige Freigaben für unterstützte Codex-Anfragen aus Bot-Aufgaben. `/approvals off` schaltet sie ab. Systemdialoge bleiben am Computer.
+
 ## Befehle
 
 Die Befehle gehören in den privaten Chat. Für die Verknüpfung einer Gruppe gibt es zusätzlich `/forum` in der Gruppe.
@@ -127,7 +139,7 @@ Die Befehle gehören in den privaten Chat. Für die Verknüpfung einer Gruppe gi
 2. Du und der Bot brauchen Administratorrechte. Erlaube dem Bot, Themen zu verwalten und Nachrichten sowie Medien zu senden.
 3. Sende `/forum@DeinBotName` unter deinem persönlichen Konto in der Gruppe. Prüfe im privaten Bot-Chat Gruppenname und ID und bestätige innerhalb von fünf Minuten.
 4. Bei neuer Aktivität legt der Bot pro Chat ein Thema an. Längere Aufgaben erhalten einen laufend aktualisierten Status. Ergebnisse, Fragen, Kontextwarnungen, Dateien und Vorschauen landen dort ohne private Kopie. Nur das verknüpfte Konto kann Aufgaben steuern. Auch Sprachentwürfe sind für alle Gruppenmitglieder sichtbar.
-5. Schreibe direkt in ein verknüpftes Codex-Thema. Für einen **neuen Chat** erstellst du ein Thema und sendest den ersten Auftrag als Text. Wähle innerhalb von 15 Minuten ein Modell. Ein Neustart des Bots verwirft die unbestätigte Eingabe. Die erste Aufgabe erhält Schreibzugriff auf einen eigenen Ordner unter `Documents\Codex\Telegram`. Weitere Nachrichten setzen den Chat mit Lesezugriff fort.
+5. Schreibe direkt in ein verknüpftes Codex-Thema. Für einen **neuen Chat** erstellst du ein Thema und sendest den ersten Auftrag als Text. Wähle innerhalb von 15 Minuten ein Modell. Ein Neustart des Bots verwirft die unbestätigte Eingabe. Standardmäßig erhält die erste Aufgabe Schreibzugriff auf einen eigenen Ordner unter `Documents\Codex\Telegram`. Weitere Nachrichten setzen den Chat mit Lesezugriff fort.
 
 Du kannst jeweils eine Gruppe verbinden. Es gibt keinen automatischen Import alter Chats. `/forum_off` im privaten Chat lässt vorhandene Themen und Nachrichten bestehen. PC-Steuerung, Windows-Hinweise, Kontolimits und globale Einstellungen bleiben standardmäßig privat.
 
