@@ -99,3 +99,11 @@ python -B codex_bridge.py --desktop-hook-config
 Сохраните копию `~/.codex/hooks.json`. Добавьте напечатанный элемент в список `hooks.PostToolUse`, сохранив другие записи. Проверьте путь и подтвердите именно этот обработчик через `/hooks` в Codex CLI. Он запускается после поддерживаемых вызовов инструментов во всех проектах. Содержимое вызовов в Telegram не отправляется.
 
 Начните задание с инструментами. После первого запуска обработчика ответьте на карточку прогресса, подсказку «Дополнить» или напишите в тему. «Отправить сейчас» передаёт текст на ближайшем шаге с инструментом. Если его нет, через 15 минут дополнение истекает. В следующую задачу оно не попадёт. Галочка подтверждает передачу обработчику. Само действие ещё может быть не выполнено. Обработчик также принимает обычные ответы на вопросы. Карточка в Codex может остаться открытой. Отключить интеграцию можно в `/hooks`.
+
+## Long Codex replies
+
+The result card can expand in place. Replies longer than 1,800 characters use **Read more** or **Full answer**. For very long replies (over 12,000 characters or a large table), the bot includes a UTF-8 text file with the result when file delivery is enabled. If files are off or Telegram rejects the rich format, the bot sends linked messages in the same topic. Reply to any part to continue the original chat. These thresholds apply to the formatted text and are bot defaults. Account access, credentials and confidential material should stay out of responses. Every member of a linked group can read the replies.
+
+## Длинные ответы Codex
+
+После 1 800 символов в карточке появится «Читать дальше» или «Полный ответ». Для текста длиннее 12 000 символов или большой таблицы бот приложит полный текст в файле TXT, если разрешена передача файлов. Если файл отправить нельзя или Telegram отклоняет оформление, бот разделит ответ на связанные сообщения в той же теме. Можно ответить на любую часть. Эти пороги заданы в боте и применяются после форматирования. Все участники группы видят текст ответов. Не включайте в них пароли и конфиденциальные данные.

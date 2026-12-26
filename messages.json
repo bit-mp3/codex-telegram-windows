@@ -539,6 +539,24 @@
     "pt": "O Codex não conseguiu concluir a tarefa",
     "uk": "Codex не зміг завершити завдання"
   },
+  "readMore": {
+    "ru": "Читать дальше",
+    "en": "Read more",
+    "es": "Seguir leyendo",
+    "de": "Weiterlesen",
+    "fr": "Lire la suite",
+    "pt": "Continuar lendo",
+    "uk": "Читати далі"
+  },
+  "fullAnswer": {
+    "ru": "Полный ответ",
+    "en": "Full answer",
+    "es": "Respuesta completa",
+    "de": "Vollständige Antwort",
+    "fr": "Réponse complète",
+    "pt": "Resposta completa",
+    "uk": "Повна відповідь"
+  },
   "complete": {
     "ru": "Codex закончил работу",
     "en": "Codex finished the task",

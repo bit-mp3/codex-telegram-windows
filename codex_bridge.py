@@ -444,7 +444,7 @@ def scan(since, dialogs=False, forum=False):
             stat = path.stat()
             # Windows can leave the modification timestamp unchanged while
             # the rollout's writer handle remains open.
-            fingerprint = [12, LANGUAGE, stat.st_size, stat.st_mtime_ns]
+            fingerprint = [13, LANGUAGE, stat.st_size, stat.st_mtime_ns]
             cached = cached_files.get(str(path))
             if cached and cached["fingerprint"] == fingerprint and (not forum or "activity" in cached):
                 state = cached.get("activity")
@@ -501,13 +501,23 @@ def scan(since, dialogs=False, forum=False):
 SECRET_NAME = r"пароль|токен|password|token|api[ _-]?key|passwort|mot de passe|senha|contraseña|секрет|secret|geheimnis|segredo|secreto"
 
 
+def redact_secrets(text):
+    text = re.sub(r"(?s)-----BEGIN [^\n-]*PRIVATE KEY-----.*?(?:-----END [^\n-]*PRIVATE KEY-----|\Z)",
+                  label("redacted"), text)
+    text = re.sub(r"(?i)\b(?:gh[pousr]_|github_pat_)[a-z0-9_]{20,}", label("redacted"), text)
+    text = re.sub(rf"""(?i)(['"]?(?:{SECRET_NAME})['"]?)\s*[:=]\s*(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')""",
+                  r"\1 " + label("redacted"), text)
+    text = re.sub(r"(?i)\b(?:sk-[\w-]{15,}|\d{6,}:[\w-]{20,}|Bearer\s+\S+)", label("redacted"), text)
+    text = re.sub(rf"(?i)({SECRET_NAME})\s*[:=]\s*\S+", r"\1 " + label("redacted"), text)
+    return text
+
+
 def clean_result(message):
     text = re.sub(r"```.*?(?:```|$)", "", message, flags=re.S)
     text = re.sub(r"^::.*$", "", text, flags=re.M)
     text = re.sub(r"!?\[([^\]]*)\]\([^\n]*?\)", r"\1", text)
     text = re.sub(r"(?im)^\s*#{1,6}\s+", "", text)
-    text = re.sub(r"(?i)\b(?:sk-[\w-]{15,}|\d{6,}:[\w-]{20,}|Bearer\s+\S+)", label("redacted"), text)
-    text = re.sub(rf"(?i)({SECRET_NAME})\s*[:=]\s*\S+", r"\1 " + label("redacted"), text)
+    text = redact_secrets(text)
     text = re.sub(r"\n{3,}", "\n\n", text.replace("**", "").replace("`", "")).strip()
     return text
 
@@ -566,21 +576,22 @@ def table_blocks(headers, rules, rows):
                "is_striped": True, "is_compact": True}
 
 
-def plain_content(message):
-    """Keep Markdown tables out of the 600-character prose summary."""
+def plain_content(message, full=False):
+    """Apply the same redaction to summary and full table cells."""
+    clean_text = clean_result if full else brief_result
     if "|" not in message:
-        return {"brief": brief_result(message)}
+        return {"brief": clean_text(message)}
     lines = re.sub(r"(?ms)^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?(?:^ {0,3}\1[ \t]*$|\Z)", "", message).splitlines()
     blocks, fallback, prose = [], [], []
-    remaining = 600
+    remaining = sys.maxsize if full else 600
     # Bound the JSON frame sent to the Windows bot, including repeated columns.
-    budget = 320
-    characters = 16000
+    budget = sys.maxsize if full else 320
+    characters = sys.maxsize if full else 16000
     secret = re.compile(rf"(?i)\b(?:{SECRET_NAME})\b")
 
     def flush():
         nonlocal remaining
-        text = brief_result("\n".join(prose))
+        text = clean_text("\n".join(prose))
         prose.clear()
         if not text or remaining <= 0:
             return
@@ -591,7 +602,7 @@ def plain_content(message):
         fallback.append(text)
 
     def clean(value):
-        return brief_result(re.sub(r"(?i)<br\s*/?>", "\n", value))
+        return clean_text(re.sub(r"(?i)<br\s*/?>", "\n", value))
 
     i = 0
     while i < len(lines):
@@ -644,10 +655,10 @@ def plain_content(message):
             fallback.append("…")
             break
     if not any(block["type"] == "table" for block in blocks):
-        return {"brief": brief_result(message)}
+        return {"brief": clean_text(message)}
     flush()
     text = "\n\n".join(fallback)
-    return {"brief": text if len(text) <= 1500 else text[:1499] + "…", "result_blocks": blocks}
+    return {"brief": text if full or len(text) <= 1500 else text[:1499] + "…", "result_blocks": blocks}
 
 
 LINK = re.compile(
@@ -672,28 +683,30 @@ def safe_web_url(url):
         r"(?i)(?:token|secret|password|signature|api[_-]?key|sig|auth)=|(?:ghp_|github_pat_)\w+", decoded)
 
 
-def result_content(message):
+def result_content(message, full=False):
     """Keep links attached to the right occurrence through truncation and table splitting."""
     links = {}
 
     def mark(match):
-        label, target = match.groups()
+        caption, target = match.groups()
         suffix = ""
         if target is None:
             target = match[0].rstrip('.,;:!?»')
             while target.endswith(')') and target.count(')') > target.count('('):
                 target = target[:-1]
             suffix = match[0][len(target):]
-            label = target
+            caption = target
         else:
             target = re.sub(r'\s+"[^"]*"$', '', target).strip().strip('<>')
         if not safe_web_url(target):
-            return label if match[2] is not None else label("redacted") + suffix
-        if not label or len(links) >= 64:
-            return label + suffix
+            return caption if match[2] is not None else label("redacted") + suffix
+        if not caption or len(links) >= 64:
+            if full and caption != target:
+                return (f"{caption} ({target})" if caption else target) + suffix
+            return caption + suffix
         marker = chr(0xe000 + len(links))
         links[marker] = target
-        return marker + label + marker + suffix
+        return marker + caption + marker + suffix
 
     def plain(text):
         return re.sub(r'[\ue000-\ue03f]', '', text)
@@ -714,12 +727,12 @@ def result_content(message):
         return pieces
 
     marked = LINK.sub(mark, plain(message))
-    result = plain_content(marked)
+    result = plain_content(marked, full)
     if not links:
         return result
     brief = result["brief"]
     # Keep links from omitted prose, never recover redacted table cells.
-    if len(marked) > 600:
+    if not full and len(marked) > 600:
         extra = []
         seen = {m[1] for m in MARK.finditer(brief)}
         for line in clean_result(marked).splitlines():
@@ -749,6 +762,108 @@ def result_content(message):
             for cell in row:
                 cell["text"] = rich(cell["text"])
     return result
+
+
+def completed_content(message):
+    # Keep the scan and its cache small. Read the full turn only for delivery.
+    message = re.sub(r"(?s)<oai-mem-citation>.*?(?:</oai-mem-citation>|\Z)", "", message).strip()
+    result = result_content(message)
+    if len(message) > 600 or "```" in message or "~~~" in message:
+        result["long_result"] = True
+    return result
+
+
+def display_text(text):
+    if isinstance(text, str):
+        return text
+    parts = []
+    for part in text:
+        if isinstance(part, str):
+            parts.append(part)
+        else:
+            caption = part["text"]
+            parts.append(caption if caption == part["url"] else f'{caption} ({part["url"]})')
+    return "".join(parts)
+
+
+def full_blocks(message):
+    """Reuse the link and table redactors before producing either delivery format."""
+    parts = re.split(r"(?ms)^ {0,3}(?:```|~~~)[^\n]*\n(.*?)(?:^ {0,3}(?:```|~~~)[ \t]*$|\Z)", message)
+    for index, part in enumerate(parts):
+        if not part.strip():
+            continue
+        if index % 2:
+            code = redact_secrets(part.rstrip())
+            yield {"type": "pre", "text": code}
+            continue
+        rendered = result_content(part, full=True)
+        for block in rendered.get("result_blocks", [{"type": "paragraph", "text": rendered["brief"]}]):
+            text = block.get("text")
+            if isinstance(text, str) and not text:
+                continue
+            yield block
+
+
+def answer_parts(message, offset):
+    message = re.sub(r"(?s)<oai-mem-citation>.*?(?:</oai-mem-citation>|\Z)", "", message)
+    blocks = list(full_blocks(message))
+    lines = []
+    for block in blocks:
+        if block["type"] == "table":
+            lines.append("\n".join(" | ".join(display_text(c["text"]) for c in row) for row in block["cells"]))
+        else:
+            lines.append(display_text(block["text"]))
+    text = "\n\n".join(lines)
+    if not 0 <= offset <= len(text):
+        return {}
+    # Leave room for escaped Unicode in the 4 MiB Windows pipe.
+    end = min(len(text), offset + 160000)
+    if offset or len(text) > 12000 or len(json.dumps(blocks)) > 250000:
+        blocks = []
+    elif len(text) > 1800 and blocks:
+        expanded = []
+        for block in blocks:
+            body = block.get("text")
+            if block["type"] == "paragraph" and isinstance(body, str) and len(body) > 1800:
+                while len(body) > 1800:
+                    pos = max(body.rfind(mark, 600, 1800) for mark in ("\n", " "))
+                    pos = pos + 1 if pos >= 0 else 1800
+                    expanded.append(dict(type="paragraph", text=body[:pos]))
+                    body = body[pos:]
+                block = dict(type="paragraph", text=body)
+            expanded.append(block)
+        blocks = expanded
+        first = blocks[0].get("text")
+        if isinstance(first, list) and isinstance(first[0], str) and len(first[0]) > 50:
+            # Keep the introduction visible even when the tail contains a link.
+            blocks[:1] = [dict(type="paragraph", text=first[0]), dict(type="paragraph", text=first[1:])]
+            first = first[0]
+        if isinstance(first, str) and blocks[0]["type"] == "paragraph" and len(first) > 600:
+            cut = first.find("\n", 50, 600)
+            if cut < 0:
+                cut = first.rfind(" ", 250, 600)
+            cut = cut + 1 if cut >= 0 else 600
+            blocks[:1] = [dict(type="paragraph", text=first[:cut]), dict(type="paragraph", text=first[cut:])]
+        lead = 1 if blocks[0]["type"] == "paragraph" and len(display_text(blocks[0]["text"])) <= 800 else 0
+        if blocks[lead:]:
+            summary = label("readMore" if lead else "fullAnswer")
+            blocks = blocks[:lead] + [dict(type="details", summary=summary, blocks=blocks[lead:])]
+    return dict(blocks=blocks, text=text[offset:end], next=end, more=end < len(text))
+
+
+def full_answer(request):
+    thread, sep, turn = request["key"].partition("/")
+    if not sep or not UUID.fullmatch(thread) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,128}", turn):
+        return {}
+    path = session_path(thread)
+    if not path:
+        return {}
+    for row in records(path):
+        item = row.get("payload") or {}
+        if (row.get("type") == "event_msg" and item.get("type") == "task_complete"
+                and item.get("turn_id") == turn and item.get("last_agent_message")):
+            return answer_parts(item["last_agent_message"], int(request.get("offset", 0)))
+    return {}
 
 
 def output_documents(info, event, finished):
@@ -1165,7 +1280,7 @@ def read_completions(path, names, since, usage=None, questions_only=False, activ
                 documents = []
             events.append({**thread, "key": f'{thread["id"]}/{event["turn_id"]}', "at": at,
                            "documents": documents,
-                           "preview": available, **result_content(event["last_agent_message"])})
+                           "preview": available, **completed_content(event["last_agent_message"])})
     return events + [event for group in questions.values() for event in group]
 
 
@@ -1935,6 +2050,7 @@ def main():
             "topic_status": lambda: topic_status(request["message"]),
             "recent": recent,
             "active": active_chats,
+            "full_answer": lambda: full_answer(request),
             "document": lambda: document_chunk(request),
             "preview": lambda: preview(request["key"], int(request.get("number", 1))),
             "scan": lambda: scan(float(request["since"]), request.get("dialogs", False), request.get("forum") is True),

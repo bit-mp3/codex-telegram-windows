@@ -478,12 +478,68 @@ function Send-CodexDocument($Document, $Original, [string]$ChatId, [switch]$Stag
     }
 }
 
-function Send-ResultBundle($Event, $Original, $ChatId, $Status, $Hint) {
+function Get-CompleteAnswer($Key) {
+    $text=[Text.StringBuilder]::new()
+    $offset=0
+    do {
+        $part=Invoke-CodexBridge @{op='full_answer';key=$Key;offset=$offset}
+        if ($part.error -or $null -eq $part.next -or ($part.more -and $part.next -le $offset)) {
+            throw 'Cannot read the complete Codex reply'
+        }
+        if (!$offset) {$blocks=@($part.blocks)}
+        [void]$text.Append([string]$part.text)
+        $offset=$part.next
+    } while ($part.more)
+    return @{text=$text.ToString();blocks=$blocks}
+}
+
+function Send-AnswerPages($Event,$Original,$ChatId,$Status,$Hint,$Full) {
+    # Persist each successful part. A retry resumes at the first unsent part.
+    $source="$($Original.title)`n$Status`n`n$($Full.text)$Hint"
+    $start=0
+    $page=0
+    $first=$null
+    while ($start -lt $source.Length) {
+        $size=[Math]::Min(3800,$source.Length-$start)
+        if ($start+$size -lt $source.Length) {
+            $line=$source.LastIndexOf("`n",$start+$size-1,$size)
+            if ($line -ge $start+1900) {$size=$line-$start+1}
+            if ([char]::IsHighSurrogate($source[$start+$size-1])) {$size--}
+        }
+        $key="$($Event.key)/page/$page"
+        $saved=$script:state.codexSent[$key]
+        if ($saved) {
+            if (!$page) {
+                $first=($script:state.codexReplies.Values | Where-Object key -eq $Event.key | Select-Object -First 1).parent
+                if (!$first) {throw 'Missing parent for continued reply'}
+            }
+        } else {
+            $body=@{chat_id=$ChatId;text=$source.Substring($start,$size);disable_web_page_preview=$true}
+            if ($first) {$body.reply_parameters=@{message_id=$first;allow_sending_without_reply=$true}}
+            $sentPage=Invoke-TopicApi 'sendMessage' $body
+            if (!$sentPage.message_id) {throw 'Missing Telegram message ID'}
+            if (!$page) {$first=$sentPage.message_id;$Original.parent=$first}
+            $script:state.codexReplies[(Get-RouteKey $sentPage.message_id)]=$Original
+            $script:state.codexSent[$key]=$Event.at
+            Save-State
+        }
+        $start+=$size
+        $page++
+    }
+    return @{message_id=$first}
+}
+
+function Send-ResultBundle($Event, $Original, $ChatId, $Status, $Hint, $Full=$null) {
     $files = [Collections.Generic.List[string]]::new()
     $attachments = @()
     try {
         $blocks = @(@{type='heading';size=3;text=$Original.title}, @{type='paragraph';text=$Status})
-        if ($Event.result_blocks) { $blocks += @($Event.result_blocks) }
+        if ($Full -and $Full.blocks.Count) { $blocks += $Full.blocks }
+        elseif ($Full) {
+            if (!$script:config.allowFiles) {return}
+            if ($Event.brief) { $blocks += @{type='paragraph';text=[string]$Event.brief} }
+        }
+        elseif ($Event.result_blocks) { $blocks += @($Event.result_blocks) }
         elseif ($Event.brief) { $blocks += @{type='paragraph';text=[string]$Event.brief} }
         if ($Hint) { $blocks += @{type='footer';text=$Hint.Trim()} }
         try {
@@ -493,6 +549,12 @@ function Send-ResultBundle($Event, $Original, $ChatId, $Status, $Hint) {
             })
             if ($slides.Count -eq 1) { $blocks += $slides[0] }
             elseif ($slides.Count -gt 1) { $blocks += @{type='slideshow';blocks=$slides} }
+            if ($Full -and !$Full.blocks.Count) {
+                $path=Join-Path $DataRoot ('answer-'+[guid]::NewGuid().ToString('N')+'.txt')
+                $attachments+=@{path=$path;name="$(Get-Label 'fullAnswer').txt"}
+                [IO.File]::WriteAllText($path,$Full.text,[Text.UTF8Encoding]::new($false))
+                $blocks+=@{type='document';document=@{type='document';media='attach://doc0'}}
+            }
             if ($script:config.allowFiles) {
                 foreach ($doc in $Event.documents) {
                     $i = $attachments.Count
@@ -508,7 +570,7 @@ function Send-ResultBundle($Event, $Original, $ChatId, $Status, $Hint) {
         $rich = @{blocks=$blocks;skip_entity_detection=$true}
         try {
             if (-not $files.Count -and -not $attachments.Count) {
-                if (-not $Event.result_blocks) { return }
+                if (!$Full -and -not $Event.result_blocks) { return }
                 return Invoke-TopicApi 'sendRichMessage' @{chat_id=$ChatId;rich_message=$rich}
             }
             $encoded = $rich | ConvertTo-Json -Depth 12 -Compress
@@ -691,9 +753,19 @@ function Send-CodexNotifications {
             $text += $hint
             $original = @{thread=$event.id; at=$now; key=$event.key; title=$title}
             if (-not $sent) {
-                $response = Send-ResultBundle $event $original $chatId $status $hint
+                $full=$null
+                $response=$null
+                if ($event.long_result -and !$event.external) {
+                    $full=Get-CompleteAnswer $event.key
+                    if (!$full.text) {$full=$null}
+                }
+                if (!$full -or !$script:state.codexSent.ContainsKey("$($event.key)/page/0")) {
+                    $response = Send-ResultBundle $event $original $chatId $status $hint $full
+                }
                 $bundled = [bool]$response.message_id
-                if (-not $bundled) {
+                if (!$bundled -and $full) {
+                    $response = Send-AnswerPages $event $original $chatId $status $hint $full
+                } elseif (-not $bundled) {
                     $response = Invoke-TopicApi 'sendMessage' @{chat_id=$chatId; text=$text; parse_mode='HTML'; disable_web_page_preview=$true}
                 }
                 $original.parent = $response.message_id
