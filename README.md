@@ -45,7 +45,7 @@ In a new topic, send the first task, pick a model, then choose its reasoning eff
 
 Progress in private chat · `/live_on` · `/live_off`.
 
-During a bot-run task, send a text or /add and choose **Send now** to steer the active turn or **After completion** to queue it. Only deferred delivery is available when the bot cannot reach the active turn.
+During a bot-run task, send a text or /add and choose **Send now** to steer the active turn or **After completion** to queue it. Only deferred delivery is available when the bot cannot reach the active turn. For chats started in the Codex app, enable the optional [Desktop hook](docs/results.md#desktop-hook). It picks up your message at the next tool step.
 
 Upgrade older installations manually once. Starting with v0.13.0, use /updates and press Install on a newer stable release. The bot checks the GitHub ZIP against its SHA-256 digest, backs up files, checks startup and restarts. Run without elevation. A release without a verified ZIP has only a download link.
 

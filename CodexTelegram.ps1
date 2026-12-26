@@ -209,9 +209,11 @@ function Sync-QuestionAnswers {
     $keys=@{}
     foreach ($key in $script:state.codexReplies.Keys) {
         $ref=$script:state.codexReplies[$key]
-        if (!$ref.awaitingReceipt -or !$ref.qid) {continue}
-        $pending+=@{qid=$ref.qid;thread=$ref.questionThread}
-        $keys[$ref.qid]=$key
+        if (!$ref.awaitingReceipt) {continue}
+        $id=if ($ref.additionId) {$ref.additionId} else {$ref.qid}
+        if (!$id) {continue}
+        $pending+=@{qid=$id;thread=$ref.questionThread;addition=[bool]$ref.additionId}
+        $keys[$id]=$key
         if ($pending.Count -ge 20) {break}
     }
     if (!$pending.Count) {return}
@@ -232,7 +234,12 @@ function Sync-QuestionAnswers {
             }
         }
         $label=if ($status -eq 'delivered') {'answerDelivered'} else {'answerExpired'}
-        try {Set-QuestionCard $ref $chat $mid (Get-Label $label)}
+        try {
+            if ($ref.additionId) {
+                $text=if ($status -eq 'delivered') {Get-Label 'deliverySent'} else {Get-Label 'desktopExpired'}
+                Invoke-Api 'editMessageText' @{chat_id=$chat;message_id=[long]$mid;text=$text} | Out-Null
+            } else {Set-QuestionCard $ref $chat $mid (Get-Label $label)}
+        }
         catch {
             if ($_.Exception.Message -notmatch 'message to edit not found|message can.t be edited' -and
                 [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()-$ref.at -lt 3700) {continue}
@@ -248,6 +255,10 @@ function Submit-QuestionAnswer($ChatId, $MessageId, $InputData, $CallbackId) {
     $ref=$script:state.codexReplies[$key]
     $status=Get-Label 'questionClosed'
     if ($script:config.allowResume -and $ref.qid -and !$ref.answered -and $ref.qid -eq $InputData.qid) {
+        if ($CallbackId) {
+            try {Invoke-Api 'answerCallbackQuery' @{callback_query_id=$CallbackId;text=(Get-Label 'answerSending')} | Out-Null} catch {}
+            $CallbackId=$null
+        }
         $InputData.op='answer'
         $InputData.thread=$ref.questionThread
         try {

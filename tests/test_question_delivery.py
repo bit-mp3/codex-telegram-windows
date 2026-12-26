@@ -80,4 +80,43 @@ with tempfile.TemporaryDirectory(dir=Path.cwd()) as temp:
             process.terminate()
             process.wait()
             assert tracker.done.wait(2)
-print("PASS redirected answer store, read receipts, late closure and active turn delivery")
+
+    turn = "44444444-2222-4333-8444-555555555555"
+    req = ask(turn)
+    event = dict(session_id=thread, turn_id=turn, hook_event_name="PostToolUse", tool_response="private")
+    add = dict(action="add", message="67", thread=thread, turn=turn, prompt="Поправь цвет")
+
+    def send(action):
+        return control.handle_control(dict(add, action=action), b)
+
+    assert not send("add")["immediate"]
+    assert not b.desktop_inbox(dict(event, agent_id="child"))
+    assert not send("add")["immediate"]
+    with patch.object(Path, "home", return_value=root), patch.object(sys, "platform", "win32"), \
+            patch.object(b, "JOBS", root / "AC/#!sandbox.456/TestBot/codex-jobs"):
+        assert not b.desktop_inbox(event)
+        assert not b.JOBS.exists()
+    assert send("add")["desktop"] and send("add")["immediate"]
+    submitted = send("steer")
+    assert submitted["ok"] and submitted["pending"]
+    assert "error" in send("after")
+    pending = dict(qid=submitted["pending"], thread=thread, addition=True)
+    assert not b.answer_status(dict(pending=[pending]))["states"]
+    assert b.answer_question(req)["accepted"]
+    assert not b.desktop_inbox(dict(event, session_id=turn))
+    assert not b.desktop_inbox(dict(event, turn_id=thread))
+    assert not b.desktop_inbox(dict(event, agent_type="reviewer"))
+    first = b.desktop_inbox(event)["hookSpecificOutput"]
+    assert first["hookEventName"] == "PostToolUse" and "Синий" in first["additionalContext"]
+    assert "private" not in first["additionalContext"]
+    assert b.wait_answer(0)["status"] != "answered"
+    second = b.desktop_inbox(event)["hookSpecificOutput"]
+    assert add["prompt"] in second["additionalContext"]
+    assert not b.desktop_inbox(event)
+    assert b.answer_status(dict(pending=[pending]))["states"][pending["qid"]] == "delivered"
+    add["message"] = "68"
+    pending["qid"] = send("steer")["pending"]
+    record("event_msg", type="task_complete", turn_id=turn)
+    assert not b.desktop_inbox(event)
+    assert b.answer_status(dict(pending=[pending]))["states"][pending["qid"]] == "closed"
+print("PASS redirected paths, receipts, live and Desktop delivery, isolation, replay and closure")

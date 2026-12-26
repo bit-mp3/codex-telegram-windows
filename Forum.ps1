@@ -194,6 +194,10 @@ function Update-ForumActivity($Item) {
         $sent = Invoke-TopicApi 'sendMessage' $body
         $topicRoute.progress = $sent.message_id
         $topicRoute.turn = $Item.turn
+        if ($sent.message_id -and $Item.id -notlike '*/*') {
+            $script:state.codexReplies[(Get-RouteKey $sent.message_id)]=@{thread=$Item.id;turn=$Item.turn
+                at=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds();title=$Item.title}
+        }
     } elseif ($topicRoute.last -ne $text) {
         $body.message_id=$topicRoute.progress
         Invoke-Api 'editMessageText' $body | Out-Null
@@ -485,6 +489,9 @@ function Handle-ForumMessage($Message) {
     if ((!$text -and !$Message.voice) -or !$Message.reply_to_message) {return}
     $id = $Message.reply_to_message.message_id
     $ref = $script:state.codexReplies[(Get-RouteKey $id)]
+    if (!$ref -and $binding.thread -and $binding.thread -notlike '*/*' -and $binding.progress -eq $id) {
+        $ref=@{thread=$binding.thread;turn=$binding.turn}
+    }
     $thread = if ($ref.qid) {$ref.questionThread} else {$ref.thread}
     if (!$thread -or $script:state.forumTopics["$group/$thread"].topic -ne $topicRoute.topic) {return}
     Assert-ForumRights
@@ -504,8 +511,20 @@ function Handle-ForumCallback($Callback) {
     if ($msg.chat.type -eq 'private' -and [string]$msg.chat.id -eq $owner -and $Callback.data -match '^forum:([0-9a-f]{32})$') {
         Confirm-Forum $Callback $owner $Matches[1]
     } elseif ($msg.chat.type -eq 'supergroup' -and [string]$msg.chat.id -eq $script:state.forumChat) {
-        Assert-ForumRights
         $topicRoute=Get-CommandRoute $msg
+        if ($Callback.data -match '^qa:([0-9a-f]{32}):(\d{1,2})$') {
+            $qid=$Matches[1];$choice=[int]$Matches[2]
+            $ref=$script:state.codexReplies[(Get-RouteKey $msg.message_id)]
+            $valid=!$topicRoute.general -and !$Callback.from.is_bot -and $ref.qid -eq $qid -and !$ref.answered -and
+                $script:state.forumTopics["$($topicRoute.group)/$($ref.questionThread)"].topic -eq $topicRoute.topic
+            $status=if ($valid) {Get-Label 'answerSending'} else {Get-Label 'questionClosed'}
+            try {Invoke-Api 'answerCallbackQuery' @{callback_query_id=$Callback.id;text=$status}|Out-Null} catch {}
+            if (!$valid) {return}
+            try {Assert-ForumRights} catch {Send-Text $owner (Get-Label 'answerFailed');return}
+            Submit-QuestionAnswer $topicRoute.group $msg.message_id @{qid=$qid;choice=$choice} $null
+            return
+        }
+        Assert-ForumRights
         if ((!$topicRoute.general -or $Callback.data -eq 'pa:resume') -and (Handle-TaskCallback $Callback (Get-TopicBinding $topicRoute.group $topicRoute.topic))) {return}
         if ($Callback.data -eq 'fr:home') {
             Invoke-Api 'answerCallbackQuery' @{callback_query_id=$Callback.id}|Out-Null
@@ -544,11 +563,6 @@ function Handle-ForumCallback($Callback) {
             }
             return
         }
-        if (!($Callback.data -match '^qa:([0-9a-f]{32}):(\d{1,2})$')) {return}
-        $topicRoute=@{group=$script:state.forumChat;topic=$msg.message_thread_id}
-        $ref=$script:state.codexReplies[(Get-RouteKey $msg.message_id)]
-        if ($ref.qid -eq $Matches[1] -and $script:state.forumTopics["$($topicRoute.group)/$($ref.questionThread)"].topic -eq $topicRoute.topic) {
-            Submit-QuestionAnswer $topicRoute.group $msg.message_id @{qid=$Matches[1];choice=[int]$Matches[2]} $Callback.id
-        }
+        return
     }
 }

@@ -6,7 +6,6 @@ $data=(New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid(
 $script:state.forumChat='-10042'
 $id='12345678-1234-1234-1234-123456789abc'
 $state.forumTopics["-10042/$id"]=@{group='-10042';topic=44;thread=$id;progress=11;turn='T'}
-$state.codexReplies["-10042/44/11"]=@{thread=$id}
 $state.codexReplies['11']=@{thread=$id}
 $script:sent=@()
 $script:reqs=@()
@@ -53,7 +52,7 @@ $m.message_id=82
 $m.reply_to_message=@{message_id=11}
 $script:immediate=$false
 Handle-Message $m
-if ($sent[-1].reply_markup.inline_keyboard.Count -ne 2) {throw 'No instant option expected'}
+if ($reqs.Count -ne 3 -or $sent[-1].reply_markup.inline_keyboard.Count -ne 2) {throw 'No instant option expected'}
 $cb=New-TestClick 'after'
 $original=$cb.data
 $cb.data=$original.Replace('/after','/steer')
@@ -86,3 +85,52 @@ Handle-Message $m
 Handle-Callback (New-TestClick 'after')
 if ($reqs[-1].action -ne 'after' -or $reqs[-1].message -ne '85') {throw 'Private'}
 'PASS active additions, routing, replay, expiry, cancellation and authorization'
+
+$m.chat=@{id=-10042;type='supergroup'}
+$m.is_topic_message=$true
+$m.message_thread_id=44
+$m.message_id=86
+Handle-Callback @{message=@{chat=$m.chat;is_topic_message=$true;message_thread_id=44;message_id=11};from=$m.from;id='1';data='live:add'}
+$m.reply_to_message=@{message_id=100+$script:sent.Count}
+$m.text='tip reply'
+$script:immediate=$true
+Handle-Message $m
+if ($reqs[-1].prompt -ne 'tip reply' -or $reqs[-1].thread -ne $id) {throw 'Lost reply to addition tip'}
+$click=New-TestClick 'steer'
+function Invoke-CodexBridge($Request) {
+    if ($Request.action -eq 'steer') {return @{ok=$true;pending='post1'}}
+    if ($Request.op -eq 'answer_status' -and $Request.pending[0].addition) {return @{states=@{post1='delivered'}}}
+    throw 'Wrong operation'
+}
+Handle-Callback $click
+if ($lastEdit.text -ne (Get-Label 'desktopPending')) {throw 'Premature receipt'}
+Sync-QuestionAnswers
+if ($lastEdit.text -ne (Get-Label 'deliverySent') -or $lastEdit.chat_id -ne -10042 -or $lastEdit.message_id -ne $click.message.message_id) {throw 'No receipt'}
+'PASS progress reply without fake binding, tip reply and desktop receipt'
+
+$script:order=@()
+$script:denied=$true
+function Invoke-Api($Method,$Body){
+    $script:order+=$Method
+    if($Method -eq 'getChatMember'){
+        if ($script:denied) {throw 'fixture unavailable'}
+        return @{status='administrator';can_manage_topics=$true}
+    }
+    if ($Method -eq 'editMessageText') {$script:lastEdit=$Body}
+}
+function Send-Text($ChatId,$Text){$script:notice=$Text}
+function Invoke-CodexBridge($Request){
+    $script:order+=$Request.op
+    if ($Request.thread -ne $id -or $Request.choice -ne 1) {throw 'Wrong question destination'}
+    return @{accepted=$true;answer='Blue';delivered=$true}
+}
+$qid='b'*32
+$state.codexReplies['-10042/44/19']=@{questionThread=$id;qid=$qid;prompt='Which?';title='Test'}
+$cb=@{message=@{chat=$m.chat;is_topic_message=$true;message_thread_id=44;message_id=19};from=$m.from;id='1';data="qa:$qid`:1"}
+Handle-Callback $cb
+if (($order -join ',') -ne 'answerCallbackQuery,getChatMember' -or !$notice) {throw 'Rights failure'}
+$script:denied=$false
+$script:order=@()
+Handle-Callback $cb
+if (($order -join ',') -ne 'answerCallbackQuery,getChatMember,getChatMember,answer,editMessageText' -or $lastEdit.text -notlike '*Blue*') {throw "Question ack order $order"}
+'PASS group question responds before network checks, fails closed and supports retry'

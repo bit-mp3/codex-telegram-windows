@@ -54,7 +54,7 @@ if ($lastAnswer -ne (Get-Label 'questionClosed')) {throw 'Wrong message'}
 $cb.message.message_id=1
 Handle-Callback $cb
 if ($cards['1'] -notlike '*Red*' -or !$state.codexReplies['1'].awaitingReceipt) {throw 'Missing selection or pending state'}
-if ($lastAnswer -ne (Get-Label 'answerSaved')) {throw "Not accepted $lastAnswer"}
+if ($lastAnswer -ne (Get-Label 'answerSending')) {throw "Not accepted $lastAnswer"}
 Handle-Callback $cb
 if ($lastAnswer -ne (Get-Label 'questionClosed')) {throw 'Duplicate'}
 Handle-Message @{chat=$chat;from=@{id=123};text='Custom reply';reply_to_message=@{message_id=2}}

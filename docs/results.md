@@ -78,3 +78,24 @@
 Файл должен появиться или измениться в ходе задания. Бот проверяет путь, размер и время изменения. Он пропустит скрытые пути, ссылки за пределы папки, файлы с несколькими жёсткими ссылками и ряд форматов ключей. Для пустого файла или файла больше 50 000 000 байт придёт пояснение. Эти проверки не определяют, содержит ли документ личные сведения.
 
 Настройки файлов и превью независимы. Команда `/preview_off` не выключает отправку документов. Для этого остановите бота и повторите `Setup.ps1`, ответив **нет** на вопрос о файлах.
+
+## Desktop hook
+
+Use this optional integration for tasks started in the Codex app. Run the command below with the bot's Python interpreter in the **installed** bot folder. On Mac use the venv interpreter in `~/Library/Application Support/CodexTelegram/venv/bin/python` and the script in the adjacent `app` folder.
+
+```text
+python -B codex_bridge.py --desktop-hook-config
+```
+
+1. The command only prints JSON. Back up `~/.codex/hooks.json`. Merge the printed entry into `hooks.PostToolUse`, keeping existing entries. If you use `CODEX_HOME`, use its hooks file.
+2. Review the exact command in [Codex hooks](https://developers.openai.com/codex/hooks/) via `/hooks` in the Codex CLI. Only trust your own installation. The local script runs after supported tool calls across projects and receives the tool event. It does not forward tool inputs or outputs to Telegram.
+3. Start a task and let it use a tool. After the first hook call, reply to the progress card, the Add tip or the topic itself. **Send now** targets the same task at its next supported tool call. No tool call means no pickup. Pending additions expire after 15 minutes. A receipt means the bridge handed the text to the hook, not that the model has acted on it. No automatic fallback to the next task.
+4. Ordinary question replies also use this channel. The native dialog can stay visible. Approval requests remain on the computer. To disconnect, disable this specific hook in `/hooks`.
+
+### Подключение на компьютере
+
+В папке установленного бота запустите команду выше через его Python. Она выведет JSON и ничего не изменит. На Mac используйте Python из папки `venv/bin` и скрипт из папки `app`.
+
+Сохраните копию `~/.codex/hooks.json`. Добавьте напечатанный элемент в список `hooks.PostToolUse`, сохранив другие записи. Проверьте путь и подтвердите именно этот обработчик через `/hooks` в Codex CLI. Он запускается после поддерживаемых вызовов инструментов во всех проектах. Содержимое вызовов в Telegram не отправляется.
+
+Начните задание с инструментами. После первого запуска обработчика ответьте на карточку прогресса, подсказку «Дополнить» или напишите в тему. «Отправить сейчас» передаёт текст на ближайшем шаге с инструментом. Если его нет, через 15 минут дополнение истекает. В следующую задачу оно не попадёт. Галочка подтверждает передачу обработчику. Само действие ещё может быть не выполнено. Обработчик также принимает обычные ответы на вопросы. Карточка в Codex может остаться открытой. Отключить интеграцию можно в `/hooks`.

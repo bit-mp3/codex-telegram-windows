@@ -2087,14 +2087,50 @@
     "pt": "O Codex já está trabalhando. Quando devo enviar o complemento? Escolha em até 15 minutos.",
     "uk": "Codex уже працює. Коли надіслати доповнення? Вибери протягом 15 хвилин."
   },
+  "answerSending": {
+    "ru": "Передаю выбор в Codex…",
+    "en": "Sending selection to Codex…",
+    "es": "Enviando selección a Codex…",
+    "de": "Auswahl wird an Codex gesendet…",
+    "fr": "Envoi du choix à Codex…",
+    "pt": "Enviando escolha ao Codex…",
+    "uk": "Передаю вибір у Codex…"
+  },
+  "desktopAsk": {
+    "ru": "Сейчас, после ближайшего шага Codex, или отдельным сообщением после завершения?",
+    "en": "Send at the next tool step in this task, or separately after it finishes?",
+    "es": "¿En el próximo paso con herramientas o al terminar la tarea?",
+    "de": "Beim nächsten Werkzeugaufruf oder nach Abschluss senden?",
+    "fr": "Au prochain appel d’outil ou après la tâche ?",
+    "pt": "Na próxima chamada de ferramenta ou ao concluir a tarefa?",
+    "uk": "Після найближчого виклику інструмента чи після завершення завдання?"
+  },
+  "desktopPending": {
+    "ru": "⏳ Жду следующего вызова инструмента в этом задании. Срок доставки 15 минут.",
+    "en": "⏳ Waiting for the next tool call in this task. Expires in 15 minutes.",
+    "es": "⏳ Esperando la próxima llamada de herramienta. Caduca en 15 minutos.",
+    "de": "⏳ Warte auf den nächsten Werkzeugaufruf. Läuft in 15 Minuten ab.",
+    "fr": "⏳ En attente du prochain appel d’outil. Expire dans 15 minutes.",
+    "pt": "⏳ Aguardando a próxima chamada de ferramenta. Expira em 15 minutos.",
+    "uk": "⏳ Чекаю на наступний виклик інструмента. Строк доставки 15 хвилин."
+  },
+  "desktopExpired": {
+    "ru": "Дополнение не доставлено. Отправь его заново.",
+    "en": "Addition not delivered. Please resend.",
+    "es": "No se entregó el mensaje. Vuelve a enviarlo.",
+    "de": "Ergänzung nicht zugestellt. Bitte erneut senden.",
+    "fr": "Complément non remis. Renvoyez-le.",
+    "pt": "Complemento não entregue. Envie novamente.",
+    "uk": "Доповнення не доставлено. Надішли його знову."
+  },
   "deliveryLaterOnly": {
-    "ru": "Нет подключения к текущему заданию Codex. Можно поставить дополнение в очередь. Выбери в течение 15 минут.",
-    "en": "The active Codex task is not connected. You can queue the addition within 15 minutes.",
-    "es": "No hay conexión con la tarea activa de Codex. Puedes poner el mensaje en cola en los próximos 15 minutos.",
-    "de": "Keine Verbindung zur aktiven Codex-Aufgabe. Die Ergänzung kann innerhalb von 15 Minuten eingereiht werden.",
-    "fr": "La tâche Codex en cours est déconnectée. Tu as 15 minutes pour ajouter le complément à la file.",
-    "pt": "Sem conexão com a tarefa ativa do Codex. Você pode colocar o complemento na fila em até 15 minutos.",
-    "uk": "Немає зв’язку з поточним завданням Codex. Можна додати повідомлення до черги протягом 15 хвилин."
+    "ru": "В этом задании пока нет связи с ботом. Для чатов из приложения проверь PostToolUse в /hooks. Можно выбрать отправку после завершения.",
+    "en": "No live connection for this task yet. For Desktop, check PostToolUse in /hooks. You can send after completion.",
+    "es": "Sin conexión activa. Revisa PostToolUse en /hooks. Puedes enviar al terminar.",
+    "de": "Noch keine Verbindung. Prüfe PostToolUse in /hooks. Senden nach Abschluss ist möglich.",
+    "fr": "Pas de connexion active. Vérifiez PostToolUse dans /hooks. Envoi possible après la tâche.",
+    "pt": "Sem conexão ativa. Confira PostToolUse em /hooks. É possível enviar ao concluir.",
+    "uk": "Зв’язку ще немає. Перевір PostToolUse в /hooks. Можна надіслати після завершення."
   },
   "deliveryNow": {
     "ru": "Отправить сейчас",

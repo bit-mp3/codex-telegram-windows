@@ -17,7 +17,7 @@ After pairing, the bot displays a command picker. Start with **Basic**, **All** 
 
 ### Answering questions
 
-For ordinary preferences, tap an option or reply to the question in Telegram. A saved answer is pending until Codex receives it. An active bot-managed task can receive it directly. Desktop chats need the optional Codex instructions and a running `--wait-answer` check. This does not press the button in the Codex window. Approvals stay on the computer.
+For ordinary preferences, tap an option or reply to the question in Telegram. A saved answer is pending until Codex receives it. An active bot-managed task can receive it directly. Desktop chats can use the [optional Desktop hook](https://github.com/bit-mp3/codex-telegram-windows/blob/main/docs/results.md#desktop-hook) or a running `--wait-answer` check. This does not press the button in the Codex window. Approvals stay on the computer.
 
 ### Using the bot
 
@@ -53,3 +53,5 @@ For ordinary preferences, tap an option or reply to the question in Telegram. A 
 - Для диагностики выполните `bash macos/Doctor.command`. Чтобы поменять разрешения или токен того же бота, повторно запустите установщик. Обновление по кнопке проверяет контрольную сумму архива GitHub и заменяет рабочие файлы. Для обновления зависимостей или автозапуска запустите установщик из новой версии.
 - Настройки лежат в `~/Library/Application Support/CodexTelegram`. Токен хранится открытым текстом в личном файле `config.json` с правами 0600, права папки 0700. Не пересылайте эту папку и её резервные копии. В файле автозапуска токена нет.
 - Команда `bash macos/Uninstall.command` убирает автозапуск. Можно оставить данные или переместить их в Корзину. Если токен стал известен посторонним или больше не нужен, отзовите его в BotFather.
+
+Для отправки дополнений и ответов в текущую задачу из приложения см. [настройку обработчика](https://github.com/bit-mp3/codex-telegram-windows/blob/main/docs/results.md#desktop-hook).

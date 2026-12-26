@@ -88,7 +88,7 @@ function Show-DeliveryChoice($Result,$Thread,$Prompt,$MessageId) {
     $rows=@()
     $text=Get-Label 'deliveryLaterOnly'
     if ($Result.immediate) {
-        $text=Get-Label 'deliveryAsk'
+        $text=if ($Result.desktop) {Get-Label 'desktopAsk'} else {Get-Label 'deliveryAsk'}
         $rows+=,@(@{text="⚡ $(Get-Label 'deliveryNow')";callback_data="dl:$nonce/steer";style='success'})
     }
     $rows+=,@(@{text="⏳ $(Get-Label 'deliveryLater')";callback_data="dl:$nonce/after";style='primary'})
@@ -125,7 +125,12 @@ function Complete-DeliveryChoice($Callback,$Binding,$Nonce,$Mode) {
         try {
             $r=Invoke-CodexBridge @{op='control';action=$Mode;thread=$pick.thread;turn=$pick.turn
                 prompt=$pick.prompt;message=$pick.message}
-            if ($r.ok) {
+            if ($r.ok -and $r.pending) {
+                $status=Get-Label 'desktopPending'
+                $script:state.codexReplies[$pick.key]=@{at=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+                    additionId=$r.pending;thread=$pick.thread;questionThread=$pick.thread;awaitingReceipt=$true}
+                Save-State
+            } elseif ($r.ok) {
                 $status=if ($Mode -eq 'steer') {Get-Label 'deliverySent'} else {Get-Label 'addedQueue'}
             } elseif ($r.error) {$status=$r.error}
         } catch {Write-Log 'Addition status unknown'}
@@ -347,7 +352,14 @@ function Handle-TaskCallback($Callback,$Binding) {
         } elseif ($action -eq 'stop') {
             $req=@{op='control';action='stop';thread=$Binding.thread;turn=$Binding.turn}
             Show-TaskChoices $Binding.thread '/stop ?' @(@{label='/stop';action='stop';req=$req})
-        } elseif ($action -eq 'add') {Send-TopicText $owner (Get-Label 'addTip')}
+        } elseif ($action -eq 'add') {
+            $sent=Invoke-TopicApi 'sendMessage' @{chat_id=$owner;text=(Get-Label 'addTip')}
+            if ($sent.message_id) {
+                $script:state.codexReplies[(Get-RouteKey $sent.message_id)]=@{thread=$Binding.thread;turn=$Binding.turn
+                    title='Codex';at=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()}
+                Save-State
+            }
+        }
         elseif ($action -eq 'preview') {
             Send-CodexGallery @{key="$($Binding.thread)/$($Binding.turn)";thread=$Binding.thread;title='Codex';at=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()} $destination -Slideshow
         }

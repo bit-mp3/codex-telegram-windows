@@ -325,8 +325,17 @@ def _live_steer_worker(base, turn):
 
 
 def delivery_choice(thread, turn, jobs):
-    return dict(chooseDelivery=True, thread=thread, turn=turn,
-                immediate=bool(_live_steer_worker(_base(jobs, thread), turn)))
+    base = _base(jobs, thread)
+    choice = dict(chooseDelivery=True, thread=thread, turn=turn, immediate=bool(_live_steer_worker(base, turn)))
+    if not choice["immediate"] and _desktop_ready(base, turn):
+        choice.update(immediate=True, desktop=True)
+    return choice
+
+
+def _desktop_ready(base, turn):
+    heartbeat = _read(base / "desktop.json")
+    return (bool(turn) and turn != "unknown" and heartbeat.get("turn") == turn
+            and 0 <= time.time() - heartbeat.get("at", 0) <= 900)
 
 
 def take_steer(tracking):
@@ -370,7 +379,8 @@ def _deliver_choice(action, base, thread, turn, message, prompt, bridge):
         if message in seen:
             return error
         worker = _live_steer_worker(base, turn) if action == "steer" else {}
-        if action == "steer" and not worker:
+        desktop = action == "steer" and not worker
+        if desktop and not _desktop_ready(base, turn):
             return error
         seen[message] = time.time()
         _write(receipts, {key: value for key, value in seen.items() if value > time.time() - 86400})
@@ -380,6 +390,13 @@ def _deliver_choice(action, base, thread, turn, message, prompt, bridge):
                                         bridge, single=True)
             return queued if "error" in queued else {"ok": True, "queued": True}
         nonce = uuid.uuid4().hex
+        if desktop:
+            db = bridge.answer_store()
+            try:
+                db.execute("INSERT INTO additions VALUES (?,?,?,?,?)", (nonce, thread, turn, time.time(), prompt))
+            finally:
+                db.close()
+            return dict(ok=True, pending=nonce)
         path = base / "steer.json"
         until = time.time() + 5
         _write(path, dict(token=worker["token"], turn=turn, nonce=nonce, until=until, prompt=prompt))
